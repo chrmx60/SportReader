@@ -1,3 +1,4 @@
+import { isRegular } from './table.ts';
 import type { Bracket, League } from './types';
 
 export interface Series { a: string; b: string; /** Chance von a auf den Seriensieg */ p: number; score: [number, number] | null; done: boolean; winner: string }
@@ -6,7 +7,7 @@ export interface Series { a: string; b: string; /** Chance von a auf den Seriens
 function wonGames(league: Pick<League, 'matches'>) {
   const won = new Map<string, number>();
   for (const m of league.matches) {
-    if (m.status !== 'final' || /spieltag/i.test(m.roundName ?? 'Spieltag')) continue;
+    if (m.status !== 'final' || isRegular(m)) continue;
     const key = m.hs! > m.as! ? `${m.home}/${m.away}` : `${m.away}/${m.home}`;
     won.set(key, (won.get(key) ?? 0) + 1);
   }

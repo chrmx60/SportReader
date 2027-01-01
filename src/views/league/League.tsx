@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { roundOf, stagesOf } from '../../lib/cup';
+import { hasTree, roundOf } from '../../lib/cup';
 import { day } from '../../lib/format';
+import { isRegular } from '../../lib/table';
 import type { League, Match } from '../../lib/types';
 import { back, gameUrl } from '../../router';
 import { refresh, useStore, watch } from '../../store';
@@ -41,11 +42,11 @@ export function LeaguePage({ id }: { id: string }) {
 }
 
 function Views({ league }: { league: League }) {
-  const knockout = !!league.cup && stagesOf(league).length > 0;
-  const table = !knockout || league.matches.some((m) => /spieltag/i.test(m.roundName ?? ''));
+  const knockout = hasTree(league);
+  const table = !knockout || league.matches.some((m) => isRegular(m));
   const options: { value: View; label: string }[] = [
     ...(table ? [{ value: 'table' as const, label: league.cup ? 'Ligaphase' : 'Tabelle' }] : []),
-    ...(knockout ? [{ value: 'knockout' as const, label: league.stages ? 'Turnier' : 'K.-o.' }] : []),
+    ...(knockout ? [{ value: 'knockout' as const, label: league.stages ? 'Turnier' : league.cup ? 'K.-o.' : 'Playoffs' }] : []),
     ...(league.forecast ? [{ value: 'end' as const, label: 'Prognose' }] : []),
     { value: 'games', label: 'Spiele' },
   ];
@@ -63,11 +64,13 @@ function Views({ league }: { league: League }) {
 function Games({ league }: { league: League }) {
   const s = useStore();
   const all = new Map<string, Match[]>();
-  for (const m of league.matches) all.set(roundOf(m), [...(all.get(roundOf(m)) ?? []), m]);
+  // Die NHL kennt keine Spieltage, dort steht jeder Tag für sich.
+  const part = (m: Match) => (m.roundName ? roundOf(m) : day(m.utc, true));
+  for (const m of league.matches) all.set(part(m), [...(all.get(part(m)) ?? []), m]);
   const names = [...all.keys()];
   const now = Date.now();
   const near = league.matches.filter((m) => m.status !== 'postponed').reduce<Match | null>((a, b) => (a && Math.abs(Date.parse(a.utc) - now) <= Math.abs(Date.parse(b.utc) - now) ? a : b), null);
-  const [name, setName] = useState(rounds.get(league.key) ?? (near ? roundOf(near) : names[0]));
+  const [name, setName] = useState(rounds.get(league.key) ?? (near ? part(near) : names[0]));
   const pick = (n: string) => { rounds.set(league.key, n); setName(n); };
   if (!near) return <Empty title="Noch kein Spielplan" />;
   const at = names.indexOf(name);
@@ -78,7 +81,7 @@ function Games({ league }: { league: League }) {
     <>
       <div class="rounds">{step(-1, 'Vorherige Runde')}<Menu label="Runde" value={name} onChange={pick} options={names.map((n) => ({ value: n, label: n }))} />{step(1, 'Nächste Runde')}</div>
       {[...days].map(([d, list]) => (
-        <section key={d}><h3>{d}</h3><div class="list">{list.map((m) => <Pairing key={m.id} match={m} cup={league} href={gameUrl(s.followed.includes(m.away) ? m.away : m.home, m.id)} />)}</div></section>
+        <section key={d}>{d !== name && <h3>{d}</h3>}<div class="list">{list.map((m) => <Pairing key={m.id} match={m} cup={league} href={gameUrl(s.followed.includes(m.away) ? m.away : m.home, m.id)} />)}</div></section>
       ))}
     </>
   );

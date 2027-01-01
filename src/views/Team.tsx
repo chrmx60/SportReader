@@ -1,7 +1,7 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { League } from '../lib/types';
-import { standings } from '../lib/table';
+import { place, placeIn } from '../lib/divisions';
 import { teamUrl, type Route, type Tab } from '../router';
 import { competitionsOf, pullNews, refresh, teamOf, useStore, visit } from '../store';
 import { Frame, Missing } from '../ui/Frame';
@@ -43,11 +43,11 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
   const loaded = !!s.index;
   useEffect(() => visit(slug), [slug, loaded]);
   if (!team) return <Missing>{s.index && <Empty title="Verein nicht gefunden" />}</Missing>;
-  const rank = league && standings(league).find((r) => r.slug === slug);
+  const rank = league && place(league, slug);
   const { view: View } = TABS.find((t) => t.id === tab)!;
   return (
     <Frame slug={slug} name={team.name} short={team.short} colors={team.colors} logo={(size) => <Logo team={team} size={size} />}
-      sub={`${rank?.played ? `Platz ${rank.rank}, ` : ''}${league?.name ?? ''}`}
+      sub={`${rank?.played ? `Platz ${rank.rank}, ${placeIn(league, slug)}` : league?.name ?? ''}`}
       at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
       {sub === 'kader' ? <Squad slug={slug} />
         : sub === 'spieler' && id ? <PlayerPage key={id} id={id} start={origin.current === 'kader' ? 'profile' : 'numbers'} slug={slug} league={league} year={more} />

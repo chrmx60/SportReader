@@ -2,22 +2,27 @@ import type { League, Match, Side } from './types';
 
 export interface Row {
   slug: string; rank: number; played: number;
-  won: number; wonOT: number; drawn: number; lostOT: number; lost: number;
+  won: number; wonOT: number; /** davon nach Penaltyschießen */ wonSO: number; drawn: number; lostOT: number; lost: number;
   gf: number; ga: number; diff: number; points: number; adjustment: number;
 }
 export type Scope = 'all' | Side;
 export type Outcome = 'S' | 'U' | 'N';
 
+/** Hauptrunde: „3. Spieltag“, in der NFL „Woche 3“, in der NHL ohne Namen */
+export const isRegular = (m: Pick<Match, 'roundName'>) => /spieltag|^woche/i.test(m.roundName ?? 'Spieltag');
 /** Playoffs zählen nicht zur Tabelle. */
-export const counts = (m: Match) => m.status === 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag');
+export const counts = (m: Match) => m.status === 'final' && isRegular(m);
 
-/** Fußball 3/1/0. Handball 2/1/0. Basketball 2/0, auch nach Verlängerung. Eishockey 3/2/1/0: Sieg nach Verlängerung zwei Punkte, Niederlage einen. */
-export function pointsFor(m: Match, side: Side, sport: League['sport']): number {
+/**
+ * Fußball 3/1/0. Handball und Football 2/1/0. Basketball 2/0, auch nach Verlängerung. Eishockey 3/2/1/0: Sieg nach Verlängerung
+ * zwei Punkte, Niederlage einen. In der NHL bringt auch der Sieg in regulärer Spielzeit nur zwei Punkte.
+ */
+export function pointsFor(m: Match, side: Side, { sport, conferences }: Pick<League, 'sport' | 'conferences'>): number {
   const own = side === 'home' ? m.hs! : m.as!;
   const other = side === 'home' ? m.as! : m.hs!;
   if (own === other) return 1;
   const extra = sport === 'hockey' && m.decided;
-  return own > other ? (extra || sport === 'handball' || sport === 'basketball' ? 2 : 3) : extra ? 1 : 0;
+  return own > other ? (extra || ['handball', 'basketball', 'american'].includes(sport) || conferences ? 2 : 3) : extra ? 1 : 0;
 }
 
 /**
@@ -46,7 +51,7 @@ function duels(league: League, rows: Row[], until: number): Map<string, number> 
     if (games.length < tied.size * (tied.size - 1)) continue;
     for (const m of games) for (const side of ['home', 'away'] as Side[]) {
       const diff = side === 'home' ? m.hs! - m.as! : m.as! - m.hs!;
-      out.set(m[side], out.get(m[side])! + pointsFor(m, side, league.sport) * 1000 + diff);
+      out.set(m[side], out.get(m[side])! + pointsFor(m, side, league) * 1000 + diff);
     }
   }
   return out;
@@ -56,7 +61,7 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
   const rows = new Map<string, Row>();
   for (const t of league.teams) {
     const adjustment = scope === 'all' ? (league.adjustments[t.slug] ?? 0) : 0;
-    rows.set(t.slug, { slug: t.slug, rank: 0, played: 0, won: 0, wonOT: 0, drawn: 0, lostOT: 0, lost: 0, gf: 0, ga: 0, diff: 0, points: adjustment, adjustment });
+    rows.set(t.slug, { slug: t.slug, rank: 0, played: 0, won: 0, wonOT: 0, wonSO: 0, drawn: 0, lostOT: 0, lost: 0, gf: 0, ga: 0, diff: 0, points: adjustment, adjustment });
   }
   for (const m of league.matches) {
     if (!counts(m) || Date.parse(m.utc) > until) continue;
@@ -70,7 +75,8 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
       r.played++;
       r.gf += own;
       r.ga += other;
-      r.points += pointsFor(m, side, league.sport);
+      r.points += pointsFor(m, side, league);
+      if (own > other && m.decided === 'SO') r.wonSO++;
       if (own === other) r.drawn++;
       else if (own > other) extra ? r.wonOT++ : r.won++;
       else extra ? r.lostOT++ : r.lost++;
@@ -86,7 +92,11 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
   const uefa = (a: Row, b: Row) => (away ? away.get(b.slug)!.gf - away.get(a.slug)!.gf || b.won - a.won || away.get(b.slug)!.won - away.get(a.slug)!.won : 0);
   const duel = league.duel && scope === 'all' ? duels(league, list, until) : null;
   const wins = (a: Row, b: Row) => (league.wins ? b.won - a.won || b.wonOT - a.wonOT : 0);
-  list.sort((a, b) => group(a) - group(b) || b.points - a.points || wins(a, b) || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || uefa(a, b) || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
+  // NFL: Siegquote, ein Unentschieden zählt halb. NHL: weniger Spiele, dann Siege ohne Verlängerung und ohne Penaltyschießen.
+  const ratio = (r: Row) => (r.played ? r.points / r.played : 0);
+  const order = !league.conferences ? null : league.sport === 'american' ? (a: Row, b: Row) => ratio(b) - ratio(a) || b.diff - a.diff
+    : (a: Row, b: Row) => b.points - a.points || a.played - b.played || b.won - a.won || b.won + b.wonOT - b.wonSO - (a.won + a.wonOT - a.wonSO) || b.won + b.wonOT - a.won - a.wonOT;
+  list.sort((a, b) => order?.(a, b) || group(a) - group(b) || b.points - a.points || wins(a, b) || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || uefa(a, b) || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
   list.forEach((r, i) => (r.rank = i + 1));
   return list;
 }
@@ -105,13 +115,13 @@ export function outcome(m: Match, slug: string): Outcome {
 }
 
 /** Platz nach jedem eigenen Spiel. */
-export function rankHistory(league: League, slug: string) {
+export function rankHistory(league: League, slug: string, place = (until: number) => standings(league, 'all', until).find((r) => r.slug === slug)) {
   return matchesOf(league, slug)
     .filter(counts)
     .map((m) => {
       // Ende des Spieltags abwarten, damit alle Partien dieses Tages zählen.
       const end = Date.parse(m.utc.slice(0, 10) + 'T23:59:59Z');
-      const row = standings(league, 'all', end).find((r) => r.slug === slug)!;
+      const row = place(end)!;
       return { match: m, rank: row.rank, points: row.points, played: row.played };
     });
 }

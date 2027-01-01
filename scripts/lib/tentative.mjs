@@ -6,6 +6,11 @@ const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour
  * Solche Termine werden als vorläufig markiert, damit niemand mit der falschen Uhrzeit plant.
  */
 export function markTentative(league, matches, now = Date.now()) {
+  // Der letzte Spieltag der NFL steht bis kurz vorher ohne Uhrzeiten da.
+  if (league.sport === 'american') return matches.map(({ tentative: _, ...m }) => {
+    const round = matches.filter((x) => x.round === m.round);
+    return m.status === 'scheduled' && round.length > 9 && round.every((x) => x.utc === m.utc) ? { ...m, tentative: true } : m;
+  });
   if (league.sport !== 'football') return matches;
   // Nur die letzten beiden Spieltage der Saison beginnen wirklich gleichzeitig. Österreich plant erst nur bis zur Teilung.
   const last = Math.max(league.rounds ?? 0, ...matches.map((m) => m.round ?? 0));

@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
+import { divisions, place, race } from '../src/lib/divisions.ts';
+import { missing, readLog } from '../scripts/lib/gamelog.mjs';
+import { knockout } from '../src/lib/cup.ts';
 import { fixtures, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
-import { correct, corrections, fromSportsDb, groupStages, inGroups, periodsOf, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
+import { correct, corrections, fromSportsDb, groupStages, inGroups, nameRounds, periodsOf, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
 import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
 import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
 import { markTentative } from '../scripts/lib/tentative.mjs';
@@ -240,4 +243,41 @@ test('Champions Hockey League: bei Punktgleichheit zählen Siege vor der Tordiff
   const l = { ...league([m('a', 'x', 1, 0), m('b', 'x', 5, 0, 'OT'), m('x', 'b', 2, 1, 'OT')]), cup: true };
   assert.equal(standings(l)[0].slug, 'b');
   assert.equal(standings({ ...l, wins: true })[0].slug, 'a');
+});
+
+const divided = (sport, matches, spots) => ({ ...league(matches, sport), spots,
+  teams: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((slug) => ({ slug, name: slug, short: slug, colors: [] })),
+  conferences: [{ name: 'X', divisions: [{ name: 'X1', teams: ['a', 'b'] }, { name: 'X2', teams: ['c', 'd'] }] }, { name: 'Y', divisions: [{ name: 'Y1', teams: ['e', 'f'] }, { name: 'Y2', teams: ['g', 'h'] }] }] });
+test('NFL: Siegquote, direkter Vergleich vor der Differenz, Divisionssieger vor Wild Cards', () => {
+  const l = divided('american', [m('a', 'b', 10, 3), m('b', 'e', 50, 0), m('e', 'a', 20, 17), m('c', 'e', 20, 0), m('d', 'f', 10, 10), m('f', 'd', 20, 0)], { division: 1, wild: 1 });
+  assert.deepEqual(race(l, 'X')[0].rows.map((r) => r.slug), ['c', 'a', 'b', 'd']);
+  assert.equal(race(l, 'X')[0].cut, 3);
+  assert.equal(place(l, 'b').rank, 2);
+  assert.deepEqual(divisions(l, 'g').map((d) => d.name), ['Y2', 'Y1', 'X1', 'X2']);
+});
+test('NHL: zwei Punkte je Sieg, bei Gleichstand weniger Spiele, dann Siege ohne Verlängerung', () => {
+  const l = divided('hockey', [m('a', 'e', 2, 1, 'SO'), m('b', 'e', 2, 1), m('c', 'f', 3, 1), m('f', 'c', 2, 0), m('d', 'h', 1, 2, 'OT')], { division: 1, wild: 2 });
+  assert.deepEqual(standings(l).filter((r) => 'abcd'.includes(r.slug)).map((r) => [r.slug, r.points]), [['b', 2], ['a', 2], ['c', 2], ['d', 1]]);
+  assert.equal(place(league([m('a', 'b', 1, 0)]), 'a').rank, 1);
+});
+test('Runden mit eigenem Namen und Viertel im Football', () => {
+  const r = (cfg, round) => nameRounds(cfg, [{ round, roundName: `${round}. Spieltag` }])[0].roundName;
+  const nfl = { regular: 'Woche', named: { 160: 'Wild Card' } };
+  assert.deepEqual([r(nfl, 3), r(nfl, 160), r({ regular: '' }, 3), r({}, 3)], ['Woche 3', 'Wild Card', null, '3. Spieltag']);
+  assert.deepEqual(periodsOf(' X Quarter 1:<br>0 7 <br>Quarter 2<br>7 3 <br>Quarter 3<br>0 0 <br>Quarter 4<br>3 0 <br>Overtime<br>3 0', 13, 10), [[0, 7], [7, 3], [0, 0], [3, 0], [3, 0]]);
+});
+test('NHL: fehlende Spiele aus dem Saisonartikel, ohne Testspiele und Doppelte', () => {
+  const names = ['Dallas Stars', 'Winnipeg Jets'];
+  const row = (n, day, score, extra = '') => `| ${n} || ${day} || Dallas || ${score} || [[2026–27 Winnipeg Jets season|Winnipeg]] || ${extra} || x`;
+  const log = readLog([row(1, 'September 22', '1–2'), row(34, 'December 19', '2–4'), row(35, 'December 20', '5–3', 'OT'), row(50, 'January 20', '')].join('\n'), names[0], 2026, names);
+  assert.equal(log.length, 4);
+  const game = (utc) => ({ id: utc, round: 1, home: 'Winnipeg Jets', away: 'Dallas Stars', utc });
+  const gaps = missing(log, [game('2026-10-01T00:00:00Z'), game('2026-12-20T01:00:00Z'), game('2027-04-01T00:00:00Z')], now);
+  assert.deepEqual(gaps.map((g) => [g.utc.slice(0, 10), g.as, g.hs, g.decided, g.status]), [['2026-12-21', 5, 3, 'OT', 'final'], ['2027-01-21', null, null, null, 'scheduled']]);
+});
+test('Serie im Turnierbaum: Siege zählen, nicht Tore', () => {
+  const g = (i, home, away, hs, as) => ({ ...m(home, away, hs, as, null, `2027-05-0${i}T18:00:00Z`), id: `s${i}`, roundName: 'Finale' });
+  const play = { ...league([g(1, 'a', 'b', 99, 60), g(2, 'b', 'a', 80, 79), g(3, 'a', 'b', 70, 69)], 'basketball'), series: 3 };
+  const t = knockout(play).rounds[0].ties[0];
+  assert.deepEqual([t.score, t.winner], [[2, 1], null]);
 });

@@ -172,7 +172,9 @@ const BASKETBALL: Metric[] = [
   { id: 'halfled', label: 'Siege nach Führung zur Pause', group: 'Spielverlauf', format: 'p', value: quota('halfledw', 'halfled') },
   { id: 'halfbehind', label: 'Siege nach Rückstand zur Pause', group: 'Spielverlauf', format: 'p', value: quota('halfbehindw', 'halfbehind') },
 ];
-export const teamMetrics = (sport: Sport) => (sport === 'basketball' ? BASKETBALL : sport === 'handball' ? HANDBALL : [...RESULTS, ...(sport === 'hockey' ? HOCKEY : FOOTBALL)]);
+const LABELS: Record<string, string> = { big: 'Siege mit 17 Punkten oder mehr', close: 'Enge Spiele gewonnen' };
+const AMERICAN = BASKETBALL.map((m) => ({ ...m, label: LABELS[m.id] ?? m.label, info: m.id === 'close' ? 'Spiele mit höchstens acht Punkten Unterschied, also einem Ballbesitz.' : m.info }));
+export const teamMetrics = (sport: Sport) => (sport === 'american' ? AMERICAN : sport === 'basketball' ? BASKETBALL : sport === 'handball' ? HANDBALL : [...RESULTS, ...(sport === 'hockey' ? HOCKEY : FOOTBALL)]);
 
 const de = (n: number, d: number) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 export function show(m: Metric, n: number | null): string {

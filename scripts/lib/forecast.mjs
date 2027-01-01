@@ -6,7 +6,7 @@
  * Die Stärken sind selbst nur geschätzt. Deshalb streuen sie in jedem Durchgang um ihre Unsicherheit,
  * sonst wären die Prognosen zu sicher. Prüfung an früheren Saisons: scripts/backtest.mjs.
  */
-import { counts, standings } from '../../src/lib/table.ts';
+import { counts, isRegular, standings } from '../../src/lib/table.ts';
 
 /**
  * spread: wie weit Vereine einer Liga auseinanderliegen (logarithmisch).
@@ -106,7 +106,7 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
   const rand = random(seed);
   const done = league.matches.filter(counts);
   const split = league.split;
-  const open = league.matches.filter((m) => m.status !== 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag') && !(split && m.round > split.after));
+  const open = league.matches.filter((m) => m.status !== 'final' && isRegular(m) && !(split && m.round > split.after));
   const left = open.map((m) => [at.get(m.home), at.get(m.away)]);
   const fit = strengths(league, done, model);
   const now = standings({ ...league, split: undefined });
@@ -227,7 +227,7 @@ const EARLY = 5; // Spiele je Verein, vorher sagen die Ergebnisse zu wenig
 
 /** Prognose für die App, oder nichts, solange oder sobald es nichts zu schätzen gibt. */
 export function forecast(league, options) {
-  const open = league.matches.some((m) => m.status !== 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag'));
+  const open = league.matches.some((m) => m.status !== 'final' && isRegular(m));
   const played = standings({ ...league, split: undefined }).map((r) => r.played);
   const rounds = league.split ? league.split.after + 2 * (league.split.size - 1) : 0;
   const least = Math.min(...played);

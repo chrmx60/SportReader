@@ -2,16 +2,16 @@ const FINAL = new Set(['FT', 'AET', 'AOT', 'PEN', 'AP', 'Match Finished']);
 const OFF = new Set(['PST', 'CANC', 'ABD', 'SUSP', 'Postponed']);
 
 /** Runden nach der Hauptrunde tragen bei dieser Quelle feste Nummern. */
-export const KNOCKOUT = { 170: 'Play-in', 180: 'Play-in', 125: 'Viertelfinale', 150: 'Halbfinale', 200: 'Finale' };
+export const KNOCKOUT = { 160: 'Wild Card', 170: 'Play-in', 180: 'Play-in', 125: 'Viertelfinale', 150: 'Halbfinale', 200: 'Finale' };
 
 /**
  * Abschnitte aus dem Ergebnistext: im Basketball eine Zeile je Team („Quarters:<br>20 21 28 25“),
- * im Handball eine Zeile je Halbzeit. Gilt nur, wenn die Summe den Endstand ergibt.
+ * im Handball eine Zeile je Halbzeit, im Football eine je Viertel und für die Verlängerung. Gilt nur, wenn die Summe den Endstand ergibt.
  */
 export function periodsOf(text, hs, as) {
   const lines = (text ?? '').split(/<br>/i).map((l) => l.trim()).filter((l) => /^\d+( \d+)+$/.test(l)).map((l) => l.split(' ').map(Number));
-  if (lines.length !== 2) return undefined;
-  const list = /quarter/i.test(text) ? lines[0].map((h, i) => [h, lines[1][i]]) : /half/i.test(text) ? lines : [];
+  const list = lines.length === 2 && /quarter/i.test(text) ? lines[0].map((h, i) => [h, lines[1][i]])
+    : (lines.length === 2 && /half/i.test(text)) || (lines.length > 3 && lines.every((l) => l.length === 2)) ? lines : [];
   const sum = (k) => list.reduce((s, p) => s + p[k], 0);
   return list.length > 1 && sum(0) === hs && sum(1) === as ? list : undefined;
 }
@@ -48,6 +48,12 @@ export function fromSportsDb(e, now = Date.now()) {
 
 /** Alle Runden einer Liga: die Spieltage und, falls vorhanden, die Runden danach. */
 export const roundsOf = (cfg) => [...Array.from({ length: cfg.rounds }, (_, i) => i + 1), ...(cfg.finals ?? [])];
+
+/** Runden, die in einer Liga anders heißen: `cfg.named` für die nach der Hauptrunde, `cfg.regular` statt „Spieltag“, leer heißt ohne Namen. */
+export const nameRounds = (cfg, matches) => matches.map((m) => {
+  if (KNOCKOUT[m.round] || cfg.regular == null) return { ...m, roundName: cfg.named?.[m.round] ?? m.roundName };
+  return { ...m, roundName: cfg.regular ? `${cfg.regular} ${m.round}` : null };
+});
 
 /**
  * Wettbewerb mit Gruppen: Statt „3. Spieltag“ zählt die Gruppe. Abschnitte aus `cfg.groups`, je { name, to, advance, carry },

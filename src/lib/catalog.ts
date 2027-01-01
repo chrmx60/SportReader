@@ -7,7 +7,7 @@ import type { Index } from './types';
 /** Ligen ohne Spielplan in der App, zum Nachschlagen. Nummern aus Wikidata. Nur für Sportarten, die es hier schon gibt. */
 const MORE: Record<string, [string, string][]> = {
   Fußball: [['Q202699', 'Super League Schweiz'], ['Q43310', 'Deutsche Nationalmannschaft']],
-  Eishockey: [['Q1215892', 'NHL'], ['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q318305', 'Deutsche Nationalmannschaft']],
+  Eishockey: [['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q318305', 'Deutsche Nationalmannschaft']],
   Basketball: [['Q155223', 'NBA'], ['Q185982', 'EuroLeague']],
 };
 /** Was die meisten zuerst suchen. Alles andere folgt in der Reihenfolge der Konfiguration. */

@@ -5,7 +5,8 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
-import { correct, corrections, fromSportsDb, groupStages, inGroups, roundsOf, roundsToFetch, shareRounds } from './lib/sportsdb.mjs';
+import { correct, corrections, fromSportsDb, groupStages, inGroups, nameRounds, roundsOf, roundsToFetch, shareRounds } from './lib/sportsdb.mjs';
+import { covered, gameLogs, missing } from './lib/gamelog.mjs';
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
@@ -25,8 +26,8 @@ const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch
 const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
 for (const dir of ['news', 'kalender']) await mkdir(`${OUT}/${dir}`, { recursive: true });
 
-const sportsDbRound = async (id, r, year, tries) => {
-  const { events } = await get(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=${id}&r=${r}&s=${year}-${year + 1}`, { tries });
+const sportsDbRound = async (id, r, year, tries, span = `${year}-${year + 1}`) => {
+  const { events } = await get(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=${id}&r=${r}&s=${span}`, { tries });
   await sleep(3000); // höchstens 30 Anfragen pro Minute
   return (events ?? []).map((e) => fromSportsDb(e));
 };
@@ -44,6 +45,26 @@ async function crosscheck(cfg, year, matches, previous) {
   return { ...known, ...corrections(matches, second) };
 }
 
+/** Spiele, die TheSportsDB nicht nennt, aus Wikipedia. Alle sechs Stunden ein Abruf, nach einem solchen Spiel öfter. */
+async function fillGaps(cfg, data, last) {
+  const own = data.matches.filter((m) => !m.id.startsWith('w'));
+  const extra = data.matches.filter((m) => m.id.startsWith('w'));
+  const age = now.getTime() - (Date.parse(last ?? 0) || 0);
+  const due = extra.some((m) => m.status === 'postponed' || (m.status === 'scheduled' && Date.parse(m.utc) < now.getTime()));
+  let list = extra;
+  data.logAt = last;
+  if (age > (due ? 1 : 6) * 36e5) try {
+    const names = new Map(data.teams.map((t) => [cfg.gamelog[t.slug] ?? t.name, t.slug]));
+    const log = (await gameLogs([...names.keys()], data.season)).map((g) => ({ ...g, home: names.get(g.home), away: names.get(g.away) }));
+    if (log.length < data.teams.length * 40) throw new Error(`nur ${log.length} Zeilen`);
+    list = missing(log, own, now.getTime());
+    data.logAt = stamp;
+  } catch (e) {
+    console.warn(`${cfg.key}: Ergänzung aus Wikipedia folgt später (${e.message})`);
+  }
+  data.matches = [...own, ...list.filter((m) => !covered(m, own))].sort((a, b) => a.utc.localeCompare(b.utc));
+}
+
 async function load(cfg, year, previous) {
   if (cfg.provider === 'openligadb') {
     const raw = await get(`https://api.openligadb.de/getmatchdata/${cfg.id}/${year}`);
@@ -54,7 +75,7 @@ async function load(cfg, year, previous) {
   const fresh = new Map();
   for (const r of rounds) {
     try {
-      fresh.set(r, await sportsDbRound(cfg.id, r, year, prev ? 1 : 4));
+      fresh.set(r, await sportsDbRound(cfg.id, r, year, prev ? 1 : 4, cfg.oneYear ? year : undefined));
     } catch (e) {
       if (!prev) throw e;
       console.warn(`${cfg.key}: Spieltag ${r} folgt beim nächsten Lauf (${e.message})`);
@@ -62,7 +83,7 @@ async function load(cfg, year, previous) {
     }
   }
   const kept = (prev?.matches ?? []).filter((m) => !fresh.get(m.round)?.length);
-  return { kept, matches: inGroups(cfg, [...fresh.values()].flat()), roundsAt: { ...prev?.roundsAt, ...Object.fromEntries([...fresh.keys()].map((r) => [r, stamp])) } };
+  return { kept, logAt: prev?.logAt, matches: nameRounds(cfg, inGroups(cfg, [...fresh.values()].flat())), roundsAt: { ...prev?.roundsAt, ...Object.fromEntries([...fresh.keys()].map((r) => [r, stamp])) } };
 }
 
 const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
@@ -114,10 +135,11 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones: cfg.zones ?? [], cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
+      zones: cfg.zones ?? [], cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, series: cfg.series, conferences: cfg.conferences, spots: cfg.spots, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
+    if (cfg.gamelog) await fillGaps(cfg, data, got.logAt);
     data.stages = groupStages(cfg, data.matches);
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
     data.forecast = cfg.goals && forecast(full);
@@ -159,7 +181,7 @@ const tick = Math.floor(now.getTime() / (20 * 6e4));
 const todo = [];
 let extra = 12; // Vereine ganz ohne News vorziehen, etwa Aufsteiger
 // Zwei Runden nebeneinander, damit ausländische Ligen die übrigen nicht ausbremsen.
-for (const [list, size] of [[rest.filter((e) => !e.league.abroad), 11], [rest.filter((e) => e.league.abroad), 6]]) {
+for (const [list, size] of [[rest.filter((e) => !e.league.abroad), 11], [rest.filter((e) => e.league.abroad), 8]]) {
   const slices = Math.ceil(list.length / size);
   for (const [i, e] of list.entries()) {
     const empty = !(await read(`news/${e.team.slug}.json`))?.updatedAt;
