@@ -33,12 +33,12 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
   return (
     <>
       <h1 class="sub-title event-title">{e.name}</h1>
-      {e.top && <p class="event-place">{[e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>}
+      {e.top && <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>}
       {e.cancelled ? <Empty title="Abgesagt" /> : part ? (
         <section>
-          <div class="toolbar"><Menu label="Ergebnis" value={part.name} onChange={setWhich} options={file!.parts.map((p) => ({ value: p.name, label: p.name }))} /></div>
-          <ol class="list">{part.rows.map((r) => (
-            <li key={r.name} class="row"><span class="pos">{r.pos ?? '–'}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span>{r.value && <span class="value">{r.value}</span>}</li>
+          {file!.parts.length > 1 && <div class="toolbar"><Menu label="Ergebnis" value={part.name} onChange={setWhich} options={file!.parts.map((p) => ({ value: p.name, label: p.name }))} /></div>}
+          <ol class="list">{part.rows.map((r, i) => (
+            <li key={i} class="row"><span class="pos">{r.pos ?? '–'}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span>{r.value && <span class="value">{r.value}</span>}</li>
           ))}</ol>
         </section>
       ) : file === null && <Program event={e} />}

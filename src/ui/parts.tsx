@@ -16,7 +16,7 @@ export function Logo({ team, slug = team?.slug, size = 28 }: { team?: Team; slug
   const url = team?.flag ? `./flags/${team.flag}.svg` : series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale) : null;
   return (
     <span class={`logo${team?.flag && !broken ? ' flag' : ''}${url && !broken && slug && WHITE_LOGOS.has(slug) ? ' white-logo' : ''}`} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
-      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : team?.open ? '' : (series?.mark ?? team?.code ?? team?.short ?? series?.short ?? '').slice(0, 3)}
+      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : series?.icon ? <Icon name={series.icon} size={size * 0.72} /> : team?.open ? '' : (series?.mark ?? team?.code ?? team?.short ?? series?.short ?? '').slice(0, 3)}
     </span>
   );
 }

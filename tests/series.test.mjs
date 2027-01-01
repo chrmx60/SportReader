@@ -5,6 +5,8 @@ import { teams } from '../config/teams.mjs';
 import { seriesCalendar } from '../scripts/lib/calendar.mjs';
 import { clock, due, eventName, rows, sessionName, toEvents } from '../scripts/providers/openf1.mjs';
 import { nation, tables } from '../scripts/lib/wikitable.mjs';
+import { date, newest, parse, results, wait } from '../scripts/providers/wintersport.mjs';
+import { surname } from '../src/lib/format.ts';
 import { standings } from '../src/lib/table.ts';
 
 const series = JSON.parse(readFileSync('config/series.json', 'utf8'));
@@ -101,4 +103,67 @@ test('Wikitext-Tabellen: verbundene Zellen, Flaggen, Links und eingebettete Tabe
   assert.equal(nation(a.rows[1][2].raw), 'AUT');
   assert.equal(b.caption, 'Männer');
   assert.deepEqual(b.rows[0].map((c) => c.text), ['1', 'Marco Odermatt', '684']);
+});
+
+const cup = `== Männer ==
+=== Weltcup-Übersicht ===
+{| class="wikitable"
+! Datum !! Ort !! Schanze !! Bemerkung !! Sieger !! Zweiter !! Dritter !! Gelbes Trikot
+|-
+| 21.11.2026 || rowspan="2" | {{POL|Wisła (Stadt)|Wisła}} || rowspan="2" | [[Malinka]] HS134 || Nacht || {{AUT|Ziel=Jan Hörl}}<br />{{NOR|Ziel=Kristoffer Eriksen Sundal}} || {{AUT|Ziel=Jan Hörl}}<br />{{NOR|Ziel=Kristoffer Eriksen Sundal}} || {{DEU|Karl Geiger (Skispringer)|Karl Geiger}} ||
+|-
+| 22.11.2026 || Team || {{Staffel|{{AUT}}|[[Jan Hörl]]|[[Stefan Kraft]]}} || {{Staffel|{{JPN}}|[[Ren Nikaidō]]}} || {{Staffel|{{NOR}}|[[Marius Lindvik]]}} ||
+|-
+| 28.11.2026 || {{FIN|Ziel=Ruka}} || [[Ruka]] HS142 || Nacht || colspan="3" | ''Wegen Wind abgesagt'' ||
+|-
+| 29.11.2026 || {{FIN|Ziel=Ruka}} || [[Ruka]] HS142 || Nacht || || || ||
+|}
+=== Einzelergebnisse ===
+{| class="wikitable"
+! Rang !! Athlet !! Malinka !! Ruka !! Punkte
+|-
+| 1 || {{NOR|Ziel=Kristoffer Eriksen Sundal}} || '''1''' || || 100
+|-
+| 2 || {{AUT|Ziel=Jan Hörl}} || '''1''' || || 100
+|-
+| 3 || {{DEU|Karl Geiger (Skispringer)|Karl Geiger}} || 3 || || 60
+|-
+| 4 || {{JPN|Ziel=Ren Nikaidō}} || 4 || || 50
+|}`;
+
+test('Skispringen: Termine, geteilter Sieg, Team, Absage und die ganze Ergebnisliste', () => {
+  const { events, details, rankings } = parse('skispringen', 2026, [cup, '', '', '']);
+  assert.deepEqual(events.map((e) => [e.id, e.name, e.what]), [
+    ['2026-wisla-einzel-maenner', 'Wisła', 'Einzel Männer'], ['2026-wisla-team-maenner', 'Wisła', 'Team Männer'],
+    ['2026-ruka-einzel-maenner', 'Ruka', 'Einzel Männer'], ['2026-ruka-einzel-maenner-2', 'Ruka', 'Einzel Männer']]);
+  assert.equal(events[0].place, 'Malinka HS 134');
+  assert.equal(events[0].top[0], 'Hörl\u00a0/\u00a0Sundal');
+  assert.deepEqual(details.get(events[0].id).parts[0].rows.map((r) => r.pos), [1, 1, 3, 4]);
+  assert.deepEqual(details.get(events[1].id).parts[0].rows[0], { pos: 1, name: 'Österreich', sub: 'Jan Hörl, Stefan Kraft' });
+  assert.ok(events[2].cancelled);
+  assert.equal(events[3].top, undefined);
+  assert.deepEqual(rankings.map((r) => [r.name, r.season, r.rows.map((x) => x.rank)]), [['Gesamtweltcup Männer', '2026/27', [1, 1, 3, 4]]]);
+});
+
+test('Wintersport: Datum, WM-Ergebnis und neuester Stand', () => {
+  assert.equal(date('26. November 2026 (Do.)', 2026), '2026-11-26');
+  assert.equal(date('Mi, 10. Februar', 2026), '2027-02-10');
+  const [t] = tables(`{|
+! Platz !! Sportler !! Zeit !! Schieß&shy;fehler
+|-
+| 1 || {{FRA|Ziel=Éric Perrot}} || 47:58,1 min || 0+1+0+0
+|}`);
+  assert.deepEqual(results(t), [{ pos: 1, name: 'Éric Perrot', sub: 'Frankreich, 1 Schießfehler', value: '47:58,1' }]);
+  const old = [{ points: 100 }, { points: 80 }, { points: 1 }], fresh = [{ points: 200 }];
+  assert.equal(newest([old, fresh, []]), fresh);
+});
+
+test('Wintersport: häufiger nachsehen, solange ein Ergebnis fehlt', () => {
+  const e = { start: '2027-01-03T12:00:00Z' };
+  const now = Date.parse('2027-01-03T16:00:00Z');
+  assert.ok(wait([e], now) < wait([{ ...e, top: ['x'] }], now));
+});
+
+test('Nachname mit Zusatz und geteilter Sieg', () => {
+  assert.deepEqual(['Max Verstappen', 'Franjo von Allmen', 'Anna Odine Strøm', 'USA', 'Hörl\u00a0/\u00a0Sundal'].map(surname), ['Verstappen', 'von Allmen', 'Strøm', 'USA', 'Hörl\u00a0/\u00a0Sundal']);
 });

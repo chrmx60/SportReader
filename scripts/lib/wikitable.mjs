@@ -4,16 +4,16 @@
  */
 const START = /^[:*]*\{\|/;
 
-/** Alle Tabellen eines Artikels mit der Überschrift, unter der sie stehen. Eingebettete Tabellen kommen einzeln. */
+/** Alle Tabellen eines Artikels mit der Überschrift, unter der sie stehen (`path`: samt den übergeordneten). Eingebettete Tabellen kommen einzeln. */
 export function tables(text) {
   const out = [], open = [];
-  let heading = '';
+  let heading = '', path = [];
   for (const line of text.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g, '').split('\n')) {
     const h = /^(=+)\s*(.*?)\s*\1\s*$/.exec(line);
-    if (h && !open.length) heading = plain(h[2]);
-    if (START.test(line)) { open.push({ heading, lines: [] }); continue; }
+    if (h && !open.length) { heading = plain(h[2]); path = [...path.filter((p) => p.level < h[1].length), { level: h[1].length, heading }]; }
+    if (START.test(line)) { open.push({ heading, path: path.map((p) => p.heading), lines: [] }); continue; }
     if (!open.length) continue;
-    if (/^\s*\|\}/.test(line)) { const t = open.pop(); out.push({ heading: t.heading, caption: t.caption, rows: grid(t.lines) }); continue; }
+    if (/^\s*\|\}/.test(line)) { const t = open.pop(); out.push({ heading: t.heading, path: t.path, caption: t.caption, rows: grid(t.lines) }); continue; }
     const cap = /^\s*\|\+(.*)/.exec(line);
     if (cap) open.at(-1).caption = plain(cap[1]); else open.at(-1).lines.push(line);
   }
@@ -84,9 +84,9 @@ export function plain(s) {
   for (let i = 0; i < 4; i++) t = t.replace(/\{\{([^{}]*)\}\}/g, (_, x) => {
     const [name, ...args] = x.split(/\|(?![^[]*\]\])/).map((p) => p.trim());
     if (!/^([A-Z]{3}(-\d+)?|nowrap|0|nobr|FlagIOC.*)$/i.test(name) || name === '0') return '';
-    return args.find((a) => /^(Ziel|1|Text)\s*=/.test(a))?.replace(/^[^=]*=\s*/, '') ?? args.find((a) => a && !a.includes('=') && !/^#?$/.test(a)) ?? '';
+    return args.find((a) => /^(Ziel|1|Text)\s*=/.test(a))?.replace(/^[^=]*=\s*/, '') ?? args.findLast((a) => a && !a.includes('=') && !/^#?$/.test(a)) ?? '';
   });
   return t.replace(/\[\[(?:Datei|File|Bild):[^\]]*\]\]/gi, '').replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g, '$1').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
 }
 /** Länderkürzel der Flaggenvorlage in einer Zelle */
-export const nation = (raw) => /\{\{([A-Z]{3})(?:-\d+)?[|}]/.exec(raw)?.[1];
+export const nation = (raw) => /\{\{(?:flagicon\|)?([A-Z]{3})(?:-\d+)?[|}]/.exec(raw)?.[1];

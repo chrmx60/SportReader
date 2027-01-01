@@ -21,7 +21,7 @@ async function request(url, init = {}) {
 }
 
 /** Wikitext und Wikidata-Nummer zu Seitentiteln. Ergebnis: angefragter Titel → { title, item, text }. */
-export async function pages(titles, { text = true } = {}) {
+export async function pages(titles, { text = true, lang = 'de' } = {}) {
   const out = new Map();
   for (let i = 0; i < titles.length; i += 50) {
     const part = titles.slice(i, i + 50);
@@ -31,7 +31,7 @@ export async function pages(titles, { text = true } = {}) {
         action: 'query', format: 'json', formatversion: '2', redirects: '1', titles: part.join('|'),
         prop: text ? 'pageprops|revisions' : 'pageprops', ppprop: 'wikibase_item', ...(text && { rvprop: 'content', rvslots: 'main' }), ...next,
       });
-      const r = await request('https://de.wikipedia.org/w/api.php', { method: 'POST', body });
+      const r = await request(`https://${lang}.wikipedia.org/w/api.php`, { method: 'POST', body });
       const via = new Map([...(r.query?.normalized ?? []), ...(r.query?.redirects ?? [])].map((x) => [x.from, x.to]));
       const byTitle = new Map((r.query?.pages ?? []).map((p) => [p.title, p]));
       for (const t of part) {
