@@ -1,6 +1,6 @@
 [
   {
-    "key": "regio-bayern", "name": "Regionalliga Bayern", "sport": "football",
+    "key": "regio-bayern", "ladder": "de", "level": 4, "name": "Regionalliga Bayern", "sport": "football",
     "provider": "thesportsdb", "id": "4748", "rounds": 38,
     "adjustments": { "2026": { "fc-bayern-ii": -1 } },
     "venues": { "augsburg-ii/1860": "WWK ARENA" },
@@ -21,17 +21,17 @@
     "zones": [{ "to": 6, "label": "Meistergruppe" }, { "to": 11, "label": "Qualifikationsgruppe" }, { "to": 12, "label": "Qualifikationsgruppe, Abstiegsplatz" }]
   },
   {
-    "key": "bl1", "name": "Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl1",
+    "key": "bl1", "ladder": "de", "level": 1, "name": "Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl1",
     "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League", "to": 4 }, { "label": "Europapokal", "to": 6 }, { "label": "Relegation", "from": 16, "to": 16 }, { "label": "Abstieg", "from": 17, "to": 18 }],
     "zones": [{ "to": 4, "label": "Champions League" }, { "to": 5, "label": "Europa League" }, { "to": 6, "label": "Conference League" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
   },
   {
-    "key": "bl2", "name": "2. Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl2",
+    "key": "bl2", "ladder": "de", "level": 2, "name": "2. Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl2",
     "goals": [{ "label": "Direkter Aufstieg", "to": 2 }, { "label": "Aufstiegsrelegation", "from": 3, "to": 3 }, { "label": "Abstiegsrelegation", "from": 16, "to": 16 }, { "label": "Direkter Abstieg", "from": 17, "to": 18 }],
     "zones": [{ "to": 2, "label": "Aufstieg" }, { "to": 3, "label": "Relegation" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
   },
   {
-    "key": "bl3", "name": "3. Liga", "sport": "football", "provider": "openligadb", "id": "bl3",
+    "key": "bl3", "ladder": "de", "level": 3, "name": "3. Liga", "sport": "football", "provider": "openligadb", "id": "bl3",
     "goals": [{ "label": "Direkter Aufstieg", "to": 2, "reserves": false }, { "label": "Aufstiegsrelegation", "from": 3, "to": 3, "reserves": false }, { "label": "Abstieg", "from": 17, "to": 20 }],
     "zones": [{ "to": 2, "label": "Aufstieg" }, { "to": 3, "label": "Relegation" }, { "to": 16 }, { "to": 20, "label": "Abstieg" }]
   }
