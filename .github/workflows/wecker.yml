@@ -1,5 +1,5 @@
 name: Wecker
-# Hält die Kette aus Datenlauf (data.yml) und Takt (takt.yml) am Leben. Startet, sobald einer von beiden scheitert,
+# Hält die Kette aus Datenlauf (data.yml) und Takt (takt.yml) am Leben. Startet, sobald einer von beiden scheitert oder abbricht,
 # und zusätzlich nach Zeitplan, falls GitHub ihn ausführt. Nur hier steht ein Zeitplan: Abläufe mit Zeitplan
 # schaltet GitHub nach 60 Tagen ohne Änderung im Repository ganz ab, den Datenlauf träfe das sonst mit.
 on:
@@ -17,7 +17,7 @@ concurrency:
   group: wecker
 jobs:
   pruefen:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.conclusion != 'cancelled')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
