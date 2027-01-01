@@ -58,8 +58,10 @@ export interface League {
   wins?: boolean;
   /** Gruppen und K.-o.-Runden, wenn der Wettbewerb keine gemeinsame Tabelle hat */
   stages?: CupStage[];
-  /** Playoffs in Serien: so viele Siege sind nötig */
-  series?: number;
+  /** Playoffs in Serien: so viele Siege sind nötig, für alle Runden oder je Runde. Fehlt eine, ist es ein einzelnes Spiel. */
+  series?: number | Record<string, number>;
+  /** In Korbdifferenz und Körben zählen nur die vier Viertel, nicht die Verlängerung (EuroLeague) */
+  regulation?: boolean;
   /** NFL und NHL: Conferences mit ihren Divisionen */
   conferences?: { name: string; divisions: { name: string; teams: string[] }[] }[];
   /** So viele je Division und so viele Wild Cards je Conference kommen in die Playoffs */

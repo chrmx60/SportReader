@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { divisions, place, race } from '../src/lib/divisions.ts';
+import { readBoxes, withBoxes } from '../scripts/lib/boxes.mjs';
 import { missing, readLog } from '../scripts/lib/gamelog.mjs';
 import { knockout } from '../src/lib/cup.ts';
 import { fixtures, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
@@ -280,4 +281,20 @@ test('Serie im Turnierbaum: Siege zählen, nicht Tore', () => {
   const play = { ...league([g(1, 'a', 'b', 99, 60), g(2, 'b', 'a', 80, 79), g(3, 'a', 'b', 70, 69)], 'basketball'), series: 3 };
   const t = knockout(play).rounds[0].ties[0];
   assert.deepEqual([t.score, t.winner], [[2, 1], null]);
+});
+test('EuroLeague: Verlängerung zählt als Sieg, aber nicht in der Korbdifferenz, und nur das Viertelfinale ist eine Serie', () => {
+  const ot = { ...m('a', 'b', 95, 90, 'OT'), periods: [[20, 20], [20, 20], [20, 20], [20, 20], [15, 10]] };
+  const l = { ...league([ot], 'basketball'), regulation: true };
+  assert.deepEqual(standings(l).slice(0, 2).map((r) => [r.slug, r.points, r.gf, r.diff]), [['a', 2, 80, 0], ['b', 0, 80, 0]]);
+  const g = (name, hs, as) => ({ ...m('a', 'b', hs, as), id: name, roundName: name });
+  const win = (name) => knockout({ ...league([g(name, 80, 70)], 'basketball'), series: { Viertelfinale: 3 } }).rounds[0].ties[0].winner;
+  assert.deepEqual([win('Viertelfinale'), win('Finale')], [null, 'a']);
+});
+test('EuroLeague: Viertel, Verlängerung und fehlende Spiele aus Wikipedia', () => {
+  const box = (date, a, b, hs, as, rest) => `{{basketballbox collapsible|id="x"\n | date = ${date} | time = 18:30\n | teamA = '''[[${a}|A]]''' {{icon}} | scoreA = '''${hs}'''\n | teamB = {{icon}} [[${b}]] | scoreB = ${as}\n | ${rest}\n}}`;
+  const text = `=== Round 3 ===\n${box('15 October 2026', 'A B.C.', 'B', 91, 87, "Q1 = 20–'''22''' | Q2 = '''21'''–19 | Q3 = 22–18 | Q4 = 14–18 | OT = 14–10")}\n=== Round 4 ===\n${box('15 December 2026', 'B', 'C', 80, 70, 'Q1 = ')}`;
+  const list = readBoxes(text, (n) => n[0].toLowerCase());
+  assert.deepEqual(list.map((x) => [x.round, x.utc, x.home, x.away, x.overtime]), [[3, '2026-10-15T16:30:00.000Z', 'a', 'b', true], [4, '2026-12-15T17:30:00.000Z', 'b', 'c', undefined]]);
+  const out = withBoxes([m('a', 'b', 91, 87, null, '2026-10-15T17:00:00Z'), { ...m('b', 'c', null, null, null, '2027-03-11T17:00:00Z'), status: 'scheduled' }], list);
+  assert.deepEqual(out.map((x) => [x.home, x.status, x.decided, x.periods?.length]), [['a', 'final', 'OT', 5], ['c', 'scheduled', null, undefined], ['b', 'final', null, undefined]]);
 });

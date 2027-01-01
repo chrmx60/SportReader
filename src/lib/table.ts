@@ -38,6 +38,10 @@ function upperGroup(league: League, until: number): Set<string> | null {
   return new Set(table.slice(0, size).map((r) => r.slug));
 }
 
+/** Tore oder Körbe, die in der Tabelle zählen */
+const scored = (m: Match, { regulation }: League): [number, number] => (regulation && (m.periods?.length ?? 0) > 4
+  ? m.periods!.slice(0, 4).reduce<[number, number]>((s, p) => [s[0] + p[0], s[1] + p[1]], [0, 0]) : [m.hs!, m.as!]);
+
 /**
  * Direkter Vergleich (Spanien, Italien): Punkte und Tordifferenz aus den Spielen der Punktgleichen untereinander.
  * Er gilt erst, wenn alle diese Spiele gespielt sind, bis dahin entscheidet die Tordifferenz.
@@ -50,7 +54,8 @@ function duels(league: League, rows: Row[], until: number): Map<string, number> 
     const games = league.matches.filter((m) => tied.has(m.home) && tied.has(m.away) && counts(m) && Date.parse(m.utc) <= until);
     if (games.length < tied.size * (tied.size - 1)) continue;
     for (const m of games) for (const side of ['home', 'away'] as Side[]) {
-      const diff = side === 'home' ? m.hs! - m.as! : m.as! - m.hs!;
+      const [h, a] = scored(m, league);
+      const diff = side === 'home' ? h - a : a - h;
       out.set(m[side], out.get(m[side])! + pointsFor(m, side, league) * 1000 + diff);
     }
   }
@@ -73,8 +78,9 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
       const other = side === 'home' ? m.as! : m.hs!;
       const extra = league.sport === 'hockey' && !!m.decided;
       r.played++;
-      r.gf += own;
-      r.ga += other;
+      const [h, a] = scored(m, league);
+      r.gf += side === 'home' ? h : a;
+      r.ga += side === 'home' ? a : h;
       r.points += pointsFor(m, side, league);
       if (own > other && m.decided === 'SO') r.wonSO++;
       if (own === other) r.drawn++;

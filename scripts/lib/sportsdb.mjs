@@ -1,5 +1,6 @@
 const FINAL = new Set(['FT', 'AET', 'AOT', 'PEN', 'AP', 'Match Finished']);
 const OFF = new Set(['PST', 'CANC', 'ABD', 'SUSP', 'Postponed']);
+const DAY = 864e5;
 
 /** Runden nach der Hauptrunde tragen bei dieser Quelle feste Nummern. */
 export const KNOCKOUT = { 160: 'Wild Card', 170: 'Play-in', 180: 'Play-in', 125: 'Viertelfinale', 150: 'Halbfinale', 200: 'Finale' };
@@ -73,7 +74,6 @@ export function groupStages(cfg, matches) {
   return matches.some((m) => KNOCKOUT[m.round]) ? [...stages, { name: 'K.-o.', knockout: true }] : stages;
 }
 
-const DAY = 864e5;
 const seen = (previous, r) => Date.parse(previous.roundsAt?.[r] ?? 0) || 0;
 const due = (previous, r, now) => previous.matches.some((m) => {
   const t = Date.parse(m.utc);

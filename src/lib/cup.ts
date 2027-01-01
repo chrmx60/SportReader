@@ -4,7 +4,7 @@ import type { Cup, CupStage, League, Match, Sport, Team } from './types';
 /* Turniere und Pokale: Gruppen und K.-o.-Runden aus einer Liste von Spielen. Auch für Ligadateien mit `cup`. */
 
 /** Was eine Ansicht braucht. Passt auf Turniere ebenso wie auf Ligadateien. */
-export type Play = { sport: Sport; teams: Team[]; matches: Match[]; stages?: CupStage[]; series?: number };
+export type Play = { sport: Sport; teams: Team[]; matches: Match[]; stages?: CupStage[]; series?: League['series'] };
 
 export interface Tie {
   key: string; a: string; b: string;
@@ -112,7 +112,7 @@ export function knockout(play: Play, stage?: CupStage): { rounds: Round[]; extra
     const pairs = new Map<string, Match[]>();
     for (const m of list) { const k = open(m.home) || open(m.away) ? m.id : key(m.home, m.away); pairs.set(k, [...(pairs.get(k) ?? []), m]); }
     const two = list.some((m) => LEG.test(m.roundName!)) || [...pairs.values()].some((p) => p.length > 1);
-    const ties = [...pairs.values()].map((p) => { const m = [...p].sort((x, y) => x.utc.localeCompare(y.utc))[0]; return tie(m.home, m.away, p, two, play.series); });
+    const ties = [...pairs.values()].map((p) => { const m = [...p].sort((x, y) => x.utc.localeCompare(y.utc))[0]; return tie(m.home, m.away, p, two, typeof play.series === 'object' ? play.series[name] : play.series); });
     const slots = stage?.plan?.find((r) => r.name === name)?.slots;
     if (!slots) return { name, ties };
     const placed = slots.map(([a, b]) => {
