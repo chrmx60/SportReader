@@ -104,7 +104,7 @@ export function Compare({ slug, league, rich: now, scorers }: { slug: string; le
         </div>
       </section>
       <Scatter key={what} pool={pool} league={league} picked={picked} full={picked.length >= MAX} onAdd={(id) => set([...ids, id])} />
-      {metric && <MetricSheet metric={metric} list={pool.list} league={league} own={slug} onClose={() => setMetric(null)} />}
+      {metric && <MetricSheet metric={metric} list={pool.list} league={league} picked={picked} onClose={() => setMetric(null)} />}
       {edit != null && (
         <Picker base={pool} poolOf={(r) => poolOf(r, 'all')} year={edit < ids.length ? yearOf(ids[edit]) : null} league={league} slug={slug} taken={ids} removable={edit < ids.length && ids.length > 2}
           onRemove={() => { set(ids.filter((_, i) => i !== edit)); setEdit(null); }}

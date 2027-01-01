@@ -33,6 +33,11 @@
 .ranks li + li { border-top: 0.5px solid var(--line); }
 .ranks .rank { flex: none; min-width: 1.6rem; color: var(--secondary); }
 .ranks .value { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.ranks .chosen { position: relative; isolation: isolate; }
+.ranks .chosen::before { content: ''; position: absolute; z-index: -1; inset: 2px -10px; border-radius: 12px; background: color-mix(in srgb, var(--mine) 16%, transparent); }
+.ranks .chosen .name { font-weight: 700; }
+.ranks .chosen .name::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--mine); }
+.ranks .chosen .rank { color: var(--label); font-weight: 700; }
 .ranks .own .name, .ranks .own .rank { color: var(--accent); font-weight: 700; }
 .player-id { display: flex; align-items: center; gap: 12px; }
 .player-id .text-button { margin-left: auto; font-weight: 600; }
@@ -66,6 +71,7 @@
 .scatter svg { cursor: pointer; }
 .scatter .other { fill: var(--secondary); fill-opacity: 0.4; }
 .scatter .mine { stroke: var(--bg); stroke-width: 2; }
+.scatter .who { fill: var(--label); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 .scatter .ring { fill: none; stroke: var(--label); stroke-width: 1.5; }
 
 /* Schusskarte */
