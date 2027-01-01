@@ -8,7 +8,7 @@ import type { Index } from './types';
 const MORE: Record<string, [string, string][]> = {
   Fußball: [['Q202699', 'Super League Schweiz'], ['Q43310', 'Deutsche Nationalmannschaft']],
   Eishockey: [['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q318305', 'Deutsche Nationalmannschaft']],
-  Basketball: [['Q155223', 'NBA'], ['Q185982', 'EuroLeague']],
+  Basketball: [['Q155223', 'NBA']],
 };
 /** Was die meisten zuerst suchen. Alles andere folgt in der Reihenfolge der Konfiguration. */
 const FIRST = ['bl1', 'bl2', 'bl3', 'regio-bayern', 'bl1-frauen', 'at1'];

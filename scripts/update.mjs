@@ -9,12 +9,14 @@ import { enough, idsOf, nextStep } from './lib/season.mjs';
 import { oldest } from './lib/turn.mjs';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { correct, corrections, fromSportsDb, groupStages, inGroups, nameRounds, roundsOf, roundsToFetch, shareRounds } from './lib/sportsdb.mjs';
+import { readBoxes, withBoxes } from './lib/boxes.mjs';
 import { covered, gameLogs, missing } from './lib/gamelog.mjs';
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 import { bracketOdds, forecast } from './lib/forecast.mjs';
+import { pages } from './lib/wiki.mjs';
 import { calendar } from './lib/calendar.mjs';
 import { fitZones, identify, remember, shown } from './lib/clubs.mjs';
 import { sourceList } from './lib/sources.mjs';
@@ -70,6 +72,23 @@ async function fillGaps(cfg, data, last) {
     console.warn(`${cfg.key}: Ergänzung aus Wikipedia folgt später (${e.message})`);
   }
   data.matches = [...own, ...list.filter((m) => !covered(m, own))].sort((a, b) => a.utc.localeCompare(b.utc));
+}
+
+/** Viertel und fehlende Spiele aus Wikipedia, alle sechs Stunden ein Abruf. Dazwischen gilt, was schon bekannt war. */
+async function fillBoxes(cfg, data, last, before) {
+  let boxes = before.filter((m) => m.periods).map((m) => ({ ...m, overtime: !!m.decided }));
+  data.logAt = last;
+  if (now.getTime() - (Date.parse(last ?? 0) || 0) > 6 * 36e5) try {
+    const title = `${data.season}–${String(data.season + 1).slice(2)} ${cfg.boxes}`;
+    const known = new Set(data.teams.map((t) => t.slug));
+    const read = readBoxes((await pages([title], { lang: 'en' })).get(title)?.text ?? '', (n) => { const { slug } = resolve(n); return known.has(slug) ? slug : null; });
+    if (!read.length) throw new Error('keine Spiele im Artikel');
+    boxes = read;
+    data.logAt = stamp;
+  } catch (e) {
+    console.warn(`${cfg.key}: Ergänzung aus Wikipedia folgt später (${e.message})`);
+  }
+  data.matches = withBoxes(data.matches, boxes).sort((a, b) => a.utc.localeCompare(b.utc));
 }
 
 /** Alle Spiele einer Saison bei OpenLigaDB. Manche Wettbewerbe bekommen dort jedes Jahr ein neues Kürzel. */
@@ -178,6 +197,7 @@ for (const cfg of leagues) {
     };
     for (const t of got.kept?.length ? data.teams : []) teams.set(t.slug, t);
     let matches = got.matches.map((m) => ({ ...m, home: use(m.home), away: use(m.away) }));
+    const before = data?.season === year ? data.matches : [];
     const fixes = cfg.crosscheck ? await crosscheck(cfg, year, matches, data) : undefined;
     // Verlegte Spielorte, die die Quelle nicht kennt
     const place = (m) => ({ ...m, venue: cfg.venues?.[`${m.home}/${m.away}`] ?? m.venue });
@@ -187,11 +207,12 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones, cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, series: cfg.series, conferences: cfg.conferences, spots: cfg.spots, adjustments: cfg.adjustments?.[year] ?? {}, goals,
+      zones, cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, series: cfg.series, regulation: cfg.regulation, conferences: cfg.conferences, spots: cfg.spots, adjustments: cfg.adjustments?.[year] ?? {}, goals,
       teams: [...teams.values()].map((t) => shown(t, directory)).sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
     if (cfg.gamelog) await fillGaps(cfg, data, got.logAt);
+    if (cfg.boxes) await fillBoxes(cfg, data, got.logAt, before);
     data.stages = groupStages(cfg, data.matches);
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
     data.forecast = cfg.goals && forecast(full);

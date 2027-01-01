@@ -69,6 +69,7 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Champions Hockey League (eingebaut) | OpenLigaDB `CHL` | vollständig, Tabelle 2026/27 gleich wie Wikipedia |
 | La Liga, Serie A, Ligue 1 (eingebaut) | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
 | Basketball-Bundesliga (eingebaut) | TheSportsDB 4441 | Spielplan, Ergebnisse, Viertel. Bilanzen und Körbe stimmen mit der Wikipedia überein, in einem Spiel weicht ein Punkt ab. Bayern gegen Frankfurt (30. Spieltag) fehlt bei der Quelle |
+| EuroLeague (eingebaut) | TheSportsDB 4546, Viertel und Verlängerung aus der englischen Wikipedia (`boxes`) | TheSportsDB fehlen viele Viertel, der Hinweis auf die Verlängerung und einzelne Spiele, ein Abruf alle sechs Stunden ergänzt sie. Körbe aus der Verlängerung zählen nicht in der Tabelle (`regulation`). Bilanzen aller 20 Teams stimmen. Das Viertelfinale ist eine Serie, der Rest einzelne Spiele (`series` je Runde). Die letzten beiden Runden stehen dort als abgesagt, die App zeigt sie ohne Uhrzeit |
 | NFL (eingebaut) | TheSportsDB 4391, Saison als einzelnes Jahr (`oneYear`) | Spielplan, Ergebnisse, Viertel, Playoffs. Setzlisten beider Conferences stimmen am 1.1.2027 mit der Wikipedia überein, samt Regeln bei Gleichstand. Kein Kader: die deutsche Wikipedia führt keinen |
 | NHL (eingebaut) | TheSportsDB 4380, Lücken aus der englischen Wikipedia (`gamelog`) | TheSportsDB nennt höchstens 50 Spiele je Woche. Die übrigen stehen in den Saisonartikeln der Teams, ein Abruf alle sechs Stunden, ohne Uhrzeit. Alle 32 Bilanzen stimmen. Die 1. Playoff-Runde fehlte 2026 bei der Quelle, im April prüfen |
 | DEL2 (eingebaut) | TheSportsDB 4936 | Spielplan und Ergebnisse, Tabelle samt Verlängerungen gleich wie Wikipedia. Playoffs 2025/26 fehlen bei der Quelle, im März nachsehen |
@@ -120,7 +121,6 @@ Geprüft an allen Turnieren von 2026. Beide zeigen das laufende und das vorige J
 
 | Sport | Quelle | Was fehlt |
 |---|---|---|
-| EuroLeague | TheSportsDB 4546, 38 Spieltage | Als Europapokal für Bayern, Vereine und Logos fehlen noch |
 | Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | eingebaut, aber von Hand gepflegt: keine Livestände, Ergebnisse einige Minuten nach Schluss |
 
 ### Nicht machbar

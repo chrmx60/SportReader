@@ -105,6 +105,12 @@
     "groups": [{ "name": "Vorrunde", "to": 6, "advance": 2 }, { "name": "Hauptrunde", "to": 14, "advance": 4, "carry": true }]
   },
   {
+    "key": "euroleague", "name": "EuroLeague", "short": "EL", "sport": "basketball", "cup": true, "abroad": true, "provider": "thesportsdb", "id": "4546", "rounds": 38, "finals": [170, 180, 125, 150, 200], "duel": true, "regulation": true,
+    "series": { "Viertelfinale": 3 },
+    "boxes": "EuroLeague regular season",
+    "zones": [{ "to": 6, "label": "Viertelfinale" }, { "to": 10, "label": "Play-in" }]
+  },
+  {
     "key": "nfl", "name": "NFL", "abroad": true, "sport": "american", "provider": "thesportsdb", "id": "4391", "rounds": 18, "oneYear": true, "regular": "Woche",
     "finals": [160, 125, 150, 200], "named": { "160": "Wild Card", "125": "Divisional", "150": "Championship", "200": "Super Bowl" },
     "spots": { "division": 1, "wild": 3 },
