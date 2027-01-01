@@ -5,7 +5,7 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 | | Mit Vereinen und Tabelle | Ohne Vereine |
 |---|---|---|
 | Beispiel | Handball-Bundesliga | Formel 1 |
-| Eintrag | `config/leagues.json`, Vereine in `config/teams.mjs`, Logos in `config/logos.json` | `config/series.json` |
+| Eintrag | `config/leagues.json` und `config/league-pages.json` (Auftritt und News, Pflicht), Vereine in `config/teams.mjs`, Logos in `config/logos.json` | `config/series.json` |
 | Datenlauf | `scripts/update.mjs` | `scripts/series.mjs` mit einem Modul je Quelle in `scripts/providers/` |
 | Ansicht | `src/views/Team.tsx` | `src/views/sport/` |
 | Adresse | `#/<verein>/…` | `#/sport/<kürzel>/…` |

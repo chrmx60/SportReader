@@ -1,6 +1,7 @@
 import type { SeriesInfo } from '../../lib/series';
-import type { Team } from '../../lib/types';
-import { sportUrl, teamUrl } from '../../router';
+import { SPORT_NAMES } from '../../lib/sports';
+import type { Sport, Team } from '../../lib/types';
+import { leagueUrl, sportUrl, teamUrl } from '../../router';
 import { leagueOf, leagueNameOf, toggle, useStore } from '../../store';
 import { isDivided, place, placeIn } from '../../lib/divisions';
 import { Icon } from '../../ui/icons';
@@ -22,6 +23,15 @@ export function TeamRow({ team, size = 36, onOpen }: { team: Team; size?: number
     <li class="row">
       <a class="search-team" href={teamUrl(team.slug)} onClick={onOpen}><Logo team={team} size={size} /><span class="what"><span class="name">{team.name}</span><small class="name">{row && row.played ? `Platz ${row.rank}, ` : ''}{row && row.played && isDivided(league) ? placeIn(league, team.slug) : where}</small></span></a>
       <Toggle slug={team.slug} name={team.name} />
+    </li>
+  );
+}
+
+export function LeagueRow({ league: l, sport, onOpen }: { league: { key: string; name: string; sport: Sport }; /** Sportart dazuschreiben */ sport?: boolean; onOpen?: () => void }) {
+  return (
+    <li class="row">
+      <a class="search-team" href={leagueUrl(l.key)} onClick={onOpen}><Logo slug={l.key} size={36} /><span class="what"><span class="name">{l.name}</span>{sport && <small>{SPORT_NAMES[l.sport]}</small>}</span></a>
+      <Toggle slug={l.key} name={l.name} />
     </li>
   );
 }

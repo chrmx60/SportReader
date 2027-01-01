@@ -6,10 +6,13 @@ import { clubStyle } from '../lib/club';
 import { day, span, surname, time } from '../lib/format';
 import type { Cup, Match } from '../lib/types';
 import { isDivided, place, placeIn } from '../lib/divisions';
-import { fixtures, outcome } from '../lib/table';
+import { fixtures, outcome, standings } from '../lib/table';
 import { coming, currentStage, ownTeam, results, stagesOf } from '../lib/cup';
 import { isOn, isTimed, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
-import { sportUrl, teamUrl } from '../router';
+import { leagueInfo } from '../lib/leagues';
+import { glance, roundNow } from '../lib/rounds';
+import { SPORT_NAMES } from '../lib/sports';
+import { leagueUrl, sportUrl, teamUrl } from '../router';
 import { competing, competitionsOf, leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { NO_LEAGUE } from '../lib/club';
@@ -60,6 +63,28 @@ function Slot({ slug, name, colors, url, editing, children }: { slug: string; na
         </div>
       ) : <a class="club-card" data-club={slug} style={style} href={url}>{children}</a>}
     </li>
+  );
+}
+
+/** Liga: wer oben steht, dazu das laufende oder nächste Spiel. */
+function LeagueCard({ slug, editing }: { slug: string; editing: boolean }) {
+  const s = useStore();
+  const info = leagueInfo(slug)!;
+  const entry = s.index?.leagues.find((l) => l.key === slug);
+  const league = s.leagues[slug];
+  const team = (x?: string) => league?.teams.find((t) => t.slug === x);
+  const { live, next, last } = glance(league?.matches ?? [], s.followed, 1);
+  const first = league && !league.stages && !isDivided(league) && standings(league)[0];
+  const m = live[0] ?? next[0] ?? last[0];
+  return (
+    <Slot slug={slug} name={entry?.name ?? info.short} colors={info.colors} url={leagueUrl(slug)} editing={editing}>
+      <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{entry?.name ?? info.short}</strong><span class="club-sub">{league ? roundNow(league) || SPORT_NAMES[league.sport] : ''}</span></span></span>
+      <span class="club-games">
+        {first && first.played > 0 && <span class="club-next"><span>Platz 1</span><span class="club-other">{team(first.slug)?.short}<Logo team={team(first.slug)} size={28} /></span></span>}
+        {m && <span class="club-next cup-line">{isLive(m) ? <Live /> : <span>{m.status === 'final' || m.tentative ? day(m.utc) : `${day(m.utc)}, ${time(m.utc)}`}</span>}
+          <span class="club-other"><Logo team={team(m.home)} size={28} /><b>{m.hs != null ? `${m.hs}:${m.as}` : '–'}</b><Logo team={team(m.away)} size={28} /></span></span>}
+      </span>
+    </Slot>
   );
 }
 
@@ -136,7 +161,7 @@ export function Home() {
       </form>
       {q ? <Results q={q} /> : seen.length > 0 ? <Recents list={seen} /> : <>
       <nav class="sports" aria-label="Sportarten"><ul>{catalog(s.index, s.followed).map((x) => <li key={x.id}><a href={x.url}>{x.name}</a></li>)}</ul></nav>
-      <ul class={`clubs${on ? ' editing' : ''}${s.followed.length > 4 ? ' compact' : ''}`}>{s.followed.map((x) => (seriesOf(x) ? <SeriesCard key={x} slug={x} editing={on} /> : <Card key={x} slug={x} editing={on} />))}</ul>
+      <ul class={`clubs${on ? ' editing' : ''}${s.followed.length > 4 ? ' compact' : ''}`}>{s.followed.map((x) => (seriesOf(x) ? <SeriesCard key={x} slug={x} editing={on} /> : leagueInfo(x) ? <LeagueCard key={x} slug={x} editing={on} /> : <Card key={x} slug={x} editing={on} />))}</ul>
       {(on || !s.followed.length) && <button type="button" class="add-club" onClick={() => { setEditing(false); field.current?.focus(); }}><Icon name="plus" size={18} />Hinzufügen</button>}
       <footer class="home-foot">
         {on && <button type="button" class="text-button" onClick={share}>{copied ? 'Link kopiert' : 'Auswahl teilen'}</button>}

@@ -29,7 +29,7 @@ export function Table({ slug, league, leagues }: ViewProps) {
 
 type Props = Pick<ViewProps, 'slug' | 'league'>;
 type View = 'now' | 'end' | 'knockout';
-function Competition(props: Props) {
+export function Competition(props: Props) {
   const { league } = props;
   const knockout = hasTree(league);
   if (league.cup && knockout && !league.matches.some((m) => isRegular(m))) return <Bracket {...props} />;
@@ -83,7 +83,7 @@ export function Standings({ slug, league }: Props) {
   );
 }
 
-function Rows({ section: { name, rows }, league, slug, line }: { section: Section; league: League; slug: string; line: (rank: number) => boolean }) {
+export function Rows({ section: { name, rows }, league, slug, line }: { section: Section; league: League; slug: string; line: (rank: number) => boolean }) {
   const team = (x: string) => league.teams.find((t) => t.slug === x)!;
   const games = league.sport === 'basketball' || league.sport === 'american'; // dort zählen Siege und Niederlagen, nicht Punkte
   const { followed } = useStore();

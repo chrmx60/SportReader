@@ -9,7 +9,7 @@ import type { Index, League, Match, NewsFile, Team } from './lib/types';
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
 const DEFAULT = ['1860', 'aev'];
 
-/* Auswahl der Vereine: im Gerät gespeichert, per Link teilbar (?teams=1860,aev). */
+/* Auswahl der Vereine, Ligen und Sportarten: im Gerät gespeichert, per Link teilbar (?teams=1860,aev). */
 function initial(): string[] {
   const shared = new URLSearchParams(location.search).get('teams');
   if (shared) {
@@ -36,12 +36,10 @@ function cachedIndex(): Index | null {
 }
 
 interface State {
-  /** Kürzel von Vereinen und Sportarten, in der Reihenfolge der Startseite */
+  /** Kürzel von Vereinen, Ligen und Sportarten, in der Reihenfolge der Startseite */
   followed: string[];
   /** Vereine, die gerade angesehen, aber nicht verfolgt werden */
   visited: string[];
-  /** Liga, deren Seite gerade offen ist */
-  watched?: string;
   index: Index | null;
   leagues: Record<string, League>;
   series: Record<string, Series>;
@@ -72,8 +70,8 @@ async function json<T>(file: string): Promise<T> {
   return res.json();
 }
 
-/** Alle Wettbewerbe eines Vereins, die Liga zuerst, nach einem Auf- oder Abstieg die neue. Ohne Liga in der App steht der Europapokal vorn. */
-const keysOf = (s: State, slug: string) => (s.index?.leagues ?? []).filter((l) => l.teams.some((t) => t.slug === slug)).sort((a, b) => Number(!!a.cup) - Number(!!b.cup) || (b.season ?? 0) - (a.season ?? 0)).map((l) => l.key);
+/** Eine Liga steht für sich selbst. Sonst alle Wettbewerbe eines Vereins, die Liga zuerst, nach einem Auf- oder Abstieg die neue. Ohne Liga in der App steht der Europapokal vorn. */
+const keysOf = (s: State, slug: string) => (s.index?.leagues ?? []).filter((l) => l.key === slug || l.teams.some((t) => t.slug === slug)).sort((a, b) => Number(!!a.cup) - Number(!!b.cup) || (b.season ?? 0) - (a.season ?? 0)).map((l) => l.key);
 /** Spielt der Verein gerade irgendwo, wo die App zusieht? */
 export const competing = (s: State, slug: string) => keysOf(s, slug).length + cupsOf(s, slug).length > 0;
 export const leagueKeyOf = (s: State, slug: string): string | undefined => keysOf(s, slug)[0];
@@ -131,8 +129,7 @@ export async function refresh(): Promise<boolean> {
     const index = await json<Index>('index.json');
     set({ index });
     try { localStorage.setItem('index', JSON.stringify(index)); } catch { /* privater Modus */ }
-    const keys = [...state.followed, ...state.visited].flatMap((x) => keysOf(state, x));
-    await Promise.all([load([...state.followed, ...state.visited], true), ...(state.watched && !keys.includes(state.watched) ? [loadLeague(state.watched)] : [])]);
+    await load([...state.followed, ...state.visited], true);
     set({ error: false });
     await pollLive();
     return true;
@@ -155,12 +152,6 @@ export const loadNews = (slugs: string[]) => void load(slugs, false).catch(() =>
 export function visitLeague(key: string) {
   const first = state.index?.leagues.find((l) => l.key === key)?.teams[0];
   if (first && !state.leagues[key]) load([first.slug], false).catch(() => set({ error: true }));
-}
-/** Solange die Seite einer Liga offen ist, bleiben ihre Spiele aktuell. Gibt das Ende zurück. */
-export function watch(key: string) {
-  set({ watched: key });
-  if (state.index && old(key)) loadLeague(key).then(pollLive, () => set({ error: true }));
-  return () => set({ watched: undefined });
 }
 
 export function follow(list: string[]) {
@@ -210,7 +201,7 @@ const inWindow = (m: Match) => {
 };
 async function pollLive() {
   const all = [...state.followed, ...state.visited];
-  await Promise.all([...[...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup), ...(state.watched ? [pollLeague(state.watched)] : [])]);
+  await Promise.all([...[...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup), ...all.filter((s) => s in state.leagues).map(pollLeague)]);
   for (const slug of [...state.followed, ...state.visited]) {
     const { league, match } = fixtures(competitionsOf(state, slug), slug).find((f) => f.league.key in state.leagues && inWindow(f.match)) ?? {};
     if (!league || !match) continue;

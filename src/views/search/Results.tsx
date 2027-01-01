@@ -11,7 +11,7 @@ import { Icon } from '../../ui/icons';
 import { Empty, isLive, Logo, MatchRow } from '../../ui/parts';
 import { EventRow } from '../sport/Calendar';
 import { recent, remember, type Recent } from './recent';
-import { Row, SeriesRow, TeamRow } from './rows';
+import { LeagueRow, Row, SeriesRow, TeamRow } from './rows';
 
 /** Jedes Suchwort muss am Anfang eines Wortes stehen. */
 const matcher = (q: string) => { const words = fold(q).split(' ').filter(Boolean); return (...names: (string | undefined)[]) => { const t = ` ${fold(names.filter(Boolean).join(' '))}`; return words.length > 0 && words.every((w) => t.includes(` ${w}`)); }; };
@@ -30,9 +30,9 @@ function BestTeam({ team, onOpen }: { team: Team; onOpen: () => void }) {
   const next = list.find((f) => isLive(f.match)) ?? list.find((f) => f.match.status === 'scheduled');
   const shown = [next, list.findLast((f) => f.match.status === 'final')].filter((f) => !!f);
   return (
-    <div class="best">
+    <div class="hit">
       <ul class="list"><TeamRow team={team} size={44} onOpen={onOpen} /></ul>
-      <div class="list best-games">{shown.map((f) => <MatchRow key={f.match.id} {...f} own={team.slug} />)}</div>
+      <div class="list hit-games">{shown.map((f) => <MatchRow key={f.match.id} {...f} own={team.slug} />)}</div>
     </div>
   );
 }
@@ -40,9 +40,9 @@ function BestSeries({ info, onOpen }: { info: SeriesInfo; onOpen: () => void }) 
   const data = useStore().series[info.key];
   const shown = data && !info.cup ? [nextEvent(data), lastEvent(data)].filter((e) => !!e) : [];
   return (
-    <div class="best">
+    <div class="hit">
       <ul class="list"><SeriesRow info={info} onOpen={onOpen} /></ul>
-      {!info.cup && <div class="list best-games">{shown.map((e) => <EventRow key={e.id} event={e} slug={info.key} />)}</div>}
+      {!info.cup && <div class="list hit-games">{shown.map((e) => <EventRow key={e.id} event={e} slug={info.key} />)}</div>}
     </div>
   );
 }
@@ -83,7 +83,7 @@ export function Results({ q }: { q: string }) {
     <>
       {top && <BestTeam key={top.slug} team={top} onOpen={team(top)} />}
       {sport && <BestSeries key={sport.key} info={sport} onOpen={event(sport)} />}
-      {competitions.length > 0 && <div class="list">{competitions.map((l) => <Row key={l.key} href={leagueUrl(l.key)} name={l.name} what={SPORT_NAMES[l.sport]} onOpen={() => remember({ href: leagueUrl(l.key), name: l.name, what: SPORT_NAMES[l.sport] })} />)}</div>}
+      {competitions.length > 0 && <ul class="list">{competitions.map((l) => <LeagueRow key={l.key} league={l} sport onOpen={() => remember({ href: leagueUrl(l.key), name: l.name, what: SPORT_NAMES[l.sport], logo: l.key })} />)}</ul>}
       {series.length > (sport ? 1 : 0) && <ul class="list">{series.filter(([, x]) => x !== sport).map(([, x]) => <SeriesRow key={x.key} info={x} onOpen={event(x)} />)}</ul>}
       {others.length > 0 && <ul class="list">{others.map((t) => <TeamRow key={t.slug} team={t} onOpen={team(t)} />)}</ul>}
       {people.length > 0 && (

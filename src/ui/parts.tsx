@@ -6,13 +6,14 @@ import { seriesOf } from '../lib/series';
 import { day, suffix, time } from '../lib/format';
 import { outcome, type Outcome } from '../lib/table';
 import { gameUrl } from '../router';
-import { Icon } from './icons';
+import { leagueInfo } from '../lib/leagues';
+import { Icon, type IconName } from './icons';
 
 /** Logo eines Vereins oder einer Sportart. Ohne Bild stehen die ersten Buchstaben da. */
 export function Logo({ team, slug = team?.slug, size = 28 }: { team?: Team; slug?: string; size?: number }) {
   const [broken, setBroken] = useState(false);
   const scale = size > 60 ? 'small' : 'tiny';
-  const series = slug && !team ? seriesOf(slug) : undefined;
+  const series: { logo?: string; icon?: IconName; mark?: string; short: string } | undefined = slug && !team ? seriesOf(slug) ?? leagueInfo(slug) : undefined;
   const url = team?.flag ? `./flags/${team.flag}.svg` : series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale, team?.logo) : null;
   return (
     <span class={`logo${team?.flag && !broken ? ' flag' : ''}${url && !broken && slug && WHITE_LOGOS.has(slug) ? ' white-logo' : ''}`} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">

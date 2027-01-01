@@ -20,7 +20,8 @@ export function PlayerStats({ slug, league, rich: now, scorers}: { slug: string;
   const s = useStore();
   const [view, setView] = useState<View>(kept.get(slug) ?? { period: 'all', scope: 'team', who: 'all', chosen: {} });
   const change = (part: Partial<View>) => { const next = { ...view, ...part }; kept.set(slug, next); setView(next); };
-  const { period, scope, who, chosen } = view;
+  const { period, who, chosen } = view;
+  const scope = slug ? view.scope : 'league'; // ohne Verein ist es die Seite der Liga
   const { rich, split, loading } = usePeriod(league, now, period);
   const [filter, setFilter] = useState(false);
   const pool = useMemo(() => (!rich ? scorers! : who === 'G' ? goaliePool(rich, split) : skaterPool(rich, split, who === 'F' || who === 'D' ? who : undefined)), [rich, scorers, who, split]);
@@ -28,11 +29,11 @@ export function PlayerStats({ slug, league, rich: now, scorers}: { slug: string;
   const rows = ranking(pool.list, metric).filter((r) => scope === 'league' || r.entity.team === slug);
   const year = /^\d/.test(period) ? period : undefined;
   const active = [who !== 'all' && WHO.find((w) => w.value === who)!.label, period !== 'all' && (year ? seasonName(Number(year)) : SPLITS.find((x) => x.value === period)!.label)].filter(Boolean).join(', ');
-  const short = league.teams.find((t) => t.slug === slug)!.short;
+  const short = league.teams.find((t) => t.slug === slug)?.short;
   return (
     <>
       <section>
-        <Segments label="Umfang" value={scope} onChange={(x) => change({ scope: x })} options={[{ value: 'team', label: short }, { value: 'league', label: 'Ganze Liga' }]} />
+        {short && <Segments label="Umfang" value={scope} onChange={(x) => change({ scope: x })} options={[{ value: 'team', label: short }, { value: 'league', label: 'Ganze Liga' }]} />}
         <div class="toolbar">
           {who === 'lines' ? <span /> : (
             <label class="menu">
@@ -44,7 +45,7 @@ export function PlayerStats({ slug, league, rich: now, scorers}: { slug: string;
         </div>
         <div class={loading ? 'waiting' : ''}>
         {who === 'lines' && rich ? <Lines rich={rich} league={league} slug={scope === 'team' ? slug : null} />
-          : rows.length ? <RankList rows={rows.slice(0, LIMIT)} metric={metric} league={league} own={scope === 'league' ? slug : undefined} plain={scope === 'team'} onPick={(e) => { location.hash = playerUrl(teamOf(s, e.team) ? e.team : slug, e.id, year); }} />
+          : rows.length ? <RankList rows={rows.slice(0, LIMIT)} metric={metric} league={league} own={scope === 'league' && slug ? slug : undefined} plain={scope === 'team'} onPick={(e) => { location.hash = playerUrl(teamOf(s, e.team) ? e.team : slug, e.id, year); }} />
           : <Empty title="Keine Werte" />}
         </div>
       </section>

@@ -13,7 +13,7 @@ const config = async (f) => JSON.parse(await readFile(`config/${f}`, 'utf8'));
 
 const index = await read('index.json');
 const all = await config('series.json');
-const slugs = [...new Set([...index.leagues.flatMap((l) => l.teams), ...(index.former ?? [])].map((t) => t.slug)), ...all.map((c) => c.key)];
+const slugs = [...new Set([...index.leagues.flatMap((l) => l.teams), ...(index.former ?? [])].map((t) => t.slug)), ...all.map((c) => c.key), ...(await config('league-pages.json')).map((c) => c.key)];
 /** Steht online derselbe Kalender? Ohne Antwort bleibt die Frage offen. */
 async function online() {
   if (!process.env.GITHUB_REPOSITORY) return undefined;

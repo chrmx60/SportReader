@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { divisions, place, race } from '../src/lib/divisions.ts';
 import { readBoxes, withBoxes } from '../scripts/lib/boxes.mjs';
@@ -323,4 +324,23 @@ test('EuroLeague: Viertel, Verlängerung und fehlende Spiele aus Wikipedia', () 
   assert.deepEqual(list.map((x) => [x.round, x.utc, x.home, x.away, x.overtime]), [[3, '2026-10-15T16:30:00.000Z', 'a', 'b', true], [4, '2026-12-15T17:30:00.000Z', 'b', 'c', undefined]]);
   const out = withBoxes([m('a', 'b', 91, 87, null, '2026-10-15T17:00:00Z'), { ...m('b', 'c', null, null, null, '2027-03-11T17:00:00Z'), status: 'scheduled' }], list);
   assert.deepEqual(out.map((x) => [x.home, x.status, x.decided, x.periods?.length]), [['a', 'final', 'OT', 5], ['c', 'scheduled', null, undefined], ['b', 'final', null, undefined]]);
+});
+
+test('Liga auf einen Blick: Favoriten vorn, sonst nach Zeit', async () => {
+  const { glance, roundNow } = await import('../src/lib/rounds.ts');
+  const m = (id, utc, status, home, away) => ({ id, utc, status, home, away, roundName: `${id[0]}.Spieltag` });
+  const list = [m('1a', '2026-12-20T14:00:00Z', 'final', 'a', 'b'), m('2a', '2027-01-09T14:00:00Z', 'scheduled', 'c', 'd'), m('2b', '2027-01-09T14:00:00Z', 'scheduled', 'a', 'x'), m('2c', '2027-01-08T19:00:00Z', 'scheduled', 'e', 'f'), m('2d', '2027-01-02T19:00:00Z', 'postponed', 'g', 'h')];
+  const { live, next, last } = glance(list, ['x']);
+  assert.deepEqual([live.length, next.map((x) => x.id), last.map((x) => x.id)], [0, ['2c', '2b', '2a'], ['1a']]);
+  assert.equal(roundNow({ matches: list }, Date.parse('2027-01-02T12:00:00Z')), '2. Spieltag');
+});
+
+test('Liga-News: fremde Ligen und Sportarten bleiben draußen', async () => {
+  const pages = JSON.parse(await readFile('config/league-pages.json', 'utf8'));
+  const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
+  assert.deepEqual(pages.map((p) => p.key).sort(), leagues.map((l) => l.key).sort());
+  const hit = (key, title) => new RegExp(pages.find((p) => p.key === key).news.strong, 'iu').test(title);
+  assert.ok(hit('bl1', 'Fußball-Bundesliga: Union holt Selke') && !hit('bl1', 'Aufstieg in die 2. Bundesliga') && !hit('bl1', 'Handball-Bundesliga: Kiel siegt') && !hit('bl1', 'Frauen-Bundesliga startet'));
+  assert.ok(hit('del', 'DEL: Panther verlängern') && !hit('del', 'DEL2: Kassel siegt') && hit('del2', 'DEL2: Kassel siegt'));
+  assert.ok(hit('ucl', 'Champions League: Bayern siegt') && !hit('ucl', 'EHF Champions League: Kiel siegt') && hit('ehf-cl', 'EHF Champions League: Kiel siegt'));
 });

@@ -1,8 +1,14 @@
-.plain-bar { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top); background: var(--bg); }
-.plain-bar > div { position: relative; max-width: 680px; height: 52px; margin: auto; padding: 0 8px; display: flex; align-items: center; }
-.plain-bar h1 { position: absolute; inset: 0 60px; display: grid; place-items: center; text-align: center; font-size: 1rem; font-weight: 600; line-height: 1.2; letter-spacing: 0; pointer-events: none; }
-.page.league { padding-top: 8px; }
 .rounds { display: flex; align-items: center; justify-content: space-between; margin: -8px -13px 0; }
 .rounds .icon-button:disabled { color: var(--secondary); opacity: 0.4; cursor: default; }
 .rounds + section { margin-top: 8px; }
-.league .rounds ~ section + section { margin-top: 24px; }
+.rounds ~ section + section { margin-top: 24px; }
+.split-bar { display: flex; gap: 2px; height: 12px; margin: 16px 0 10px; }
+.split-bar i { border-radius: 3px; background: var(--secondary); opacity: 0.35; }
+.split-bar i:first-child { background: var(--accent); opacity: 1; border-radius: 6px 3px 3px 6px; }
+.split-bar i:last-child { border-radius: 3px 6px 6px 3px; opacity: 0.7; }
+.split-key { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.split-key div { display: grid; }
+.split-key div:nth-child(2):not(:last-child) { text-align: center; }
+.split-key div:last-child { text-align: right; }
+.split-key dt { font-size: 0.882rem; color: var(--secondary); }
+.split-key dd { font-weight: 600; }

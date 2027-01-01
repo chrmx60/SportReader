@@ -21,9 +21,9 @@ export interface SportEntry { id: string; name: string; leagues: Index['leagues'
 /** Die Sportarten der Favoriten stehen vorn, darin die Ligen der Favoriten. */
 export function catalog(index: Index | null, followed: string[]): SportEntry[] {
   const all = index?.leagues ?? [];
-  const mine = (l: Index['leagues'][number]) => l.teams.some((t) => followed.includes(t.slug));
+  const mine = (l: Index['leagues'][number]) => followed.includes(l.key) || l.teams.some((t) => followed.includes(t.slug));
   const names = [...new Set([...all.map((l) => SPORT_NAMES[l.sport]), ...SERIES.map((x) => x.sport)])].filter(Boolean);
-  const own = followed.map((f) => SERIES.find((x) => x.key === f)?.sport ?? SPORT_NAMES[all.find((l) => l.teams.some((t) => t.slug === f))?.sport as keyof typeof SPORT_NAMES]);
+  const own = followed.map((f) => SERIES.find((x) => x.key === f)?.sport ?? SPORT_NAMES[all.find((l) => l.key === f || l.teams.some((t) => t.slug === f))?.sport as keyof typeof SPORT_NAMES]);
   const rank = (n: string) => (own.includes(n) ? own.indexOf(n) : own.length);
   return names.sort((a, b) => rank(a) - rank(b)).map((name) => {
     const leagues = all.filter((l) => SPORT_NAMES[l.sport] === name).sort((a, b) => Number(mine(b)) - Number(mine(a)) || Number(!!a.cup) - Number(!!b.cup) || place(a.key) - place(b.key));
@@ -31,7 +31,7 @@ export function catalog(index: Index | null, followed: string[]): SportEntry[] {
     const more = MORE[name] ?? [];
     const id = fold(name).replaceAll(' ', '-');
     // Gibt es nur eines, führt die Sportart direkt dorthin.
-    const url = leagues.length + series.length + more.length > 1 ? `#/sportart/${id}` : leagues.length ? `#/liga/${leagues[0].key}` : `#/sport/${series[0].key}/aktuell`;
+    const url = leagues.length + series.length + more.length > 1 ? `#/sportart/${id}` : leagues.length ? `#/liga/${leagues[0].key}/aktuell` : `#/sport/${series[0].key}/aktuell`;
     return { id, name, leagues, series, more, url };
   });
 }

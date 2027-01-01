@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { NewsItem } from '../lib/types';
+import { leagueInfo } from '../lib/leagues';
 import { seriesOf } from '../lib/series';
 import { ago, day, time } from '../lib/format';
 import { pullNews, teamOf, useStore } from '../store';
@@ -38,7 +39,7 @@ export function News({ slug }: { slug: string }) {
   // Beim Öffnen gleich nachsehen, wenn der letzte Datenlauf länger her ist.
   useEffect(() => { if (stand && Date.now() - Date.parse(stand) > 5 * 6e4) pullNews(slug); }, [slug, stand]);
   const items = all.filter((i) => i.kind === kind);
-  const links = teamOf(s, slug)?.links ?? seriesOf(slug)?.links ?? [];
+  const links = teamOf(s, slug)?.links ?? seriesOf(slug)?.links ?? leagueInfo(slug)?.links ?? [];
   const groups = new Map<string, NewsItem[]>();
   for (const i of items.slice(0, count)) groups.set(day(i.date, true), [...(groups.get(day(i.date, true)) ?? []), i]);
   return (

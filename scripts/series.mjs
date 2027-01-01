@@ -26,6 +26,8 @@ const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch
 const write = (f, d) => save(`${OUT}/${f}`, JSON.stringify(d));
 learn(await read('clubs.json'));
 const only = process.argv[2];
+/** Ligen brauchen von hier nur die News, Spiele und Tabelle kommen aus update.mjs. */
+const leagues = JSON.parse(await readFile('config/league-pages.json', 'utf8')).filter((c) => !only || c.key === only);
 const all = JSON.parse(await readFile('config/series.json', 'utf8')).filter((c) => !only || c.key === only);
 
 /** Neu gerechnet wird nur, wenn sich Termine, Stände oder Ergebnisse geändert haben. */
@@ -75,7 +77,8 @@ async function news(cfg, turn) {
       const items = s.youtube ? parseYouTube(body, s.source) : parseRss(body, s.source);
       if (s.bing) for (const i of items) i.date = fromBing(i.date, now);
       // Ein Feed der Sportart passt immer, Treffer der Suche werden geprüft.
-      fresh.push(...items.filter((i) => !s.bing || relevant(i, rule)));
+      // Bei Ligen gilt das nur für Feeds mit `all`, kicker schreibt unter Eishockey über DEL und NHL.
+      fresh.push(...items.filter((i) => s.youtube || (cfg.provider ? !s.bing : s.all) || relevant(i, rule)));
       ok++;
     } catch (e) {
       console.warn(`News ${cfg.key}, ${s.source}: ${e.message}`);
@@ -94,5 +97,6 @@ for (const cfg of all) {
   await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, ...ruleOf(cfg) }, [], true));
   await results(cfg).catch((e) => console.warn(`${cfg.key}: ${e.message}`));
 }
-// Nachrichten für drei Sportarten pro Lauf, zuerst die, die am längsten warten.
-for (const cfg of await oldest(all, 3, (c) => read(`news/${c.key}.json`))) await news(cfg, turn);
+for (const cfg of leagues) await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, ...ruleOf(cfg) }));
+// Nachrichten für fünf Sportarten und Ligen pro Lauf, zuerst die, die am längsten warten.
+for (const cfg of await oldest([...all, ...leagues], Number(process.env.SERIES_NEWS ?? 5), (c) => read(`news/${c.key}.json`))) await news(cfg, turn);

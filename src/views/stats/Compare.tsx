@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { League } from '../../lib/types';
 import { ranking, show, SCORER, type Entity, type Metric } from '../../lib/metrics';
+import { standings } from '../../lib/table';
 import { Icon } from '../../ui/icons';
 import { Logo, Menu, Sheet } from '../../ui/parts';
 import { goaliePool, groupsOf, seasonName, skaterPool, teamIn, teamPool, useCareer, usePeriod, useSeasons, type Period, type Pool, type Rich } from './data';
@@ -45,11 +46,13 @@ export function Compare({ slug, league, rich: now, scorers }: { slug: string; le
   /** Vorschlag: der eigene Verein gegen den nächsten Gegner, sonst der beste eigene gegen den besten anderen Spieler. */
   const suggestion = (): string[] => {
     if (what === 'teams') {
+      if (!slug) return standings(league).slice(0, 2).map((r) => r.slug);
       const next = league.matches.find((m) => m.status === 'scheduled' && (m.home === slug || m.away === slug));
       const other = next ? (next.home === slug ? next.away : next.home) : league.teams.find((t) => t.slug !== slug)!.slug;
       return [slug, other];
     }
     const top = ranking(pool.list, pool.metrics[0]).map((r) => r.entity);
+    if (!slug) return top.slice(0, 2).map((e) => e.id);
     return [top.find((e) => e.team === slug), top.find((e) => e.team !== slug)].flatMap((e) => (e ? [e.id] : []));
   };
   let ids = picks.get(key) ?? suggestion();
@@ -129,7 +132,7 @@ function Picker({ base, poolOf, year: start, league, slug, taken, removable, onP
   const key = (id: string) => (year === 'now' ? id : `${id}@${year}`);
   const teams = pool.kind === 't';
   const clubs = old && year !== 'now' ? old.stats.teams! : league.teams;
-  const [team, setTeam] = useState(slug);
+  const [team, setTeam] = useState(slug || 'all');
   const [query, setQuery] = useState('');
   const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const q = plain(query.trim());

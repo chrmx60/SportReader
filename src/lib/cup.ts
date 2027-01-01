@@ -21,7 +21,7 @@ export interface GroupTable { name: string; rows: Row[]; advance?: number }
 
 const LEG = /\s*[-–,]?\s*\(?(Hin|Rück)(spiele?|runde)\)?$/i;
 const KNOCKOUT = /finale?s?\b|endspiel|^\d+\. ?runde$|playoff|play-off|zwischenrunde|letzte \d+|platz \d|wild card|divisional|championship|super bowl/i;
-export const roundOf = (m: Pick<Match, 'roundName'>) => (m.roundName ?? '').replace(LEG, '').replace(/^Endspiel$/, 'Finale').trim();
+export const roundOf = (m: Pick<Match, 'roundName'>) => (m.roundName ?? '').replace(LEG, '').replace(/^Endspiel$/, 'Finale').replace(/^(\d+)\.(?=\S)/, '$1. ').trim();
 export const isGroup = (m: Pick<Match, 'roundName'>) => /^Gruppe\b/i.test(m.roundName ?? '');
 export const isKnockout = (m: Pick<Match, 'roundName'>) => !isGroup(m) && KNOCKOUT.test(roundOf(m));
 /** Ein Team, das noch nicht feststeht: „1. Gruppe A“ oder leer */

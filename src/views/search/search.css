@@ -1,12 +1,12 @@
 .search-team { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; color: inherit; min-height: 44px; }
 .search-team + .icon-button { margin-right: -11px; }
-.best { margin-top: 12px; }
-.best-games { min-height: 112px; }
-.best ~ .list, .finder ~ .list { margin-top: 12px; }
-.best .search-team .name { font-size: 1.118rem; }
-.best .search-team small.name { font-size: 0.824rem; }
+.hit { margin-top: 12px; }
+.hit-games { min-height: 112px; }
+.hit ~ .list, .finder ~ .list { margin-top: 12px; }
+.hit .search-team .name { font-size: 1.118rem; }
+.hit .search-team small.name { font-size: 0.824rem; }
 .search-team small.name { font-weight: 400; }
-.list > li + li > .row, .best-games { border-top: 0.5px solid var(--line); }
+.list > li + li > .row, .hit-games { border-top: 0.5px solid var(--line); }
 .lookup-loading { padding: 72px 0; text-align: center; }
 
 .person { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }

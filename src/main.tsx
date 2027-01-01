@@ -18,12 +18,12 @@ import { TeamPage } from './views/Team';
 function App() {
   const s = useStore();
   const route = useRoute();
-  const title = route.name === 'team' ? teamOf(s, route.slug)?.name : route.name === 'sport' ? seriesOf(route.slug)?.name : null;
+  const title = route.name === 'team' ? teamOf(s, route.slug)?.name : route.name === 'sport' ? seriesOf(route.slug)?.name : route.name === 'league' ? s.index?.leagues.find((l) => l.key === route.slug)?.name : null;
   useEffect(() => { document.title = title ?? 'SportReader'; }, [title]);
   if (!s.index && s.error) return <main class="page"><Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty></main>;
   if (route.name === 'team') return <TeamPage key={route.slug} route={route} />;
   if (route.name === 'sport') return <SportPage key={route.slug} route={route} />;
-  if (route.name === 'league') return <LeaguePage key={route.id} id={route.id} />;
+  if (route.name === 'league') return <LeaguePage key={route.slug} route={route} />;
   return (
     <>
       <Pull at={s.index?.updatedAt} />
