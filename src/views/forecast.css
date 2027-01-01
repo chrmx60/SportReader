@@ -1,0 +1,20 @@
+.below-segments { margin-top: 20px; }
+.forecast { margin-top: 20px; }
+.forecast .toolbar { margin: 0; gap: 12px; }
+.forecast .toolbar h2 { margin: 0; white-space: nowrap; }
+.forecast .row { justify-content: space-between; }
+.forecast .row b, .places-now { font-variant-numeric: tabular-nums; }
+.forecast .standings td:last-child { min-width: 4.2rem; }
+
+.places-now { display: flex; align-items: baseline; gap: 10px; }
+.places-now span { color: var(--secondary); }
+.places { display: flex; height: 150px; margin-top: 8px; touch-action: pan-y; cursor: default; }
+.places > span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.places i { display: block; margin: 0 1px; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--accent); opacity: 0.45; }
+.places .on i { opacity: 1; }
+.places > span { padding-bottom: 20px; position: relative; }
+.places small { position: absolute; bottom: 0; left: 50%; translate: -50% 0; color: var(--secondary); font-size: 0.765rem; line-height: 16px; font-variant-numeric: tabular-nums; }
+
+.month { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.month:not(:has(a)) { min-height: 0; }
+.month a { display: inline-flex; align-items: center; }

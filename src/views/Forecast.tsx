@@ -1,0 +1,83 @@
+import { useState } from 'preact/hooks';
+import type { Forecast as Values, League, Target, Team } from '../lib/types';
+import { num } from '../lib/format';
+import { teamUrl } from '../router';
+import { Info, Logo, Menu } from '../ui/parts';
+import type { ViewProps } from './Team';
+import './forecast.css';
+
+const chance = (f: Values, t: Target) => (t.title ? f.title ?? 0 : f.ranks.slice((t.from ?? 1) - 1, t.to).reduce((a, b) => a + b, 0));
+const allowed = (team: Team, t: Target) => t.reserves !== false || !/ II$/.test(team.name);
+/** Nie 0 oder 100 %, solange gespielt wird: Genauer ist eine Schätzung nicht. */
+const percent = (p: number) => (p < 0.01 ? '< 1 %' : p > 0.99 ? '> 99 %' : `${num(p * 100, 0)} %`);
+
+/** Häufigkeit jedes Platzes am Saisonende. */
+function Places({ values, league }: { values: Values; league: League }) {
+  const top = values.ranks.indexOf(Math.max(...values.ranks));
+  const [at, setAt] = useState<number | null>(null);
+  const i = at ?? top;
+  const n = values.ranks.length;
+  const move = (e: KeyboardEvent) => {
+    const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    if (step) { e.preventDefault(); setAt(Math.max(0, Math.min(n - 1, i + step))); }
+  };
+  const pick = (e: PointerEvent) => {
+    const box = (e.currentTarget as Element).getBoundingClientRect();
+    setAt(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - box.left) / box.width) * n))));
+  };
+  return (
+    <>
+      <p class="places-now" aria-live="polite"><strong>Platz {i + 1}</strong><span>{percent(values.ranks[i])}</span></p>
+      <div class="places" role="img" tabIndex={0} aria-label={`Platz am Saisonende, am häufigsten Platz ${top + 1} von ${league.teams.length}`}
+        onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onKeyDown={move}>
+        {values.ranks.map((p, k) => (
+          <span key={k} class={k === i ? 'on' : ''}><i style={{ height: `${(p / values.ranks[top]) * 100}%` }} />
+            <small>{k === 0 || k === n - 1 || (k + 1) % 5 === 0 && n - 1 - k > 1 ? k + 1 : ''}</small></span>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function Forecast({ slug, league }: ViewProps) {
+  const goals = league.goals ?? [];
+  const [which, setWhich] = useState('0');
+  const all = league.forecast!;
+  const own = all[slug];
+  const goal = goals[Number(which)];
+  const rows = league.teams.filter((t) => all[t.slug] && allowed(t, goal))
+    .map((team) => ({ team, points: all[team.slug].points, p: chance(all[team.slug], goal) }))
+    .sort((a, b) => Math.round(b.p * 100) - Math.round(a.p * 100) || b.points - a.points);
+  return (
+    <div class="forecast">
+      {own && (
+        <section>
+          <div class="toolbar">
+            <h2>Geschätzte Chancen</h2>
+            <Info title="Prognose">
+              <p>Der Rest der Saison wird 10.000-mal durchgespielt. Grundlage sind alle bisherigen Ergebnisse, nicht aber Verletzungen oder Wechsel.</p>
+              <p>An früheren Saisons geprüft: Was hier mit 70 % steht, trat dort auch in rund 7 von 10 Fällen ein.</p>
+              {league.key === 'regio-bayern' && <p>Der Meister steigt nicht direkt auf, sondern spielt gegen den Meister der Regionalliga Nord.</p>}
+            </Info>
+          </div>
+          <div class="list">{goals.filter((g) => allowed(league.teams.find((t) => t.slug === slug)!, g)).map((g) => <div key={g.label} class="row"><span>{g.label}</span><b>{percent(chance(own, g))}</b></div>)}</div>
+        </section>
+      )}
+      {own && <section><h2>Platz am Saisonende</h2><Places key={slug} values={own} league={league} /></section>}
+      <section>
+        <div class="toolbar"><h2>Alle Vereine</h2><Menu label="Ziel" value={which} onChange={setWhich} options={goals.map((g, i) => ({ value: String(i), label: g.label }))} /></div>
+        <table class="standings">
+          <thead><tr><th scope="col"><span class="sr">Verein</span></th><th scope="col"><abbr title="Punkte am Saisonende, geschätzt">Pkt</abbr></th><th scope="col">Chance</th></tr></thead>
+          <tbody>
+            {rows.map(({ team, points, p }) => (
+              <tr key={team.slug} class={team.slug === slug ? 'own' : ''}>
+                <th scope="row"><a class="club" href={teamUrl(team.slug)}><Logo team={team} size={28} /><span class="name">{team.short}</span></a></th>
+                <td>{points}</td><td class="points">{percent(p)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}

@@ -8,6 +8,8 @@ import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsd
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
+import { forecast } from './lib/forecast.mjs';
+import { calendar } from './lib/calendar.mjs';
 import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -17,7 +19,7 @@ const season = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYea
 
 const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
 const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
-await mkdir(`${OUT}/news`, { recursive: true });
+for (const dir of ['news', 'kalender']) await mkdir(`${OUT}/${dir}`, { recursive: true });
 
 const sportsDbRound = async (id, r, year, tries) => {
   const { events } = await get(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=${id}&r=${r}&s=${year}-${year + 1}`, { tries });
@@ -88,10 +90,12 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones: cfg.zones ?? [], split: cfg.split, adjustments: cfg.adjustments?.[year] ?? {},
+      zones: cfg.zones ?? [], split: cfg.split, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
+    data.forecast = forecast({ ...data, playoffs: cfg.playoffs });
+    for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
   } catch (e) {
