@@ -2,6 +2,8 @@
 
 Tabellen, Spielplan, News und Statistiken zu den eigenen Vereinen. Voreingestellt sind der TSV 1860 München und die Augsburger Panther. Jeder kann in der App andere Vereine wählen und die Auswahl als Link teilen.
 
+**App öffnen: https://chrmx60.github.io/SportReader/**
+
 Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 
 ## Aufbau
