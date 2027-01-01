@@ -1,0 +1,198 @@
+/** Rechnet die Rohdaten eines DEL-Spiels in Zeilen je Spieler, Torwart, Reihe und Team um. */
+import { isSlot, place, xg } from './xg.mjs';
+
+/* Spalten der Zeilen. Nur Zählwerte, damit sich Zeilen über beliebige Spiele addieren lassen. */
+export const SKATER = ['gp', 'g', 'a1', 'a2', 'p5', 'ppg', 'ppa', 'shg', 'eng', 'gwg', 'plus', 'minus', 'pim', 'pen',
+  'sog', 'miss', 'bkd', 'slot', 'ixg', 'blk', 'fow', 'fol', 'shifts', 'toi', 'toipp', 'toish',
+  'toi5', 'cf', 'ca', 'sf', 'sa', 'xgf', 'xga', 'gf', 'ga', 'offtoi', 'offcf', 'offca', 'offxgf', 'offxga'];
+export const GOALIE = ['gp', 'w', 'l', 'so', 'sa', 'ga', 'toi', 'xga', 'hdsa', 'hdga', 'qs'];
+export const TEAM = ['gp', 'gf1', 'gf2', 'gf3', 'ga1', 'ga2', 'ga3', 'first', 'firstw', 'sog', 'soga', 'att', 'atta', 'slot', 'slota',
+  'xgf', 'xga', 'toi5', 'cf5', 'ca5', 'sf5', 'sa5', 'xgf5', 'xga5', 'gf5', 'ga5', 'ppn', 'ppg', 'pps', 'pkn', 'ppga', 'shg', 'shga',
+  'eng', 'enga', 'fow', 'fol', 'pim', 'blk', 'crowd'];
+export const LINE = ['toi', 'cf', 'ca', 'xgf', 'xga', 'gf', 'ga'];
+
+/** Schusskarte: Felder von 2 × 2 Metern in der Angriffshälfte, Feld = Spalte * 15 + Reihe. */
+export const cell = (p) => Math.min(14, Math.floor(p.x / 2)) * 15 + Math.max(0, Math.min(14, Math.floor((p.y + 15) / 2)));
+
+const zero = (cols) => Object.fromEntries(cols.map((c) => [c, 0]));
+const round = (n) => Math.round(n * 100) / 100;
+export const pack = (row, cols) => cols.map((c) => round(row[c]));
+export const sum = (rows) => rows.reduce((a, r) => a.map((v, i) => round(v + r[i])));
+const both = (o) => (o?.home ?? 0) + (o?.away ?? 0);
+
+/**
+ * raw: { match, shots, events, shifts, header, home: { players, team }, guest: { players, team }, goalies }
+ * shifts darf fehlen. Dann bleiben alle Werte bei 5 gegen 5 auf null, auch deren Eiszeit.
+ */
+export function processGame(raw) {
+  const { match } = raw;
+  const sides = ['home', 'guest'];
+  const ids = { home: match.home.id, guest: match.guest.id };
+  const events = Object.values(raw.events).flat();
+  const goals = events.filter((e) => e.type === 'goal' && e.data.balance !== 'GWS');
+  const sideOf = (team) => (team === 'home' ? 'home' : 'guest');
+  const other = (s) => (s === 'home' ? 'guest' : 'home');
+
+  const out = {};
+  const pos = new Map();
+  const where = new Map();
+  for (const s of sides) {
+    out[s] = { players: {}, goalies: {}, lines: {}, team: zero(TEAM), map: {} };
+    for (const p of raw[s].players) {
+      pos.set(p.id, p.position);
+      where.set(p.id, s);
+      if (p.position === 'GK' || !p.statistics.timeOnIce) continue;
+      const q = p.statistics;
+      out[s].players[p.id] = { ...zero(SKATER), gp: 1, plus: q.positive, minus: q.negative, pim: q.penaltyMinutes,
+        sog: both(q.shotsOnGoal), miss: q.shotsMissed, bkd: q.shotsBlocked, blk: q.blockedShotsByPlayer, fow: q.faceoffsWin, fol: q.faceoffsLosses,
+        shifts: q.shifts, toi: q.timeOnIce, toipp: q.timeOnIcePP, toish: q.timeOnIceSH };
+    }
+  }
+  const skater = (id) => out[where.get(id)]?.players[id];
+
+  // Wer ist wann auf dem Eis?
+  const shifts = (raw.shifts ?? []).filter((x) => x.endTime && where.has(x.player.id) && pos.get(x.player.id) !== 'GK')
+    .map((x) => ({ id: x.player.id, side: where.get(x.player.id), from: x.startTime.time, to: x.endTime.time }));
+  const onIce = (t) => {
+    const r = { home: new Set(), guest: new Set() };
+    for (const x of shifts) if (x.from < t && t <= x.to) r[x.side].add(x.id);
+    return r;
+  };
+  const full = (ice) => ice.home.size === 5 && ice.guest.size === 5;
+  const dressed = { home: Object.keys(out.home.players).map(Number), guest: Object.keys(out.guest.players).map(Number) };
+  /** Eine Aktion bei 5 gegen 5 allen anrechnen, die auf dem Eis sind, und den übrigen als Zeit ohne sie. */
+  const credit = (ice, by, kind, value) => {
+    const names = { c: ['cf', 'ca'], s: ['sf', 'sa'], x: ['xgf', 'xga'], g: ['gf', 'ga'] }[kind];
+    for (const s of sides) {
+      const col = names[s === by ? 0 : 1];
+      out[s].team[`${col}5`] += value;
+      for (const id of dressed[s]) {
+        if (ice[s].has(id)) out[s].players[id][col] += value;
+        else if (kind === 'c' || kind === 'x') out[s].players[id][`off${col}`] += value;
+      }
+      if (kind !== 's') for (const key of units(ice[s])) line(s, key)[col] += value;
+    }
+  };
+  const units = (set) => {
+    const pick = (p) => [...set].filter((id) => pos.get(id) === p).sort((a, b) => a - b);
+    const f = pick('FO'), d = pick('DE');
+    return [f.length === 3 && f.join('-'), d.length === 2 && d.join('-')].filter(Boolean);
+  };
+  const line = (s, key) => (out[s].lines[key] ??= zero(LINE));
+
+  // Eiszeit bei 5 gegen 5: zwischen zwei Wechselzeitpunkten ändert sich nichts.
+  const cuts = [...new Set(shifts.flatMap((x) => [x.from, x.to]))].sort((a, b) => a - b);
+  for (let i = 1; i < cuts.length; i++) {
+    const ice = onIce(cuts[i]);
+    if (!full(ice)) continue;
+    const dt = cuts[i] - cuts[i - 1];
+    for (const s of sides) {
+      out[s].team.toi5 += dt;
+      for (const id of dressed[s]) out[s].players[id][ice[s].has(id) ? 'toi5' : 'offtoi'] += dt;
+      for (const key of units(ice[s])) line(s, key).toi += dt;
+    }
+  }
+
+  // Wer steht im Tor?
+  const keepers = { home: [], guest: [] };
+  for (const e of events) if (e.type === 'goalkeeperChange') keepers[sideOf(e.data.team)].push([e.time, e.data.player?.playerId ?? null]);
+  const keeperAt = (s, t) => keepers[s].filter(([from]) => from < t || from === 0).at(-1)?.[1] ?? null;
+  for (const g of raw.goalies) {
+    const s = g.teamId === ids.home ? 'home' : 'guest';
+    if (!g.timeOnIce) continue;
+    out[s].goalies[g.playerId] = { ...zero(GOALIE), gp: 1, w: g.wonMatches, l: g.lostMatches, so: g.zeros, sa: g.saves + g.goalsAgainst, ga: g.goalsAgainst, toi: g.timeOnIce };
+  }
+
+  const penalties = events.filter((e) => e.type === 'penalty' && [120, 300].includes(e.data.duration))
+    .map(({ data: d }) => ({ side: sideOf(d.team), from: d.time.from.scoreboardTime, to: d.time.to.scoreboardTime }));
+  const short = (s, t) => penalties.filter((p) => p.side === s && p.from < t && t <= p.to).length;
+  const empty = (s, t) => goals.some((g) => g.data.en && sideOf(g.data.team) === s && Math.abs(g.time - t) <= 5);
+
+  const scoredAt = [];
+  let last = null;
+  for (const x of [...raw.shots].sort((a, b) => a.time - b.time)) {
+    if (x.time >= 3900) continue; // Penaltyschießen
+    const s = x.team_id === ids.home ? 'home' : 'guest';
+    const r = x.match_shot_resutl_id; // 1 gehalten, 2 vorbei, 3 geblockt, 4 Tor
+    const p = place(x.coordinate_x, x.coordinate_y, s === 'home');
+    const pp = short(other(s), x.time) > short(s, x.time);
+    const rebound = last?.s === s && x.time - last.t <= 3;
+    last = { s, t: x.time };
+    const en = r === 4 && empty(s, x.time);
+    const value = r === 3 || en ? 0 : xg(p, { rebound, powerplay: pp });
+    const slot = r !== 3 && !en && isSlot(p) ? 1 : 0;
+    const own = out[s].team, opp = out[other(s)].team;
+    own.att++; opp.atta++;
+    own.xgf += value; opp.xga += value;
+    own.slot += slot; opp.slota += slot;
+    const me = skater(x.player_id);
+    if (me) { me.ixg += value; me.slot += slot; }
+    if (r === 1 || r === 4) { own.sog++; opp.soga++; }
+    const keeper = out[other(s)].goalies[keeperAt(other(s), x.time)];
+    if (keeper && !en) {
+      keeper.xga += value;
+      if (slot && r !== 2) { keeper.hdsa++; if (r === 4) keeper.hdga++; }
+    }
+    const ice = onIce(x.time);
+    const even = full(ice);
+    if (r === 4) scoredAt.push({ s, t: x.time, ice });
+    if (even) { credit(ice, s, 'c', 1); credit(ice, s, 'x', value); if (r === 1 || r === 4) credit(ice, s, 's', 1); }
+    if (r !== 3 && p.x > 0) {
+      const c = cell(p);
+      for (const [map, key] of [[out[s].map, 't'], [out[s].map, x.player_id], [out[other(s)].map, 'a']]) {
+        const at = ((map[key] ??= {})[c] ??= [0, 0]);
+        at[0]++;
+        if (r === 4) at[1]++;
+      }
+    }
+  }
+
+  goals.sort((a, b) => a.time - b.time);
+  const final = { home: goals.filter((g) => g.data.team === 'home').length };
+  final.guest = goals.length - final.home;
+  const tally = { home: 0, guest: 0 };
+  const winner = final.home === final.guest ? null : final.home > final.guest ? 'home' : 'guest';
+  for (const [i, g] of goals.entries()) {
+    const d = g.data, s = sideOf(d.team), o = other(s);
+    const own = out[s].team, opp = out[o].team;
+    const period = Math.min(3, Math.ceil(g.time / 1200) || 1);
+    if (g.time <= 3600) { own[`gf${period}`]++; opp[`ga${period}`]++; }
+    if (i === 0) own.first = 1;
+    if (d.en) { own.eng++; opp.enga++; }
+    // Das Tor wird ein paar Sekunden nach dem Schuss eingetragen, dann wechseln schon alle.
+    const ice = scoredAt.find((x) => x.s === s && Math.abs(x.t - g.time) <= 10)?.ice ?? onIce(g.time);
+    const even = full(ice);
+    if (even) credit(ice, s, 'g', 1);
+    const me = skater(d.scorer?.playerId);
+    const helpers = (d.assistants ?? []).map((a) => skater(a.playerId));
+    if (me) {
+      me.g++;
+      if (d.balance.startsWith('PP')) me.ppg++;
+      if (d.balance.startsWith('SH')) me.shg++;
+      if (d.en) me.eng++;
+      if (s === winner && tally[s] === final[o]) me.gwg++;
+    }
+    tally[s]++;
+    helpers.forEach((h, k) => {
+      if (!h) return;
+      h[k ? 'a2' : 'a1']++;
+      if (d.balance.startsWith('PP')) h.ppa++;
+    });
+    if (even) for (const q of [me, ...helpers]) if (q) q.p5++;
+  }
+  for (const e of events) if (e.type === 'penalty' && e.data.duration === 120) { const q = skater(e.data.disciplinedPlayer?.playerId); if (q) q.pen++; }
+
+  // Das entscheidende Tor im Penaltyschießen zählt die Liga dem Schützen, nicht dem Team in Drittel drei.
+  for (const e of events) if (e.type === 'goal' && e.data.balance === 'GWS') { const q = skater(e.data.scorer?.playerId); if (q) { q.g++; q.gwg++; } }
+
+  const end = match.results.score.final;
+  for (const s of sides) {
+    const t = out[s].team, q = raw[s].team, o = raw[other(s)].team;
+    const won = s === 'home' ? end.score_home > end.score_guest : end.score_guest > end.score_home;
+    Object.assign(t, { gp: 1, firstw: t.first && won ? 1 : 0, ppn: q.ppCount, ppg: q.ppGoals, pps: q.powerPlaySeconds, pkn: q.shCount, ppga: o.ppGoals, shg: q.shGoals, shga: o.shGoals,
+      fow: q.faceOffsWon, fol: o.faceOffsWon, pim: q.penaltyMinutes, blk: o.shotsBlocked, crowd: s === 'home' ? raw.header.numberOfViewers ?? 0 : 0 });
+    for (const k of Object.values(out[s].goalies)) if (k.toi >= 1800 && k.sa) k.qs = k.sa - k.ga >= k.sa * 0.9 ? 1 : 0;
+    for (const [key, l] of Object.entries(out[s].lines)) if (l.toi < 30) delete out[s].lines[key];
+  }
+  return out;
+}

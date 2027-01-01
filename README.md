@@ -22,6 +22,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 |---|---|
 | PENNY DEL, 1. bis 3. Liga | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
 | Regionalliga Bayern, Bundesliga Österreich | [TheSportsDB](https://www.thesportsdb.com) |
+| Statistiken der DEL | [PENNY DEL](https://www.penny-del.org/statistik), daraus berechnet |
 | Artikel | Bing News, kicker, sechzger.de, Presse Augsburg |
 | Videos | YouTube-Kanäle der Vereine |
 
@@ -36,6 +37,7 @@ Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Li
 ```sh
 npm install
 npm run data   # Daten nach public/data laden
+npm run stats  # Statistiken der DEL, Format in docs/statistik-daten.md
 npm run dev
 npm test
 ```

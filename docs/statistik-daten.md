@@ -1,0 +1,42 @@
+# Datenformat der Statistiken
+
+`scripts/stats.mjs` legt diese Dateien auf dem Zweig `data` ab. Ausführliche Daten gibt es bisher nur für die DEL (`del`).
+
+## Spieler-ID
+
+`<liga>-<Nummer der Quelle>`, zum Beispiel `del-3575`. Sie bleibt über Saisons und Vereinswechsel gleich und verbindet alle Dateien. Torschützen im Fußball haben keine eigene ID, die Quelle nennt nur Namen.
+
+## players/del.json
+
+`{ key, season, updatedAt, players: [...] }`, je Spieler: `id`, `name`, `first`, `last`, `team` (slug), `no`, `pos` (`G` Tor, `D` Abwehr, `F` Sturm), `born` (JJJJ-MM-TT), `height` cm, `weight` kg, `shoots` (`L`/`R`), `nation`, `birthplace`. Unbekanntes ist `null`.
+
+## stats/del.json
+
+- `cols`: Spaltennamen für Feldspieler `p`, Torhüter `k`, Teams `t`, Reihen `l`
+- `splits`: `all`, `home`, `away`, `last10`, darin je `p`, `k`, `t` als `{ id: [Werte] }`
+- `lines`: je Verein Sturmreihen und Abwehrpaare mit mindestens 20 gemeinsamen Minuten bei 5 gegen 5
+- `xgScale`: Faktor, mit dem erwartete Tore auf das Torniveau der Saison gebracht werden
+
+Alle Werte sind Zählwerte. Quoten rechnet die App in `src/lib/metrics.ts`. Dort wird auch ein neuer Wert ergänzt.
+
+| Spalte | Bedeutung |
+|---|---|
+| `a1`, `a2` | erste und zweite Vorlage |
+| `p5` | Punkte bei 5 gegen 5 |
+| `sog`, `miss`, `bkd` | Schüsse aufs Tor, vorbei, geblockt |
+| `slot`, `ixg` | Abschlüsse aus dem Slot, eigene erwartete Tore |
+| `toi5`, `cf`/`ca`, `sf`/`sa`, `xgf`/`xga`, `gf`/`ga` | bei 5 gegen 5 mit dem Spieler auf dem Eis: Sekunden, Schussversuche, Schüsse aufs Tor, erwartete Tore, Tore, jeweils für und gegen |
+| `off…` | dasselbe für das Team ohne ihn |
+| `hdsa`, `hdga`, `qs` | Torhüter: Schüsse und Tore aus dem Slot, Spiele ab 90 % Fangquote |
+
+## log/del/&lt;verein&gt;.json
+
+Dieselben Zeilen Spiel für Spiel. Aus ihnen entstehen die Summen, deshalb nicht löschen.
+
+## shots/del.json
+
+Schusskarte: `p` je Spieler, `t` je Team, `a` gegen das Team. Feld = Spalte × 15 + Reihe, 2 × 2 Meter in der Angriffshälfte, Wert `[Versuche, Tore]` ohne geblockte Schüsse.
+
+## Herkunft
+
+Spieldaten der PENNY DEL. Das Impressum der Liga erlaubt Kopien nur privat und nichtkommerziell. Veröffentlicht werden deshalb berechnete Werte mit Quellenangabe, keine Rohdaten. Gegenprobe am 1.1.2027: Tore, Vorlagen, Schüsse, Eiszeit und Bullys stimmen mit den Saisonsummen der Liga überein. Nach einem Vereinswechsel zählt die Liga je Verein, die App zusammen.
