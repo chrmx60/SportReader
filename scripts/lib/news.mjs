@@ -32,6 +32,12 @@ const blocked = (url, title) => {
   return BLOCKED.test(u.hostname) || (SECTION.test(u.pathname) && !u.search) || NOISE.test(title);
 };
 
+/**
+ * Bing nennt seine Zeiten GMT, sie liegen aber sieben Stunden zurück (Pazifikzeit).
+ * Geprüft am 1.1.2027 an 14 Artikeln, die auch in den Feeds der Medien standen.
+ */
+export const fromBing = (iso, now = Date.now()) => new Date(Math.max(Date.parse(iso), Math.min(Date.parse(iso) + 7 * 36e5, now))).toISOString();
+
 export function parseRss(body, source) {
   return list(xml.parse(body)?.rss?.channel?.item).flatMap((i) => {
     const url = realUrl(text(i.link));

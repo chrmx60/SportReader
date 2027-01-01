@@ -171,7 +171,7 @@ button.row:active, a.row:active { opacity: 0.5; transition-duration: 0s; }
 .duel-mid { display: grid; justify-items: center; min-width: 76px; color: var(--secondary); font-size: 0.882rem; }
 .duel-mid strong { font-size: 2.353rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
 .duel-mid .clock { font-size: 1.647rem; }
-.duel-button { display: block; width: 100%; padding: 12px 0 8px; transition: scale 0.35s var(--spring); }
+.duel-button { display: block; color: inherit; width: 100%; padding: 12px 0 8px; transition: scale 0.35s var(--spring); }
 .duel-button:active { scale: 0.97; }
 .duel-box { text-align: center; }
 .duel-box p { margin-top: 16px; color: var(--secondary); font-size: 0.882rem; }

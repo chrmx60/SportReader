@@ -25,6 +25,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), nirgends sonst gibt es gefüllte Kapseln. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen.
 - Grün und Rot stehen nur für Sieg und Niederlage und tragen immer einen Buchstaben (S, U, N). Auf Vereinsfarbe steht nur der Buchstabe.
 - Textkontrast mindestens 4,5:1, in hell und dunkel getrennt geprüft.
+- Stehen zwei Teams nebeneinander, trägt der Verein der Ansicht die Vereinsfarbe und der Gegner Grau. So bleibt Rot gegen Rot unterscheidbar.
 
 ## 4. Raum und Form
 
@@ -39,7 +40,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - Startseite, darunter je Verein eine eigene Ansicht. Vereine werden nie in einer Ansicht gemischt.
 - Fünf Tabs nur im Verein, Symbol und ein Wort. „Zurück“ führt aus dem Verein, nicht durch die Tabs.
 - Nur „Aktuell“ hat den großen Kopf, er schrumpft beim Scrollen zur Leiste. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
-- **Unterseiten** (Kader, Spieler) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
+- **Unterseiten** (Kader, Spieler, Spiel) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
 - **Seite oder Sheet:** Was man teilen, weiter antippen oder von mehreren Orten erreichen kann, ist eine Unterseite. Ein Sheet ist für Auswahl, Hinweis und einzelnen Wert.
 - Listen mit mehr als zwei Einstellungen: Umfang und Wert bleiben sichtbar, der Rest liegt hinter dem Filtersymbol. Gesetzte Filter stehen als Text daneben.
 - Suche liegt hinter der Lupe auf der Startseite, sonst nirgends.

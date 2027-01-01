@@ -3,14 +3,15 @@
  *   players/del.json       Spieler mit ID, Verein, Position, Geburtstag
  *   stats/del.json         Summen je Spieler, Torwart, Reihe und Team (Saison, Heim, Auswärts, letzte zehn)
  *   log/del/<verein>.json  dieselben Zeilen Spiel für Spiel
+ *   game/del/<tag>-<heim>.json  ein Spiel für die Spielseite: Tore, Verlauf, Werte beider Teams
  *   shots/del.json         Schusskarte je Spieler und Team: Versuche und Tore pro Feld
  *   stats|players|shots/del-<jahr>.json  dasselbe für abgeschlossene Saisons, einmal berechnet
  *   career/del.json        Summen der heutigen Spieler aus allen Saisons
  * Das Format beschreibt docs/statistik-daten.md.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { get } from './lib/http.mjs';
-import { GOALIE, LINE, SKATER, TEAM, pack, processGame, sum } from './lib/del.mjs';
+import { GAME, GOALIE, LINE, SKATER, TEAM, pack, processGame, sum } from './lib/del.mjs';
 import { resolve } from '../config/teams.mjs';
 import { teamValues } from '../src/lib/teamstats.ts';
 
@@ -21,9 +22,10 @@ const d = new Date(now);
 let current = (d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1);
 const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
 const write = (f, x) => writeFile(`${OUT}/${f}`, JSON.stringify(x));
-for (const dir of ['players', 'stats', 'log/del', 'shots', 'career']) await mkdir(`${OUT}/${dir}`, { recursive: true });
+for (const dir of ['players', 'stats', 'log/del', 'game/del', 'shots', 'career']) await mkdir(`${OUT}/${dir}`, { recursive: true });
 
 const pid = (id) => `del-${id}`;
+const POS = { GK: 'G', DE: 'D', FO: 'F' };
 const slugOf = (t) => resolve(t.name).slug;
 const load = (path, opt) => get(`${SRC}/${path}.json`, { tries: 3, ...opt });
 async function pool(list, size, job) {
@@ -59,7 +61,10 @@ async function build(season, archive) {
   }
 
   /* Neue Spiele laden. Frische Spiele nach sechs Stunden noch einmal, weil die Liga Tore nachträglich umschreibt. */
+  const gameFile = (m) => `${m.start_date.slice(0, 10)}-${slugOf(m.home)}.json`;
+  const have = new Set(await readdir(`${OUT}/game/del`));
   const fresh = (m) => {
+    if (!archive && !have.has(gameFile(m))) return true;
     const at = Date.parse(logs[slugOf(m.home)][m.id]?.at ?? '') || 0;
     const end = Date.parse(`${(m.real_end_date ?? m.start_date).replace(' ', 'T')}Z`);
     return !at || (now - end < 3 * 864e5 && now - at > 6 * 36e5);
@@ -91,6 +96,13 @@ async function build(season, archive) {
           for (const [c, [n, g]] of Object.entries(cells)) target[c] = [(target[c]?.[0] ?? 0) + n, (target[c]?.[1] ?? 0) + g];
         }
       }
+      if (!archive) {
+        const names = new Map([...hp, ...gp].map((p) => [p.id, p]));
+        const people = (o, cols) => Object.entries(o).map(([id, v]) => ({ id: pid(id), name: names.get(Number(id))?.name, pos: POS[names.get(Number(id))?.position] ?? 'F', v: pack(v, cols) }));
+        const team = (s) => ({ t: pack(r[s].team, TEAM), p: people(r[s].players, GAME), k: people(r[s].goalies, GOALIE) });
+        const goals = r.course.goals.map((x) => ({ ...x, by: x.by && { ...x.by, id: pid(x.by.id) }, assists: x.assists.map((a) => a.name) }));
+        await write(`game/del/${gameFile(m)}`, { scale: null, venue: header.stadium || null, crowd: header.numberOfViewers || null, xg: r.course.xg, goals, cols: { t: TEAM, p: GAME, k: GOALIE }, home: team('home'), away: team('guest') });
+      }
       if (!maps.done.includes(m.id)) maps.done.push(m.id);
     } catch (e) {
       failed++;
@@ -102,7 +114,6 @@ async function build(season, archive) {
 
   /* Spieler: Stammdaten aus den Kadern der Vereine. */
   const people = new Map();
-  const POS = { GK: 'G', DE: 'D', FO: 'F' };
   const before = archive ? null : await read('players/del.json');
   if (todo.length || before?.season !== season) {
     for (const t of teams) {
@@ -137,8 +148,13 @@ async function build(season, archive) {
       for (const x of Object.values(g)) for (const [k, row] of Object.entries(x.l)) (by[k] ??= []).push(row);
       lines[slug] = Object.entries(by).map(([k, r]) => ({ ids: k.split('-').map(pid), gp: r.length, v: sum(r) })).filter((l) => l.v[0] >= 1200).sort((a, b) => b.v[0] - a.v[0]);
     }
+    const xgScale = Math.round((totalGoals / totalXg) * 1000) / 1000;
+    for (const m of archive ? [] : done) {
+      const game = await read(`game/del/${gameFile(m)}`);
+      if (game && game.scale !== xgScale) await write(`game/del/${gameFile(m)}`, { ...game, scale: xgScale });
+    }
     await write(`stats/${name}.json`, {
-      key: 'del', season, updatedAt: d.toISOString(), games: games.length / 2, xgScale: Math.round((totalGoals / totalXg) * 1000) / 1000,
+      key: 'del', season, updatedAt: d.toISOString(), games: games.length / 2, xgScale,
       cols: { p: SKATER, k: GOALIE, t: TEAM, l: LINE },
       splits: { all: collect(games), home: collect(games.filter((g) => g.home)), away: collect(games.filter((g) => !g.home)), last10: collect(games, 10) },
       lines,

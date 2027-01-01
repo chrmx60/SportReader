@@ -8,11 +8,12 @@ import { flushSync } from 'preact/compat';
  * #/fakten/<id>          Kader und Steckbrief, id = unser Kürzel oder Wikidata-Nummer
  * #/<verein>/kader         Unterseiten im Verein: Kopf und Tabs bleiben stehen
  * #/<verein>/spieler/<id>  optional mit Jahr einer früheren Saison dahinter
+ * #/<verein>/spiel/<id>
  * #/<verein>/<bereich>   Verein
  */
 export const TAB_IDS = ['aktuell', 'spiele', 'tabelle', 'news', 'statistik'] as const;
 export type Tab = (typeof TAB_IDS)[number];
-export const SUB_IDS = ['kader', 'spieler'] as const;
+export const SUB_IDS = ['kader', 'spieler', 'spiel'] as const;
 export type Sub = (typeof SUB_IDS)[number];
 export type Route =
   | { name: 'home' }
@@ -33,6 +34,7 @@ export function parse(hash: string): Route {
   return { name: 'team', slug: a, tab: TAB_IDS.includes(b as Tab) ? (b as Tab) : 'aktuell' };
 }
 export const teamUrl = (slug: string, tab: Tab | 'kader' = 'aktuell') => `#/${slug}/${tab}`;
+export const gameUrl = (slug: string, id: string) => `#/${slug}/spiel/${id}`;
 export const playerUrl = (slug: string, id: string, year?: string | number) => `#/${slug}/spieler/${encodeURIComponent(id)}${year ? `/${year}` : ''}`;
 
 const scroll = new Map<string, number>();

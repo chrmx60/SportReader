@@ -1,0 +1,48 @@
+.game > section { margin-top: 36px; }
+.game .goals-list { margin-top: 12px; }
+.game .periods { font-variant-numeric: tabular-nums; }
+.game .duel-box .periods + p { margin-top: 4px; }
+.goals-list .assists { display: block; }
+.game section > h2 + .segments { margin-top: 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+.section-head .info-button { margin: -8px -12px -8px 0; }
+
+/* Eigener Verein in Vereinsfarbe, Gegner grau */
+.game { --rival: #9a9aa0; }
+@media (prefers-color-scheme: dark) { .game { --rival: #77777d; } }
+.course .line.other { stroke: var(--rival); }
+.course .dot.other { fill: var(--rival); }
+.course .readout { gap: 0 18px; }
+.course .readout b { color: var(--label); font-size: 1.118rem; font-variant-numeric: tabular-nums; }
+.course .when { margin-left: auto; font-variant-numeric: tabular-nums; }
+.team-key i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--accent); }
+.team-key.other i { background: var(--rival); }
+
+.duel-stats { display: grid; gap: 16px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.duel-stats > div { display: grid; grid-template-columns: minmax(3.6rem, auto) 1fr minmax(3.6rem, auto); align-items: baseline; gap: 6px 8px; }
+.duel-stats dt { text-align: center; font-size: 0.882rem; color: var(--secondary); }
+.duel-stats dd { font-weight: 600; white-space: nowrap; }
+.duel-stats dd:last-of-type { text-align: right; }
+.split { grid-column: 1 / -1; display: flex; gap: 2px; height: 4px; }
+.split i { flex: 0 0 0; border-radius: 2px; background: var(--rival); }
+.split.home i:first-child, .split.away i:last-child { background: var(--accent); }
+.split:empty { border-radius: 2px; background: var(--fill); }
+
+.lineup { margin-top: 8px; }
+.lineup thead th { padding-left: 10px; font-size: 0.824rem; color: var(--secondary); }
+.lineup thead button { min-width: 1.5rem; min-height: 44px; text-align: right; }
+.lineup [aria-sort] button { color: var(--accent); font-weight: 700; }
+.lineup tbody tr { height: 44px; border-top: 0.5px solid var(--line); }
+.lineup tbody th { width: 99%; max-width: 0; text-align: left; }
+.lineup .name { display: block; line-height: 44px; color: inherit; }
+.lineup td { padding-left: 10px; }
+.lineup .nil { color: var(--secondary); }
+.keepers { margin-top: 20px; }
+.keepers thead th { height: 32px; }
+@media (max-width: 359px) { .lineup .wide { display: none; } }
+
+.last { display: flex; gap: 6px; }
+.clips { display: grid; gap: 16px; margin-top: 12px; }
+.clips a { display: flex; align-items: center; gap: 14px; color: inherit; }
+.clips a > span { min-width: 0; display: grid; gap: 4px; }
+.clips img { flex: none; width: 132px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--fill); }

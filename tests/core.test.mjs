@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
 import { correct, corrections, fromSportsDb, roundsToFetch } from '../scripts/lib/sportsdb.mjs';
-import { merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
+import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
+import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
 import { markTentative } from '../scripts/lib/tentative.mjs';
 import { resolve, newsConfig, teams } from '../config/teams.mjs';
 
@@ -152,4 +153,31 @@ test('Platzhalterzeiten werden als vorläufig markiert', () => {
   assert.deepEqual(out.map((m) => !!m.tentative), [true, false, true, false]);
   const t = '2027-03-06T14:30:00Z';
   assert.deepEqual(markTentative({ sport: 'football', provider: 'openligadb' }, [s(t, 25), s(t, 25), s(t, 34)], now).map((m) => !!m.tentative), [true, true, false]);
+});
+
+test('Nachrichten: Bing-Zeiten liegen sieben Stunden zurück, aber nie in der Zukunft', () => {
+  const now = Date.parse('2027-01-01T12:00:00Z');
+  assert.equal(fromBing('2027-01-01T03:30:00.000Z', now), '2027-01-01T10:30:00.000Z');
+  assert.equal(fromBing('2027-01-01T08:00:00.000Z', now), '2027-01-01T12:00:00.000Z');
+  assert.equal(fromBing('2027-01-01T13:00:00.000Z', now), '2027-01-01T13:00:00.000Z');
+});
+test('Spielseite: Artikel und Videos zum Spiel finden', () => {
+  const league = { key: 'del', teams: ['aev', 'eisbaeren-berlin', 'schwenningen', 'krefeld'].map((s) => teams.get(s)) };
+  const m = { id: 'x', utc: '2026-12-29T18:30:00Z', home: 'eisbaeren-berlin', away: 'aev', status: 'final', hs: 4, as: 0 };
+  const item = (title, date, kind = 'article') => ({ title, date, kind, url: title, source: 'x' });
+  const found = (match, aev) => aboutMatch(league, match, { away: aev, home: [] }).map((i) => i.title);
+  assert.deepEqual(found(m, [
+    item('Bitterer Abend: Panther scheitern in Berlin', '2026-12-29T21:39:00Z'),
+    item('Augsburg verliert deutlich', '2026-12-29T21:30:00Z'),
+    item('Panther verlängern mit Mayhew', '2026-12-29T21:20:00Z'),
+    item('Augsburg gegen Berlin im Livestream', '2026-12-29T12:00:00Z'),
+    item('Vor 20 Jahren: Augsburg schlägt Berlin', '2026-12-29T12:00:00Z'),
+    item('Augsburg gegen Berlin: Vorschau', '2026-12-27T12:00:00Z'),
+    item('Krefeld schlägt Schwenningen', '2026-12-29T21:10:00Z'),
+  ]), ['Bitterer Abend: Panther scheitern in Berlin', 'Augsburg verliert deutlich']);
+  const next = { ...m, home: 'aev', away: 'schwenningen', status: 'scheduled', hs: null, as: null };
+  const titles = aboutMatch(league, next, { home: [item('1000 Schwenninger kommen nach Augsburg', '2026-12-28T12:00:00Z'), item('Augsburg gewinnt', '2026-12-29T12:00:00Z')] });
+  assert.equal(titles.length, 1);
+  assert.equal(gamePath(league, { ...m, utc: '2026-12-29T23:30:00Z' }), 'game/del/2026-12-30-eisbaeren-berlin');
+  assert.deepEqual(periods([{ time: 1200, side: 'home' }, { time: 1201, side: 'away' }, { time: 3700, side: 'home' }]), [[1, 0], [0, 1], [0, 0], [1, 0]]);
 });

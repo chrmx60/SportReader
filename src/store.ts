@@ -104,6 +104,8 @@ export function visit(slug: string) {
   if (!state.followed.includes(slug) && !state.visited.includes(slug)) set({ visited: [...state.visited, slug].slice(-6) });
   if (state.index) load([slug], false).catch(() => set({ error: true }));
 }
+/** News beider Vereine eines Spiels nachladen. */
+export const loadNews = (slugs: string[]) => void load(slugs, false).catch(() => {});
 /** Liga laden, ohne einen Verein zu öffnen (Suche, Vergleiche). */
 export function visitLeague(key: string) {
   const first = state.index?.leagues.find((l) => l.key === key)?.teams[0];

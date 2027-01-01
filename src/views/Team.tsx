@@ -14,6 +14,7 @@ import { News } from './News';
 import { Stats } from './Stats';
 import { Squad } from './Facts';
 import { PlayerPage } from './Player';
+import { Game } from './game/Game';
 
 export interface ViewProps { slug: string; league: League }
 
@@ -29,7 +30,7 @@ const TABS: { id: Tab; label: string; icon: IconName; view: ComponentType<ViewPr
 export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
   const { slug, sub, id, more } = route;
   // Auf Unterseiten bleibt der Tab markiert, aus dem man kommt.
-  const last = useRef<Tab>(sub === 'spieler' ? 'statistik' : 'aktuell');
+  const last = useRef<Tab>(sub === 'spieler' ? 'statistik' : sub === 'spiel' ? 'spiele' : 'aktuell');
   const tab = (last.current = route.tab ?? last.current);
   const big = tab === 'aktuell' && !sub;
   const s = useStore();
@@ -75,6 +76,7 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
       <main class={`page${big ? '' : ' slim'}`} aria-label={sub ? undefined : label}>
         {sub === 'kader' ? <Squad slug={slug} />
           : sub === 'spieler' && id ? <PlayerPage key={id} id={id} slug={slug} league={league} year={more} />
+          : league && sub === 'spiel' && id ? <Game key={id} id={id} slug={slug} league={league} />
           : league ? <View key={`${slug}/${tab}`} slug={slug} league={league} />
           : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}
       </main>
