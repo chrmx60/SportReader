@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forecast, playoffs, simulate } from '../scripts/lib/forecast.mjs';
+import { forecast, playoffs, review, simulate, startValues, strengths } from '../scripts/lib/forecast.mjs';
 import { calendar } from '../scripts/lib/calendar.mjs';
 import { markTentative } from '../scripts/lib/tentative.mjs';
 
@@ -81,4 +81,27 @@ test('Österreich: Spieltage vor der Teilung sind nicht die letzten der Saison',
   const now = Date.parse('2027-01-01T12:00:00Z');
   assert.ok(markTentative({ key: 'at1', sport: 'football', rounds: 32 }, round, now).every((m) => m.tentative));
   assert.ok(markTentative({ key: 'bl1', sport: 'football' }, round, now).every((m) => !m.tentative));
+});
+
+test('Startwerte: Vorsaison, Auf- und Absteiger, unbekannte Aufsteiger, erste Saison einer Liga', () => {
+  const leagues = [{ key: 'oben', ladder: 'x', level: 1 }, { key: 'unten', ladder: 'x', level: 2 }, { key: 'fremd' }];
+  const past = { oben: { a: [0.2, 0.1], ab: [-0.2, -0.2] }, unten: { b: [0, 0] }, fremd: { c: [1, 1] } };
+  const v = startValues({ key: 'unten', sport: 'football', teams: [{ slug: 'ab' }, { slug: 'b' }, { slug: 'c' }] }, past, leagues);
+  assert.ok(Math.abs(v.ab[0] - (0.7 * -0.2 + 0.2)) < 1e-9);
+  assert.deepEqual(v.b, [0, 0]);
+  assert.deepEqual(v.c, [-0.1, -0.1]);
+  assert.deepEqual(startValues({ key: 'neu', sport: 'football', teams: [{ slug: 'a' }] }, past, leagues), {});
+  assert.deepEqual(startValues({ key: 'unten', sport: 'football', teams: [] }, undefined, leagues), {});
+});
+test('Stärken: Startwert wirkt, erwartete Tore und Rückblick', () => {
+  const model = { spread: 0.15, drift: 0 };
+  const league = season(12, 0.2);
+  const done = league.matches.filter((x) => x.status === 'final');
+  const plain = strengths(league, done, model).attack[11];
+  assert.ok(strengths(league, done, model, { t11: [0.4, 0.4] }).attack[11] > plain);
+  // t11 verliert alles, hat aber die besseren Chancen
+  const shots = done.map((x) => ({ ...x, xg: x.home === 't11' ? [5, 1] : x.away === 't11' ? [1, 5] : [2, 2] }));
+  assert.ok(strengths(league, shots, { ...model, xg: 1 }).attack[11] > plain);
+  const r = review(season(12, 1));
+  assert.ok(r.t0[0] > r.t11[0]);
 });

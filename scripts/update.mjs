@@ -8,7 +8,7 @@ import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsd
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
-import { forecast } from './lib/forecast.mjs';
+import { forecast, review, startValues } from './lib/forecast.mjs';
 import { calendar } from './lib/calendar.mjs';
 import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
 
@@ -63,6 +63,21 @@ async function load(cfg, year, previous) {
 
 const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
 const index = [];
+/* Stärken der Vorsaison als Startwert der Prognose. Beim Saisonwechsel kommen sie aus dem letzten Stand der alten Saison. */
+const past = JSON.parse(await readFile('config/strengths.json', 'utf8'));
+for (const [year, all] of Object.entries((await read('strengths.json')) ?? {})) past[year] = { ...past[year], ...all };
+/** Erwartete Tore der DEL aus der Statistik des letzten Laufs */
+async function withXg(league) {
+  if (league.key !== 'del') return league;
+  const xg = new Map();
+  for (const t of league.teams) {
+    const log = await read(`log/del/${t.slug}.json`);
+    if (log?.season !== league.season) continue;
+    const [own, other] = ['xgf', 'xga'].map((c) => log.tcols.indexOf(c));
+    for (const g of Object.values(log.games)) if (g.home && g.t[own] + g.t[other] > 0) xg.set(`${t.slug}/${g.opp}/${g.date}`, [g.t[own], g.t[other]]);
+  }
+  return { ...league, matches: league.matches.map((m) => ({ ...m, xg: xg.get(`${m.home}/${m.away}/${m.utc.slice(0, 10)}`) })) };
+}
 const failed = [];
 
 for (const cfg of leagues) {
@@ -87,6 +102,7 @@ for (const cfg of leagues) {
     // Verlegte Spielorte, die die Quelle nicht kennt
     const place = (m) => ({ ...m, venue: cfg.venues?.[`${m.home}/${m.away}`] ?? m.venue });
     if (fixes) matches = correct(matches, fixes);
+    if (data?.season === year - 1) (past[year - 1] ??= {})[cfg.key] = review(await withXg(data));
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
@@ -94,7 +110,7 @@ for (const cfg of leagues) {
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
-    data.forecast = forecast({ ...data, playoffs: cfg.playoffs });
+    data.forecast = forecast({ ...(await withXg(data)), playoffs: cfg.playoffs }, { start: startValues(data, past[year - 1], leagues) });
     for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
@@ -105,6 +121,7 @@ for (const cfg of leagues) {
   if (data) index.push({ key: data.key, name: data.name, sport: data.sport, teams: data.teams });
 }
 if (!index.length) throw new Error('Keine einzige Liga geladen');
+await write('strengths.json', past);
 await write('index.json', { updatedAt: stamp, leagues: index });
 
 // Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.

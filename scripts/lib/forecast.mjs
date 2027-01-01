@@ -1,5 +1,5 @@
 /**
- * Saisonprognose: Aus den Ergebnissen wird je Verein eine Stärke in Angriff und Abwehr geschätzt,
+ * Saisonprognose: Aus Vorsaison und Ergebnissen wird je Verein eine Stärke in Angriff und Abwehr geschätzt,
  * danach wird der Rest der Saison oft durchgespielt. Ausgegeben wird, wie oft ein Ziel erreicht wurde.
  *
  * Das Verfahren (Tore als Poisson-Verteilung mit Angriff, Abwehr und Heimvorteil, Maher 1982) ist üblich.
@@ -9,14 +9,20 @@
 import { counts, standings } from '../../src/lib/table.ts';
 
 /**
- * spread: wie weit Vereine einer Liga auseinanderliegen (logarithmisch).
- * drift: wie stark sich ein Verein bis zum Saisonende noch verändert.
+ * spread: wie weit ein Verein von seinem Startwert abweichen kann (logarithmisch).
+ * drift: wie stark er sich bis zum Saisonende noch verändert.
  * tie: Anteil der knappen Siege, die in Wahrheit unentschieden nach regulärer Spielzeit stehen.
+ * carry: Anteil der Stärke, der aus der Vorsaison bleibt. step: Abstand zur nächsten Spielklasse.
+ * half: nach so vielen Tagen zählt ein Spiel nur noch halb.
+ * xg: Gewicht der erwarteten Tore, wo es sie gibt. single: eine Stärke statt Angriff und Abwehr.
+ * Gemeinsame Werte je Sportart, nicht je Liga: Sonst wären sie nur auf wenige Saisons abgestimmt.
  */
 export const MODEL = {
-  football: { spread: 0.25, drift: 0.1, tie: 0.07 },
-  hockey: { spread: 0.2, drift: 0.02, tie: 0.15 },
+  football: { spread: 0.15, drift: 0.1, tie: 0.07, carry: 0.7, step: 0.2, half: 240, single: true },
+  hockey: { spread: 0.14, drift: 0.03, tie: 0.15, carry: 0.8, step: 0.08, xg: 0.5 },
 };
+/** Rückblick auf eine ganze Saison, daraus werden die Startwerte der nächsten. */
+const REVIEW = { football: { spread: 0.25, drift: 0 }, hockey: { spread: 0.2, drift: 0, xg: 0.5 } };
 
 /** Kleiner Zufallsgenerator mit festem Startwert: Ohne neues Ergebnis ändert sich keine Zahl. */
 export function random(seed) {
@@ -35,31 +41,44 @@ const regular = (m, hockey) => {
   return hockey && m.decided ? [level, level] : [m.hs, m.as];
 };
 
-/** Wahrscheinlichste Stärken, zur Mitte der Liga gezogen, solange wenige Spiele vorliegen. */
-export function strengths(league, matches, { spread, drift }) {
+/** Wahrscheinlichste Stärken, zum Startwert gezogen, solange wenige Spiele vorliegen. */
+export function strengths(league, matches, { spread, drift, half, xg = 0, single }, start = {}) {
+  const hockey = league.sport === 'hockey';
   const at = new Map(league.teams.map((t, i) => [t.slug, i]));
   const n = at.size;
-  const games = matches.map((m) => [at.get(m.home), at.get(m.away), ...regular(m, league.sport === 'hockey')]);
-  const attack = new Float64Array(n);
-  const defence = new Float64Array(n);
+  const last = Math.max(...matches.map((m) => Date.parse(m.utc)));
+  // Erwartete Tore auf das Niveau der echten Tore bringen
+  const known = matches.filter((m) => m.xg);
+  const scale = known.reduce((s, m) => s + regular(m, hockey)[0] + regular(m, hockey)[1], 0) / (known.reduce((s, m) => s + m.xg[0] + m.xg[1], 0) || 1);
+  const games = matches.map((m) => {
+    const goals = regular(m, hockey).map((g, i) => (xg && m.xg ? (1 - xg) * g + xg * scale * m.xg[i] : g));
+    return [at.get(m.home), at.get(m.away), ...goals, half ? 0.5 ** ((last - Date.parse(m.utc)) / 864e5 / half) : 1];
+  });
+  const first = (k) => Float64Array.from(league.teams, (t) => start[t.slug]?.[k] ?? 0);
+  const attack0 = first(0), defence0 = first(1);
+  const attack = attack0.slice(), defence = defence0.slice();
   const prior = 1 / spread ** 2;
-  let home = Math.log((games.reduce((s, g) => s + g[2], 0) + 1) / (games.length + 1));
-  let away = Math.log((games.reduce((s, g) => s + g[3], 0) + 1) / (games.length + 1));
+  const weight = games.reduce((s, g) => s + g[4], 0);
+  let home = Math.log((games.reduce((s, g) => s + g[2] * g[4], 0) + 1) / (weight + 1));
+  let away = Math.log((games.reduce((s, g) => s + g[3] * g[4], 0) + 1) / (weight + 1));
   const error = { attack: new Float64Array(n), defence: new Float64Array(n) };
   for (let step = 0; step < 60; step++) {
     const sum = { h: 0, a: 0, gh: 0, ga: 0 };
     const scored = new Float64Array(n), toScore = new Float64Array(n), conceded = new Float64Array(n), toConcede = new Float64Array(n);
-    for (const [h, a, x, y] of games) {
-      const eh = Math.exp(home + attack[h] - defence[a]);
-      const ea = Math.exp(away + attack[a] - defence[h]);
-      sum.h += eh; sum.a += ea; sum.gh += x; sum.ga += y;
-      scored[h] += x; toScore[h] += eh; conceded[a] += x; toConcede[a] += eh;
-      scored[a] += y; toScore[a] += ea; conceded[h] += y; toConcede[h] += ea;
+    for (const [h, a, x, y, w] of games) {
+      const eh = w * Math.exp(home + attack[h] - defence[a]);
+      const ea = w * Math.exp(away + attack[a] - defence[h]);
+      sum.h += eh; sum.a += ea; sum.gh += w * x; sum.ga += w * y;
+      scored[h] += w * x; toScore[h] += eh; conceded[a] += w * x; toConcede[a] += eh;
+      scored[a] += w * y; toScore[a] += ea; conceded[h] += w * y; toConcede[h] += ea;
     }
     if (games.length) { home += Math.log((sum.gh + 1) / (sum.h + 1)); away += Math.log((sum.ga + 1) / (sum.a + 1)); }
     for (let i = 0; i < n; i++) {
-      attack[i] += 0.5 * (scored[i] - toScore[i] - attack[i] * prior) / (toScore[i] + prior);
-      defence[i] += 0.5 * (toConcede[i] - conceded[i] - defence[i] * prior) / (toConcede[i] + prior);
+      const up = scored[i] - toScore[i] - (attack[i] - attack0[i]) * prior;
+      const down = toConcede[i] - conceded[i] - (defence[i] - defence0[i]) * prior;
+      const both = (up + down) / (toScore[i] + toConcede[i] + 2 * prior);
+      attack[i] += 0.5 * (single ? both : up / (toScore[i] + prior));
+      defence[i] += 0.5 * (single ? both : down / (toConcede[i] + prior));
       error.attack[i] = Math.sqrt(1 / (toScore[i] + prior) + drift ** 2);
       error.defence[i] = Math.sqrt(1 / (toConcede[i] + prior) + drift ** 2);
     }
@@ -67,11 +86,38 @@ export function strengths(league, matches, { spread, drift }) {
   return { home, away, attack, defence, error };
 }
 
+/** Stärken am Ende einer Saison, zum Aufheben für die nächste: { verein: [Angriff, Abwehr] } */
+export function review(league) {
+  const fit = strengths(league, league.matches.filter(counts), REVIEW[league.sport]);
+  const short = (x) => Math.round(x * 1e3) / 1e3;
+  return Object.fromEntries(league.teams.map((t, i) => [t.slug, [short(fit.attack[i]), short(fit.defence[i])]]));
+}
+
+/**
+ * Startwerte aus der Vorsaison. Auf- und Absteiger bringen ihre Stärke mit, verschoben um den Abstand der
+ * Spielklassen (`ladder` und `level` in config/leagues.json). Unbekannte Aufsteiger beginnen etwas schwächer.
+ * past: { liga: { verein: [Angriff, Abwehr] } } der Vorsaison
+ */
+export function startValues(league, past, leagues) {
+  const { carry, step } = MODEL[league.sport];
+  const me = leagues.find((l) => l.key === league.key);
+  if (!past) return {};
+  const out = {};
+  for (const { slug } of league.teams) {
+    const from = leagues.find((l) => past[l.key]?.[slug] && (l.key === league.key || (me?.ladder && l.ladder === me.ladder)));
+    if (from) {
+      const shift = from.key === league.key ? 0 : (me.level - from.level) * step;
+      out[slug] = past[from.key][slug].map((x) => carry * x + shift);
+    } else if (past[league.key] && !(me?.ladder && me.level === 1)) out[slug] = [-step / 2, -step / 2];
+  }
+  return out;
+}
+
 /**
  * Spielt die Saison `runs`-mal zu Ende. Ergebnis je Verein: Häufigkeit jedes Platzes,
  * mittlere Punktzahl und, in der DEL, Häufigkeit des Titels nach den Playoffs.
  */
-export function simulate(league, { runs = 10000, model = MODEL[league.sport], seed = league.season } = {}) {
+export function simulate(league, { runs = 10000, model = MODEL[league.sport], seed = league.season, start } = {}) {
   const hockey = league.sport === 'hockey';
   const teams = league.teams.map((t) => t.slug);
   const at = new Map(teams.map((t, i) => [t, i]));
@@ -81,7 +127,7 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
   const split = league.split;
   const open = league.matches.filter((m) => m.status !== 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag') && !(split && m.round > split.after));
   const left = open.map((m) => [at.get(m.home), at.get(m.away)]);
-  const fit = strengths(league, done, model);
+  const fit = strengths(league, done, model, start);
   const now = standings({ ...league, split: undefined });
   const base = { pts: new Int32Array(n), gf: new Int32Array(n), ga: new Int32Array(n) };
   for (const r of now) { const i = at.get(r.slug); base.pts[i] = r.points; base.gf[i] = r.gf; base.ga[i] = r.ga; }
