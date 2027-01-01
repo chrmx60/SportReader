@@ -37,7 +37,7 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
   return (
     <>
       <h1 class="sub-title event-title">{e.name}</h1>
-      {(e.top || part) && <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>}
+      {(e.top || part) && <p class="event-place">{[e.what, e.place, span(e.start, e.end) + (e.level ? ` ${e.end.slice(0, 4)}` : '')].filter(Boolean).join(', ')}</p>}
       {!e.top && !part && file !== undefined && !e.cancelled && <Program event={e} />}
       {e.note && <p class="event-place event-note">{e.note}</p>}
       {e.cancelled && <Empty title="Abgesagt" />}
