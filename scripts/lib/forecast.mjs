@@ -14,11 +14,13 @@ import { counts, standings } from '../../src/lib/table.ts';
  * tie: Anteil der knappen Siege, die in Wahrheit unentschieden nach regulärer Spielzeit stehen.
  * half: nach so vielen Tagen zählt ein Spiel nur noch halb.
  * xg: Gewicht der erwarteten Tore, wo es sie gibt. single: eine Stärke statt Angriff und Abwehr.
+ * noise: Streuung der Tore im Vergleich zur Poisson-Verteilung (1). Im Handball wechselt der Ballbesitz, der Abstand schwankt viel weniger (gemessen 0,3 bis 0,35).
  * Gemeinsame Werte je Sportart, nicht je Liga: Sonst wären sie nur auf wenige Saisons abgestimmt.
  */
 export const MODEL = {
   football: { spread: 0.25, drift: 0.1, tie: 0.07, half: 240, single: true },
   hockey: { spread: 0.2, drift: 0.02, tie: 0.15, xg: 0.5 },
+  handball: { spread: 0.14, drift: 0.02, tie: 0, noise: 0.35, single: true },
 };
 
 /** Kleiner Zufallsgenerator mit festem Startwert: Ohne neues Ergebnis ändert sich keine Zahl. */
@@ -50,7 +52,7 @@ const regular = (m, hockey) => {
 };
 
 /** Wahrscheinlichste Stärken, zur Mitte der Liga gezogen, solange wenige Spiele vorliegen. */
-export function strengths(league, matches, { spread, drift, half, xg = 0, single }) {
+export function strengths(league, matches, { spread, drift, half, xg = 0, single, noise = 1 }) {
   const hockey = league.sport === 'hockey';
   const at = new Map(league.teams.map((t, i) => [t.slug, i]));
   const n = at.size;
@@ -63,7 +65,7 @@ export function strengths(league, matches, { spread, drift, half, xg = 0, single
     return [at.get(m.home), at.get(m.away), ...goals, half ? 0.5 ** ((last - Date.parse(m.utc)) / 864e5 / half) : 1];
   });
   const attack = new Float64Array(n), defence = new Float64Array(n);
-  const prior = 1 / spread ** 2;
+  const prior = noise / spread ** 2;
   const weight = games.reduce((s, g) => s + g[4], 0);
   let home = Math.log((games.reduce((s, g) => s + g[2] * g[4], 0) + 1) / (weight + 1));
   let away = Math.log((games.reduce((s, g) => s + g[3] * g[4], 0) + 1) / (weight + 1));
@@ -85,8 +87,8 @@ export function strengths(league, matches, { spread, drift, half, xg = 0, single
       const both = (up + down) / (toScore[i] + toConcede[i] + 2 * prior);
       attack[i] += 0.5 * (single ? both : up / (toScore[i] + prior));
       defence[i] += 0.5 * (single ? both : down / (toConcede[i] + prior));
-      error.attack[i] = Math.sqrt(1 / (toScore[i] + prior) + drift ** 2);
-      error.defence[i] = Math.sqrt(1 / (toConcede[i] + prior) + drift ** 2);
+      error.attack[i] = Math.sqrt(noise / (toScore[i] + prior) + drift ** 2);
+      error.defence[i] = Math.sqrt(noise / (toConcede[i] + prior) + drift ** 2);
     }
   }
   return { home, away, attack, defence, error };
@@ -123,13 +125,15 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
 
   const normal = normals(rand);
   const poisson = (mean) => { const stop = Math.exp(-mean); let k = 0, p = rand(); while (p > stop) { k++; p *= rand(); } return k; };
+  const goals = model.noise ? (mean) => Math.max(0, Math.round(mean + normal() * Math.sqrt(model.noise * mean))) : poisson;
+  const win = league.sport === 'handball' ? 2 : 3;
 
   const attack = new Float64Array(n), defence = new Float64Array(n);
   const pts = new Int32Array(n), gf = new Int32Array(n), ga = new Int32Array(n);
   const play = (h, a) => {
     const eh = Math.exp(fit.home + attack[h] - defence[a]);
     const ea = Math.exp(fit.away + attack[a] - defence[h]);
-    let x = poisson(eh), y = poisson(ea), extra = false;
+    let x = goals(eh), y = goals(ea), extra = false;
     if (Math.abs(x - y) === 1 && rand() < model.tie) { if (x > y) x--; else y--; }
     if (x === y && hockey) { extra = true; if (rand() < eh / (eh + ea)) x++; else y++; }
     return [x, y, extra];
@@ -138,7 +142,7 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
     const [x, y, extra] = play(h, a);
     gf[h] += x; ga[h] += y; gf[a] += y; ga[a] += x;
     if (x === y) { pts[h]++; pts[a]++; }
-    else { const [w, l] = x > y ? [h, a] : [a, h]; pts[w] += extra ? 2 : 3; if (extra) pts[l]++; }
+    else { const [w, l] = x > y ? [h, a] : [a, h]; pts[w] += extra ? 2 : win; if (extra) pts[l]++; }
   };
   const luck = new Float64Array(n);
   const order = (list) => list.sort((a, b) => pts[b] - pts[a] || gf[b] - ga[b] - gf[a] + ga[a] || gf[b] - gf[a] || luck[a] - luck[b]);

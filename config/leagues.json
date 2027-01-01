@@ -37,6 +37,7 @@
   },
   {
     "key": "hbl", "name": "Handball-Bundesliga", "sport": "handball", "provider": "thesportsdb", "id": "4533", "rounds": 34,
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League", "to": 2 }, { "label": "Europapokal", "to": 5 }, { "label": "Abstieg", "from": 17, "to": 18 }],
     "zones": [{ "to": 2, "label": "Champions League" }, { "to": 5, "label": "European League" }, { "to": 16 }, { "to": 18, "label": "Abstiegsplätze" }]
   }
 ]
