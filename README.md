@@ -24,8 +24,10 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 
 | Inhalt | Quelle |
 |---|---|
-| PENNY DEL, 1. bis 3. Liga | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
+| PENNY DEL, 1. bis 3. Liga, DFB-Pokal, Nations League, Darts-WM | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
 | Regionalliga Bayern, Bundesliga Österreich, Handball-Bundesliga | [TheSportsDB](https://www.thesportsdb.com) |
+| Handball-WM, Eishockey-WM | [Wikipedia](https://de.wikipedia.org), CC BY-SA 4.0 |
+| Flaggen | [circle-flags](https://github.com/HatScripts/circle-flags), MIT |
 | Formel 1 | [OpenF1](https://openf1.org), CC BY-NC-SA 4.0 |
 | Artikel | Bing News mit mehreren Suchbegriffen je Verein, dazu Feeds von dieblaue24, sechzger.de, kicker, Süddeutsche, Augsburger Allgemeine, Presse Augsburg, DAZ, Radio Augsburg, Sportschau |
 | Statistiken der DEL | [PENNY DEL](https://www.penny-del.org/statistik), daraus berechnet |
@@ -46,7 +48,7 @@ Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Li
 npm install
 npm run data   # Daten nach public/data laden
 npm run stats  # Statistiken der DEL, Format in docs/statistik-daten.md
-npm run series # Formel 1 und andere Sportarten ohne Vereine
+npm run series # Formel 1, Turniere und andere Sportarten ohne Vereine
 npm run lookup # Kader und Karrieren, dauert rund 10 Minuten
 npm run dev
 npm test

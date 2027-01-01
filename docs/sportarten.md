@@ -32,6 +32,19 @@ Für Wikipedia gibt es `pages()` (`scripts/lib/wiki.mjs`, höchstens 10 Anfragen
 
 Kennt eine Sportart Begegnungen statt Plätze (Tennis, Darts), bekommt `parts` dafür `matches` und `Event.tsx` eine Zeile je Begegnung.
 
+## Turniere und Pokale
+
+Ein Eintrag in `config/series.json` mit `cup: true` und einer der beiden Quellen. `own` ist das Team, das vorn steht, solange es noch spielt. Verfolgte Vereine gehen vor.
+
+- `cup-openliga`: `id` ist das Kürzel bei OpenLigaDB, `teams` ist `club`, `nation` oder `player`. Ohne `season` gilt die laufende Saison. Livestände fragt die App selbst ab.
+- `cup-wiki`: `article` ist der Artikel der deutschen Wikipedia, `stages` nennt die Abschnitte mit Gruppen, so wie ihre Überschriften heißen. `advance`: so viele kommen je Gruppe weiter. `carry`: Spiele gegen Teams aus derselben Vorrundengruppe zählen mit. `draw`: Gruppen stehen vor dem Spielplan in einer Übersicht. `section`: nur dieser Abschnitt des Artikels. Gelesen werden `Handballbox`, `Eishockeybox`, `Handballtabelle` und `Turnierplan8`. An Spieltagen schaut der Datenlauf jedes Mal nach, sonst alle sechs Stunden. Auskommentiertes im Artikel bleibt außen vor.
+
+Die Ansicht rechnet alles aus den Spielen (`src/lib/cup.ts`): Runden erkennt sie am `roundName` („Gruppe A“, „Viertelfinale“, „Achtelfinale Hinspiele“), Hin- und Rückspiel werden ein Duell. `<Stages>` (`src/views/cup/Stages.tsx`) braucht nur `{ sport, teams, matches, stages? }` und passt damit auch auf Ligadateien. Den Baum zeichnet `<Tree>` (`src/ui/Tree.tsx`), auch den Playoffbaum der Prognose.
+
+Flaggen liegen in `public/flags` (circle-flags, MIT), Ländernamen und Kürzel kennt `scripts/lib/country.mjs`.
+
+Im nächsten Jahr: `article`, `season`, `start`, `end`, `place` und den Namen ändern.
+
 ## Quellen
 
 Am 1. Januar 2027 mit echten Abrufen geprüft.
@@ -42,11 +55,11 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 |---|---|---|
 | Premier League, Eredivisie, Frauen-Bundesliga, Regionalliga Nord und Nordost | OpenLigaDB `pl`, `ere`, `ffb1`, `rln`, `rlno` | Spielplan, Ergebnisse, Torschützen |
 | Champions, Europa und Conference League, Champions League der Frauen | OpenLigaDB `ucl`, `uel2026`, `uecl2026`, `WCL` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
-| DFB-Pokal, Nations League, WM 2026 | OpenLigaDB `dfb`, `nla`, `wm26` | vollständig, braucht Ansicht für Runden und Gruppen |
+| DFB-Pokal, Nations League, WM 2026 | OpenLigaDB `dfb`, `nla`, `wm26` | vollständig, `dfb` und `nla` eingebaut |
 | Champions Hockey League | OpenLigaDB `CHL` | vollständig |
 | La Liga, Serie A, Ligue 1 | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
 | Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
-| Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen |
+| Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen, eingebaut. Das Halbfinale fehlt, bis es jemand einträgt |
 | Skispringen, Ski alpin, Biathlon | deutsche Wikipedia, „… 2026/27“ | Kalender, Sieger und Podest, Wertungen |
 | MotoGP | deutsche Wikipedia, „Motorrad-Weltmeisterschaft 2027“ | Kalender, Podest |
 
@@ -58,7 +71,7 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Golf | englische Wikipedia, „2027 PGA Tour“, „2027 European Tour“ | Kalender und Sieger ja, kein Leaderboard |
 | Radsport | deutsche Wikipedia, „UCI WorldTour 2027“ | Kalender und Sieger ja, Etappen nur in eigenen Artikeln |
 | NFL, NHL | TheSportsDB 4391, 4380, je Woche | Conferences und Divisions, sehr viele Spiele, drosselt |
-| Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | Gruppen und Ergebnisse von Hand gepflegt, braucht Ansicht für Gruppen |
+| Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | eingebaut, aber von Hand gepflegt: keine Livestände, Ergebnisse einige Minuten nach Schluss |
 
 ### Nicht machbar
 

@@ -1,7 +1,13 @@
 export type Status = 'scheduled' | 'live' | 'final' | 'postponed';
 export type Side = 'home' | 'away';
 
-export interface Team { slug: string; name: string; short: string; nick?: string; colors: string[]; links?: { label: string; url: string }[] }
+export interface Team { slug: string; name: string; short: string; nick?: string; colors: string[]; links?: { label: string; url: string }[];
+  /** Kürzel der Flagge in public/flags, für Nationalteams und Einzelsportler */
+  flag?: string;
+  /** Kurzform für enge Stellen: GER, Littler */
+  code?: string;
+  /** steht noch nicht fest, der Name sagt, woher das Team kommt */
+  open?: boolean }
 export interface Goal { minute: number | null; side: Side | null; name: string | null; hs: number; as: number; note: string | null }
 export interface Match {
   id: string;
@@ -21,7 +27,7 @@ export interface Match {
   venue: string | null;
 }
 /** Sportarten mit Vereinen und Tabelle */
-export type Sport = 'football' | 'hockey' | 'handball';
+export type Sport = 'football' | 'hockey' | 'handball' | 'darts';
 export interface Zone { to: number; label?: string }
 export type Stage = 'quarter' | 'semi' | 'final' | 'title';
 /** Ziel der Saisonprognose: Plätze `from` bis `to`, oder eine Runde der Playoffs */
@@ -48,6 +54,21 @@ export interface League {
   teams: Team[];
   matches: Match[];
 }
+/** Abschnitt eines Turniers: Gruppen oder K.-o.-Runde */
+export interface CupStage {
+  name: string;
+  groups?: { name: string; teams: string[] }[];
+  /** So viele je Gruppe kommen weiter */
+  advance?: number;
+  /** Ergebnisse gegen Teams aus derselben Vorrundengruppe zählen mit */
+  carry?: boolean;
+  knockout?: boolean;
+  /** Turnierbaum, soweit er vorab feststeht: je Runde die Paarungen von oben nach unten */
+  plan?: { name: string; slots: [string, string][] }[];
+  /** Duell i und i+1 führen immer ins selbe nächste Duell, es wird nicht neu gesetzt oder gelost */
+  fixed?: boolean;
+}
+export interface Cup { sport: Sport; season: number; start?: string; end?: string; place?: string; own?: string; teams: Team[]; matches: Match[]; stages?: CupStage[] }
 export interface NewsItem {
   title: string;
   url: string;

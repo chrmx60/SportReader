@@ -131,12 +131,27 @@ export function toggle(slug: string) {
 }
 export const shareUrl = () => `${location.origin}${location.pathname}?teams=${state.followed.join(',')}`;
 
+/** Laufende Spiele eines Turniers, höchstens acht auf einmal. */
+async function pollCup(slug: string) {
+  const running = (state.series[slug]?.cup?.matches ?? []).filter(inWindow).slice(0, 8);
+  const fresh = new Map<string, Match>();
+  await Promise.all(running.map(async (m) => {
+    try {
+      const raw = fromOpenLiga(await (await fetch(`https://api.openligadb.de/getmatchdata/${m.id.slice(1)}`)).json());
+      fresh.set(m.id, { ...raw, home: m.home, away: m.away });
+    } catch { /* nächster Versuch in einer Minute */ }
+  }));
+  const series = state.series[slug];
+  if (fresh.size && series.cup) set({ series: { ...state.series, [slug]: { ...series, cup: { ...series.cup, matches: series.cup.matches.map((m) => fresh.get(m.id) ?? m) } } } });
+}
+
 /* Laufende Spiele der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
 const inWindow = (m: Match) => {
   const age = Date.now() - Date.parse(m.utc);
   return m.status !== 'final' && m.id.startsWith('o') && age > -60e3 && age < 5 * 3600e3;
 };
 async function pollLive() {
+  await Promise.all([...state.followed, ...state.visited].map(pollCup));
   for (const slug of [...state.followed, ...state.visited]) {
     const league = leagueOf(state, slug);
     const match = league?.matches.find((m) => (m.home === slug || m.away === slug) && inWindow(m));
