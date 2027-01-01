@@ -1,2 +1,33 @@
 .search-team { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; color: inherit; min-height: 44px; }
 .search-team + .icon-button { margin-right: -11px; }
+.list > li + li > .row { border-top: 0.5px solid var(--line); }
+.lookup-loading { padding: 72px 0; text-align: center; }
+
+.person { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.person h1 { font-size: 1.647rem; overflow-wrap: anywhere; }
+.person p { margin-top: 4px; color: var(--secondary); }
+.portrait { flex: none; width: 96px; height: 120px; border-radius: 20px; object-fit: cover; object-position: 50% 15%; background: var(--fill); }
+.person-team { border-bottom: 0.5px solid var(--line); font-weight: 600; }
+
+.facts .row { justify-content: space-between; align-items: baseline; }
+.facts dt { flex: none; color: var(--secondary); }
+.facts dd { min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.stint a.name { color: inherit; }
+.stint .state, .squad small { font-variant-numeric: tabular-nums; }
+.squad .no { flex: none; width: 1.7rem; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.squad small { margin-left: auto; }
+.story p { text-wrap: pretty; line-height: 1.45; }
+.story > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; margin-top: 8px; }
+.lookup-links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.lookup-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.credit { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 20px; }
+.credit a { color: inherit; }
+.facts dd { white-space: pre-line; }
+.seasons .segments { margin: 12px 0 8px; }
+.seasons thead th { height: 32px; color: var(--secondary); font-size: 0.765rem; }
+.seasons tbody tr { border-top: 0.5px solid var(--line); height: 56px; }
+.seasons tbody th { width: 99%; max-width: 0; text-align: left; }
+.seasons tbody th > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+.seasons tbody .name { font-weight: 600; }
+.seasons td, .seasons thead th + th { padding-left: 10px; min-width: 2.4rem; }
+.search + section { margin-top: 20px; }

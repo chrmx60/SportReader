@@ -1,0 +1,44 @@
+name: Kader und Karrieren aktualisieren
+on:
+  schedule:
+    - cron: '33 3 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/lookup.mjs', 'scripts/lib/wiki.mjs', 'scripts/lib/squads.mjs', 'config/lookup.mjs', 'src/lib/wikidata.ts']
+permissions:
+  contents: write
+jobs:
+  # Wikipedia erlaubt nur wenige Abrufe pro Minute. Deshalb getrennt laden, damit der 20-Minuten-Lauf nicht wartet.
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev
+      - run: git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}" public/data
+      - run: node scripts/lookup.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: lookup, path: public/data/lookup, retention-days: 3 }
+  save:
+    needs: load
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: data
+    steps:
+      - run: git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}" data
+      - uses: actions/download-artifact@v4
+        with: { name: lookup, path: data/lookup }
+      - name: Stand sichern
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd data
+          rm -rf .git
+          git init -q -b data
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Kader und Karrieren $(date -u +%F)"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" data

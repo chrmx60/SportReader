@@ -10,6 +10,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 
 - **App**: Preact und Vite, statisch auf GitHub Pages. Kein Server, kein Konto, kein Tracking.
 - **Daten**: `scripts/update.mjs` läuft alle 20 Minuten als GitHub Action und legt JSON auf dem Zweig `data` ab. Fällt eine Quelle aus, bleibt der letzte Stand.
+- **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
 - **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
@@ -24,9 +25,12 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 | Regionalliga Bayern, Bundesliga Österreich | [TheSportsDB](https://www.thesportsdb.com) |
 | Artikel | Bing News mit mehreren Suchbegriffen je Verein, dazu Feeds von dieblaue24, sechzger.de, kicker, Süddeutsche, Augsburger Allgemeine, Presse Augsburg, DAZ, Radio Augsburg, Sportschau |
 | Statistiken der DEL | [PENNY DEL](https://www.penny-del.org/statistik), daraus berechnet |
+| Kader, Spielerprofile, Vereins- und Ligafakten | [Wikipedia](https://de.wikipedia.org), CC BY-SA 4.0, und [Wikidata](https://www.wikidata.org), CC0 |
 | Videos | YouTube-Kanäle der Vereine |
 
 Instagram, Facebook, X und TikTok geben Beiträge nicht frei zugänglich heraus. Die App verlinkt dort die offiziellen Kanäle.
+
+Transfermarkt und Eliteprospects verbieten automatische Abrufe in ihren Bedingungen. Die Profile verlinken dorthin, übernommen wird nichts.
 
 ## Verein oder Quelle ergänzen
 
@@ -38,6 +42,7 @@ Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Li
 npm install
 npm run data   # Daten nach public/data laden
 npm run stats  # Statistiken der DEL, Format in docs/statistik-daten.md
+npm run lookup # Kader und Karrieren, dauert rund 10 Minuten
 npm run dev
 npm test
 ```

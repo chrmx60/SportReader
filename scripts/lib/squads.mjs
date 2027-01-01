@@ -1,0 +1,130 @@
+/** Liest aktuelle Kader aus dem Wikitext der deutschsprachigen Wikipedia. */
+const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
+const pad = (n) => String(n).padStart(2, '0');
+
+const clean = (s) => s
+  .replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '')
+  .replace(/\{\{0+\}\}/g, '').replace(/&nbsp;/g, ' ');
+
+export function date(s) {
+  const iso = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if (iso) return `${iso[1]}-${pad(iso[2])}-${pad(iso[3])}`;
+  const num = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(s);
+  if (num) return `${num[3]}-${pad(num[2])}-${pad(num[1])}`;
+  const word = /(\d{1,2})\.\s*([A-Za-zä]+)\.?\s+(\d{4})/.exec(s);
+  const month = word ? MONTHS.findIndex((m) => m.startsWith(word[2].toLowerCase().replace(/^jän.*/, 'jan'))) : -1;
+  return month < 0 ? undefined : `${word[3]}-${pad(month + 1)}-${pad(word[1])}`;
+}
+
+const plain = (s) => s
+  .replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g, '$1').replace(/\{\{[^{}]*\}\}/g, '').replace(/<[^>]+>/g, '').replace(/'{2,}/g, '')
+  .replace(/\s+/g, ' ').trim();
+
+/** Name und Artikel aus einer Zelle: PersonZelle, Link oder einfacher Text. */
+function person(cell) {
+  const z = /\{\{Person(?:Zelle)?\s*\|([^{}]*)\}\}/i.exec(cell);
+  if (z) {
+    const parts = z[1].split('|').map((p) => p.trim());
+    const free = parts.filter((p) => !/^\w+\s*=/.test(p));
+    const opt = Object.fromEntries(parts.filter((p) => /^\w+\s*=/.test(p)).map((p) => [p.split('=')[0].trim(), p.slice(p.indexOf('=') + 1).trim()]));
+    const name = free.slice(0, 2).filter(Boolean).join(' ');
+    return { name, article: opt.nl ? undefined : opt.a || (opt.k ? `${name} (${opt.k})` : name) };
+  }
+  const l = /\[\[(?!Datei:|File:|Bild:)([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/.exec(cell);
+  if (l) return { name: plain(l[2] ?? l[1]).replace(/ \(.*\)$/, ''), article: l[1].trim() };
+  return { name: plain(cell).replace(/\s*\((?:C|K|Kapitän)\)$/i, '') };
+}
+
+const POS = [[/^(tor|tw)/i, 'G'], [/^(abwehr|verteidig|defensive|av|iv|ab)/i, 'D'], [/^(mittelfeld|mf)/i, 'M'], [/^(angriff|sturm|stürmer|offensive|an|st)/i, 'F']];
+const position = (s) => POS.find(([r]) => r.test(s))?.[1];
+
+/** Zellen einer Tabellenzeile. Attribute wie style="…"| fallen weg, Vorlagen und Links bleiben ganz. */
+function cells(row) {
+  const out = [];
+  for (const line of row.split('\n')) {
+    if (!/^[|!]/.test(line)) { if (out.length) out[out.length - 1] += `\n${line}`; continue; }
+    let depth = 0;
+    let cur = '';
+    const body = line.slice(1);
+    for (let i = 0; i < body.length; i++) {
+      const two = body.slice(i, i + 2);
+      if (two === '{{' || two === '[[') { depth++; cur += two; i++; } else if (two === '}}' || two === ']]') { depth--; cur += two; i++; } else if (!depth && (two === '||' || two === '!!')) { out.push(cur); cur = ''; i++; } else cur += body[i];
+    }
+    out.push(cur);
+  }
+  return out.map((c) => c.replace(/^\s*(?:[\w-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s|"']+)\s*)+\|(?!\|)/, '').trim());
+}
+
+/** Kadertabelle eines Vereinsartikels. `second` sucht im Abschnitt der zweiten Mannschaft. */
+export function squadTable(text, { second = false } = {}) {
+  let t = clean(text);
+  const two = t.search(/^=+[^=\n]*(Zweite Mannschaft|Die Bayern-Amateure|\bII\b)[^=\n]*=+\s*$/m);
+  if (second) { if (two < 0) return []; t = t.slice(two); } else if (two > 0 && /\{\|/.test(t.slice(0, two)) && /^=+[^=\n]*Kader/m.test(t.slice(0, two))) t = t.slice(0, two);
+  const split = columns(t);
+  if (split.length >= 14) return split;
+  for (const table of t.match(/^[:*]*\{\|[\s\S]*?^\|\}/gm) ?? []) {
+    const players = readTable(table);
+    if (players.length >= 14) return players;
+  }
+  return [];
+}
+
+/** Ältere Form: je Mannschaftsteil eine Spalte mit einer eigenen kleinen Tabelle darin. */
+function columns(t) {
+  const head = /^!.*\bTor\b[\s\S]{0,400}?^(?:!.*)?\bAngriff\b.*$|^!.*\bTor\s*\n!.*Abwehr\s*\n!.*Mittelfeld\s*\n!.*Angriff.*$/m.exec(t);
+  if (!head) return [];
+  const inner = [...t.slice(head.index + head[0].length).matchAll(/^\{\|[\s\S]*?^\|\}/gm)].slice(0, 4);
+  return inner.flatMap(([table], i) => table.split(/^\|-.*$/m).slice(1).map(cells).filter((c) => c.length > 1 && !/^'*(Spieler|Name)/.test(c[0])).map((c) => {
+    const p = person(c[0]);
+    return tidy({ ...p, pos: ['G', 'D', 'M', 'F'][i], nation: /\{\{([A-Z]{3})\b/.exec(c.join(' '))?.[1] });
+  })).filter((p) => p.name?.length > 2);
+}
+
+function readTable(table) {
+  let cols = null;
+  let pos;
+  const players = [];
+  for (const row of table.split(/^\|-.*$/m)) {
+    const c = cells(row.replace(/^[:*]*\{\|.*$/m, '').replace(/^\|\}$/m, '').replace(/^\|\+.*$/m, '').trim());
+    if (!c.length) continue;
+    const words = c.map(plain);
+    if (!cols) {
+      const find = (r) => { const i = words.findIndex((w) => r.test(w)); return i < 0 ? undefined : i; };
+      const name = find(/^(Spieler|Name)/i);
+      const born = find(/^(Geburts|geb|Geb\.|Alter|Jahrgang)/i);
+      if (name === undefined || born === undefined) continue;
+      cols = { name, born, no: find(/^(Nr|#|Nummer|Rückennummer|RN)/i), nation: find(/^Nat/i), since: find(/seit|Zugang|Im Verein|Im Team/i), from: find(/letzter|vorheriger|früherer|bisheriger/i), pos: find(/^Pos/i), size: words.length };
+      continue;
+    }
+    if (words.filter(Boolean).length === 1 && c.length < 3) { pos = position(words.find(Boolean)) ?? pos; continue; }
+    // Positionsspalte über mehrere Zeilen: In der ersten Zeile steht sie, danach fehlt sie.
+    if (cols.pos !== undefined && c.length === cols.size - 1) c.splice(cols.pos, 0, '');
+    const at = (k) => (cols[k] === undefined ? '' : c[cols[k]] ?? '');
+    if (cols.pos !== undefined) pos = position(plain(at('pos'))) ?? pos;
+    const p = person(at('name'));
+    if (!p.name || p.name.length < 3 || p.name.length > 45 || /trainer/i.test(pos ?? '')) continue;
+    players.push(tidy({
+      name: p.name, article: p.article, pos, no: /\d+/.exec(plain(at('no')))?.[0], born: date(at('born')),
+      nation: [...at('nation').matchAll(/\{\{([A-Z]{3})\b/g)].map((m) => m[1])[0], since: /\b(?:19|20)\d{2}\b/.exec(at('since'))?.[0], from: plain(at('from')) || undefined,
+    }));
+  }
+  return players;
+}
+
+/** Kadervorlage im Eishockey, ein Eishockeykader/Spieler-Block je Spieler. */
+export function hockeyTemplate(text) {
+  return clean(text).split(/\{\{Eishockeykader\/Spieler/).slice(1).map((block) => {
+    const f = (k) => new RegExp(`\\|\\s*${k}\\s*=[ \\t]*(.*)`).exec(block)?.[1].trim() || undefined;
+    const name = [f('Vorname'), f('Nachname')].filter(Boolean).join(' ');
+    const pos = f('Position') ?? '';
+    return tidy({ name, article: f('Link') ?? name, pos: /^G/.test(pos) ? 'G' : /^D/.test(pos) ? 'D' : 'F', no: /\d+/.exec(f('Nummer') ?? '')?.[0], born: date(f('Geburtsdatum') ?? ''), nation: /^[A-Z]{3}$/.test(f('Ländercode') ?? '') ? f('Ländercode') : undefined, since: /\d{4}/.exec(f('Seit') ?? '')?.[0], place: plain(f('Geburtsort') ?? '') || undefined });
+  }).filter((p) => p.name);
+}
+
+/** Notlösung: Navigationsleiste, die nur Namen enthält. */
+export function nameTemplate(text) {
+  const body = clean(text).split('|INHALT=')[1]?.split(/Cheftrainer|Trainer:|<noinclude>/)[0] ?? '';
+  return [...body.matchAll(/\{\{nowrap\|((?:\[\[[^\]]+\]\]|[^{}|&])+)/gi)].map((m) => tidy(person(m[1]))).filter((p) => p.name.length > 2);
+}
+
+const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
