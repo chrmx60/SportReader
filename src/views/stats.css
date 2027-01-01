@@ -92,7 +92,7 @@
 .lines tbody th > span { display: flex; align-items: center; gap: 12px; }
 
 /* Verlauf über die Saisons */
-.career { display: flex; gap: 8px; margin: 12px 0 20px; font-variant-numeric: tabular-nums; }
+.career { display: flex; gap: 6px; margin: 12px 0 20px; font-variant-numeric: tabular-nums; }
 .career li { flex: 1 1 0; min-width: 0; max-width: 96px; display: grid; justify-items: center; gap: 6px; }
 .career b { font-weight: 600; font-size: 0.882rem; white-space: nowrap; }
 .career small { white-space: nowrap; font-size: 0.765rem; }
@@ -102,6 +102,9 @@
 .pick-name small { display: block; font-weight: 400; }
 .waiting { opacity: 0.4; transition: opacity 0.2s; }
 .sheet .toolbar:empty { display: none; }
+.career small { font-size: min(0.765rem, 2.9vw); white-space: nowrap; }
+.career li { grid-template-columns: minmax(0, 1fr); }
+.career b { font-size: min(0.882rem, 3.5vw); letter-spacing: -0.02em; }
 .strong { font-weight: 600; }
 .filter-button { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; justify-content: flex-end; color: var(--accent); font-weight: 600; text-align: right; }
 .filters .row { justify-content: space-between; }
