@@ -44,6 +44,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - **Seite oder Sheet:** Was man teilen, weiter antippen oder von mehreren Orten erreichen kann, ist eine Unterseite. Ein Sheet ist für Auswahl, Hinweis und einzelnen Wert.
 - Listen mit mehr als zwei Einstellungen: Umfang und Wert bleiben sichtbar, der Rest liegt hinter dem Filtersymbol. Gesetzte Filter stehen als Text daneben.
 - **Sport ohne Vereine** (Formel 1, später Tennis, Golf, Wintersport) sieht aus wie ein Verein: gleiche Karte, gleicher Kopf, gleiche Tabbar (`<Frame>`), mit Aktuell, Kalender, Wertung und News. Ein Rennen oder Turnier ist eine Unterseite wie ein Spiel. Jeder sieht nur, was er zu den Favoriten nimmt.
+- **Turniere** (`cup`) sehen ebenso aus, mit Aktuell, Spiele, Turnier und News. Der Turnierbaum beginnt spätestens mit dem Achtelfinale und zeigt je nach Platz Logo, Kürzel oder Namen. Ein Duell führt zum Spiel. Was noch offen ist, bleibt leer oder nennt den Gruppenplatz.
 - Suche liegt hinter der Lupe auf der Startseite, sonst nirgends. Ohne Eingabe zeigt sie alles nach Sportart.
 - Zwei bis drei gleichrangige Ansichten: `Segments`. Filter und Nebensachen: `Menu`.
 - „Fertig“ schließt ein Sheet, ebenso Ziehen nach unten.
@@ -88,7 +89,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 
 ## 10. Bausteine
 
-Aus `src/ui/parts.tsx`, nicht nachbauen: `Logo`, `Info`, `Sheet`, `Segments`, `Menu`, `MatchRow`, `Duel`, `Result`, `Live`, `Empty`. Klassen: `.list` mit `.row`, `.icon-button`, `.text-button`, `.big-button`. Eigene Stile je Bereich in `src/views/<bereich>.css`.
+Aus `src/ui/parts.tsx`, nicht nachbauen: `Logo`, `Info`, `Sheet`, `Segments`, `Menu`, `MatchRow`, `Duel`, `Result`, `Live`, `Empty`. Turnierbaum: `Tree`, Gruppen und Runden: `Stages`, Spiel ohne eigenen Verein: `Pairing`. Klassen: `.list` mit `.row`, `.icon-button`, `.text-button`, `.big-button`. Eigene Stile je Bereich in `src/views/<bereich>.css`.
 
 ## Quellen
 

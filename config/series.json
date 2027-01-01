@@ -19,5 +19,122 @@
         { "youtube": "UCB_qr75-ydFVKSF9Dmo6izg", "source": "Formula 1" }
       ]
     }
+  },
+  {
+    "key": "handball-wm",
+    "name": "Handball-WM 2027",
+    "short": "Handball-WM",
+    "sport": "Handball",
+    "kind": "handball",
+    "colors": ["#1B3A6B", "#FFFFFF"],
+    "mark": "WM",
+    "provider": "cup-wiki",
+    "source": {"name": "Wikipedia", "url": "https://de.wikipedia.org", "license": "CC BY-SA 4.0"},
+    "article": "Handball-Weltmeisterschaft der Männer 2027",
+    "season": 2027,
+    "own": "ger",
+    "start": "2027-01-13",
+    "end": "2027-01-31",
+    "place": "Deutschland",
+    "stages": [{"name": "Vorrunde", "advance": 3}, {"name": "Hauptrunde", "advance": 2, "carry": true}],
+    "cup": true,
+    "event": "Spiel",
+    "links": [
+      {"label": "Website", "url": "https://handball2027.com/"},
+      {"label": "Instagram", "url": "https://www.instagram.com/ihfworldhandball/"},
+      {"label": "YouTube", "url": "https://www.youtube.com/@ihf"}
+    ],
+    "news": {"queries": [{"q": "\"Handball-WM\""}, {"q": "\"Handball-WM\"", "order": "best"}, {"q": "Handball WM 2027 Deutschland Kader Gislason"}, {"q": "DHB-Team Handball"}], "strong": "Handball[ -](WM|Weltmeisterschaft)|WM[ -]20?27.{0,60}Handball|Handball.{0,60}WM|DHB-(Team|Auswahl|Kader)|Gislason"}
+  },
+  {
+    "key": "dfb-pokal",
+    "name": "DFB-Pokal",
+    "short": "DFB-Pokal",
+    "sport": "Fußball",
+    "kind": "football",
+    "colors": ["#00573F", "#FFFFFF"],
+    "logo": "league/badge/tlczpm1780941454.png",
+    "provider": "cup-openliga",
+    "source": {"name": "OpenLigaDB", "url": "https://www.openligadb.de", "license": "ODbL 1.0"},
+    "id": "dfb",
+    "teams": "club",
+    "cup": true,
+    "event": "Spiel",
+    "links": [
+      {"label": "Website", "url": "https://www.dfb.de/"},
+      {"label": "Instagram", "url": "https://www.instagram.com/dfb_pokal/"}
+    ],
+    "news": {"queries": [{"q": "\"DFB-Pokal\""}, {"q": "\"DFB-Pokal\"", "order": "best"}, {"q": "DFB-Pokal Viertelfinale Halbfinale"}], "strong": "DFB[ -]?Pokal"}
+  },
+  {
+    "key": "nations-league",
+    "name": "Nations League",
+    "short": "Nations League",
+    "sport": "Fußball",
+    "kind": "football",
+    "colors": ["#12225B", "#FFFFFF"],
+    "logo": "league/badge/cwsp321698386224.png",
+    "provider": "cup-openliga",
+    "source": {"name": "OpenLigaDB", "url": "https://www.openligadb.de", "license": "ODbL 1.0"},
+    "id": "nla",
+    "season": 2026,
+    "teams": "nation",
+    "own": "ger",
+    "cup": true,
+    "event": "Spiel",
+    "links": [
+      {"label": "Website", "url": "https://de.uefa.com/uefanationsleague/"},
+      {"label": "Instagram", "url": "https://www.instagram.com/uefanationsleague/"}
+    ],
+    "news": {"queries": [{"q": "\"Nations League\" Fußball"}, {"q": "\"Nations League\" DFB-Team"}], "strong": "Nations[ -]League", "context": "Fu(ß|ss)ball|DFB|UEFA|Nationalmannschaft|National(elf|team)|Viertelfinale|Auslosung"}
+  },
+  {
+    "key": "eishockey-wm",
+    "name": "Eishockey-WM 2027",
+    "short": "Eishockey-WM",
+    "sport": "Eishockey",
+    "kind": "hockey",
+    "colors": ["#0B2A4A", "#FFFFFF"],
+    "mark": "WM",
+    "provider": "cup-wiki",
+    "source": {"name": "Wikipedia", "url": "https://de.wikipedia.org", "license": "CC BY-SA 4.0"},
+    "article": "Eishockey-Weltmeisterschaft der Herren 2027",
+    "section": "Top-Division",
+    "season": 2027,
+    "own": "ger",
+    "start": "2027-05-13",
+    "end": "2027-05-30",
+    "place": "Mannheim und Düsseldorf",
+    "stages": [{"name": "Vorrunde", "advance": 4, "draw": true}],
+    "cup": true,
+    "event": "Spiel",
+    "links": [
+      {"label": "Website", "url": "https://www.iihf.com/"},
+      {"label": "Instagram", "url": "https://www.instagram.com/iihfhockey/"},
+      {"label": "YouTube", "url": "https://www.youtube.com/@iihf"}
+    ],
+    "news": {"queries": [{"q": "\"Eishockey-WM\" 2027"}, {"q": "Eishockey Nationalmannschaft DEB WM 2027"}], "strong": "Eishockey[ -](WM|Weltmeisterschaft)|WM[ -]2027.{0,60}Eishockey|Eishockey.{0,60}WM|DEB-(Team|Auswahl)"}
+  },
+  {
+    "key": "darts-wm",
+    "name": "Darts-WM 2027",
+    "short": "Darts-WM",
+    "sport": "Darts",
+    "kind": "darts",
+    "colors": ["#14532D", "#FFFFFF"],
+    "logo": "league/badge/isf07m1555602216.png",
+    "provider": "cup-openliga",
+    "source": {"name": "OpenLigaDB", "url": "https://www.openligadb.de", "license": "ODbL 1.0"},
+    "id": "PDCDWM",
+    "season": 2027,
+    "teams": "player",
+    "cup": true,
+    "event": "Spiel",
+    "links": [
+      {"label": "Website", "url": "https://www.pdc.tv/"},
+      {"label": "Instagram", "url": "https://www.instagram.com/officialpdc/"},
+      {"label": "YouTube", "url": "https://www.youtube.com/@OfficialPDC"}
+    ],
+    "news": {"queries": [{"q": "\"Darts-WM\""}, {"q": "\"Darts-WM\"", "order": "best"}, {"q": "Darts WM 2027 Littler Humphries"}], "strong": "Darts[ -](WM|Weltmeisterschaft)|Darts.{0,80}(WM|Ally Pally)|(WM|Ally Pally).{0,80}Darts"}
   }
 ]

@@ -1,0 +1,19 @@
+/* Begegnung ohne eigenen Verein: beide Teams untereinander */
+.pairing { align-items: center; font-variant-numeric: tabular-nums; }
+.pairing .teams { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.pairing .side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pairing .goals { flex: none; display: flex; align-items: baseline; gap: 10px; margin-left: auto; }
+.pairing .side b { min-width: 1.3rem; text-align: right; font-weight: 400; }
+.pairing .won .name, .pairing .won b { font-weight: 700; }
+.pairing .lost { color: var(--secondary); }
+.pairing .state { min-width: 3rem; font-size: 0.882rem; }
+.pairing .open { color: var(--secondary); }
+.pairing .teams > small { margin-bottom: -2px; }
+.day-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.standings td.rank + th .open { color: var(--secondary); font-weight: 400; }
+.standings .group-name { text-align: left; color: var(--label); font-size: 1rem; font-weight: 600; }
+.standings.group + .standings.group { margin-top: 24px; }
+.round-name { color: var(--secondary); text-align: center; margin-bottom: 16px; }
+.tree-tools a.text-button { display: inline-flex; align-items: center; }
+.venue { margin: 20px 0 0; }
+.club-next.cup-line, .cup-line .club-other { gap: 4px 7px; }

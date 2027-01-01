@@ -7,6 +7,7 @@ import { Frame, Missing } from '../../ui/Frame';
 import { Icon, type IconName } from '../../ui/icons';
 import { Empty, Logo } from '../../ui/parts';
 import { News, NewsRow } from '../News';
+import { CupMatch, CupMatches, CupNow, CupStages } from '../cup/Cup';
 import { Calendar, EventRow, Program } from './Calendar';
 import { EventPage } from './Event';
 import { Rankings } from './Rankings';
@@ -21,6 +22,14 @@ const TABS: { id: SportTab; label: string; icon: IconName; view: ComponentType<S
   { id: 'news', label: 'News', icon: 'news', view: News },
 ];
 
+/** Turnier: Begegnungen statt Terminen, Gruppen und Turnierbaum statt Wertung */
+const CUP_TABS: typeof TABS = [
+  { ...TABS[0], view: CupNow },
+  { ...TABS[1], label: 'Spiele', view: CupMatches },
+  { ...TABS[2], label: 'Turnier', view: CupStages },
+  TABS[3],
+];
+
 /** Sportart ohne Vereine, gleicher Aufbau wie ein Verein. */
 export function SportPage({ route }: { route: Route & { name: 'sport' } }) {
   const { slug, sub, id } = route;
@@ -32,11 +41,12 @@ export function SportPage({ route }: { route: Route & { name: 'sport' } }) {
   const loaded = !!s.index;
   useEffect(() => { if (info) visit(slug); }, [slug, loaded]);
   if (!info) return <Missing><Empty title="Sportart nicht gefunden" /></Missing>;
-  const { view: View } = TABS.find((t) => t.id === tab)!;
+  const list = info.cup ? CUP_TABS : TABS;
+  const { view: View } = list.find((t) => t.id === tab)!;
   return (
     <Frame slug={slug} name={info.name} short={info.short} colors={info.colors} logo={(size) => <Logo slug={slug} size={size} />} sub={info.sport}
-      big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={TABS.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
-      {series ? (sub && id ? <EventPage key={id} id={id} slug={slug} series={series} /> : <View key={tab} slug={slug} info={info} series={series} />)
+      big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={list.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
+      {series && (series.cup || !info.cup) ? (sub && id ? (series.cup ? <CupMatch key={id} id={id} slug={slug} cup={series.cup} /> : <EventPage key={id} id={id} slug={slug} series={series} />) : <View key={tab} slug={slug} info={info} series={series} />)
         : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}
     </Frame>
   );

@@ -1,0 +1,31 @@
+.tree { --link: 12px; display: grid; grid-template-columns: repeat(var(--rounds), minmax(0, 1fr)); gap: var(--link); container-type: inline-size; }
+.tree-round > h3 { margin-bottom: 8px; font-size: min(0.882rem, 14.4cqi / var(--rounds)); line-height: 16px; white-space: nowrap; }
+.tree-column { position: relative; }
+.tree-series { position: absolute; left: 0; right: 0; border: 1px solid var(--line); border-radius: 12px; transition: top 0.35s var(--spring); }
+.tree-side { display: flex; align-items: center; gap: 6px; width: 100%; height: 44px; padding: 0 7px; border-radius: 11px; font-size: max(11px, min(0.765rem, 16cqi)); font-variant-numeric: tabular-nums; }
+.tree-side + .tree-side { border-top: 0.5px solid var(--line); border-radius: 0 0 11px 11px; }
+.tree-side:first-child { border-radius: 11px 11px 0 0; }
+.tree-series .logo { flex: none; opacity: 0.4; transition: opacity 0.2s; }
+.tree-series .on .logo { opacity: 1; }
+.tree-series b { margin-left: auto; font-weight: 400; color: var(--secondary); white-space: nowrap; }
+.tree-series .on b { font-weight: 700; color: var(--label); }
+.tree-series .own { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tree-series .name { display: none; }
+.tree-line { position: absolute; left: 100%; width: calc(var(--link) + 1px); overflow: visible; pointer-events: none; }
+.tree-line path { fill: none; stroke: var(--secondary); stroke-opacity: 0.6; vector-effect: non-scaling-stroke; }
+/* Je nach Platz: nur Logo, Kürzel, ganzer Name */
+.tree-column { container-type: inline-size; }
+.tree-side .code { display: none; }
+@container (min-width: 90px) { .tree-side .code { display: block; } }
+@container (min-width: 128px) { .tree-side .name { display: block; } .tree-side .code { display: none; } .tree-side { font-size: 0.882rem; } }
+.tree-side .seed { color: var(--secondary); font-size: max(11px, min(0.765rem, 13cqi)); }
+a.tree-series { display: block; color: inherit; transition: opacity 0.2s; }
+a.tree-series:active { opacity: 0.5; transition-duration: 0s; }
+/* Einzelsportler haben kein Logo, das sie verrät: Namen zeigen und seitlich schieben */
+.tree-wide { container-type: normal; grid-template-columns: repeat(var(--rounds), minmax(136px, 1fr)); margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding: var(--gutter); scroll-snap-type: x proximity; }
+.tree-wide::-webkit-scrollbar { display: none; }
+.tree-wide .tree-round { scroll-snap-align: start; }
+.tree-wide .tree-round > h3 { font-size: 0.882rem; }
+.tree-wide .tree-side.tree-side .code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-wide .tree-side.tree-side .name { display: none; }
+@media (max-width: 359px) { .tree { --link: 8px; } .tree-side { padding: 0 5px; gap: 3px; } .tree-series .logo.logo { width: 22px !important; height: 22px !important; } }
