@@ -83,7 +83,7 @@ export function strengths(league, matches, { spread, drift, half, xg = 0, single
 
 /**
  * Spielt die Saison `runs`-mal zu Ende. Ergebnis je Verein: Häufigkeit jedes Platzes,
- * mittlere Punktzahl und, in der DEL, Häufigkeit des Titels nach den Playoffs.
+ * mittlere Punktzahl und, in Ligen mit Playoffs, wie oft er Viertelfinale, Halbfinale, Finale und Titel erreicht.
  */
 export function simulate(league, { runs = 10000, model = MODEL[league.sport], seed = league.season } = {}) {
   const hockey = league.sport === 'hockey';
@@ -141,7 +141,9 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
 
   const ranks = teams.map(() => new Int32Array(n));
   const total = new Float64Array(n);
-  const titles = new Int32Array(n);
+  const stages = league.playoffs ? teams.map(() => ({ quarter: 0, semi: 0, final: 0, title: 0 })) : null;
+  const real = seriesScore(league);
+  const live = { score: (a, b) => real(teams[a], teams[b]), reach: (i, stage) => stages[i][stage]++ };
   for (let run = 0; run < runs; run++) {
     pts.set(base.pts); gf.set(base.gf); ga.set(base.ga);
     for (let i = 0; i < n; i++) {
@@ -160,33 +162,56 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
       });
     } else final = order([...all]);
     final.forEach((i, r) => { ranks[i][r]++; total[i] += pts[i]; });
-    if (league.playoffs) titles[playoffs(final, play)]++;
+    if (stages) playoffs(final, play, league.playoffs, live);
   }
   return teams.map((slug, i) => ({
-    slug, points: total[i] / runs, ranks: [...ranks[i]].map((x) => x / runs), title: (league.playoffs ? titles[i] : ranks[i][0]) / runs,
+    slug, points: total[i] / runs, ranks: [...ranks[i]].map((x) => x / runs),
+    stages: stages ? Object.fromEntries(Object.entries(stages[i]).map(([k, x]) => [k, x / runs])) : undefined,
   }));
 }
 
+const stageOf = { 8: 'quarter', 4: 'semi', 2: 'final', 1: 'title' };
+
 /**
- * Playoffs der DEL: 7 gegen 10 und 8 gegen 9 auf zwei Siege, ab dem Viertelfinale auf vier.
+ * Playoffs im Ligasystem: { byes, wins } aus config/leagues.json. Die ersten `byes` Plätze steigen eine Runde später ein,
+ * `wins` nennt je Runde die nötigen Siege, daraus ergibt sich auch die Zahl der Teilnehmer.
+ * DEL: 7 gegen 10 und 8 gegen 9 auf zwei Siege, ab dem Viertelfinale auf vier.
  * In jeder Runde trifft der Beste auf den Schlechtesten. Der Bessere beginnt zu Hause, dann im Wechsel.
+ * score: schon gespielte Partien einer Serie, [Siege des ersten, Siege des zweiten]. reach(verein, runde) meldet, wer weiterkommt.
  */
-export function playoffs(table, play) {
-  const series = (a, b, wins) => {
-    let x = 0, y = 0;
-    for (let g = 0; x < wins && y < wins; g++) {
-      const [h, w] = g % 2 ? play(b, a) : play(a, b);
-      if (g % 2 ? w > h : h > w) x++; else y++;
-    }
-    return x === wins ? a : b;
-  };
+export function playoffs(table, play, { byes, wins }, { score = () => [0, 0], reach = () => {} } = {}) {
   const seed = new Map(table.map((t, i) => [t, i]));
-  let field = [...table.slice(0, 6), series(table[6], table[9], 2), series(table[7], table[8], 2)];
-  while (field.length > 1) {
+  const series = (a, b, need) => {
+    let [x, y] = score(a, b);
+    while (x < need && y < need) {
+      const away = (x + y) % 2;
+      const [h, w] = away ? play(b, a) : play(a, b);
+      if (away ? w > h : h > w) x++; else y++;
+    }
+    return x === need ? a : b;
+  };
+  const round = (field, need) => {
     field.sort((a, b) => seed.get(a) - seed.get(b));
-    field = field.slice(0, field.length / 2).map((t, i) => series(t, field[field.length - 1 - i], 4));
-  }
+    return field.slice(0, field.length / 2).map((t, i) => series(t, field[field.length - 1 - i], need));
+  };
+  const size = 2 ** (wins.length - (byes ? 1 : 0));
+  const first = byes ? [...table.slice(0, byes), ...round(table.slice(byes, 2 * size - byes), wins[0])] : table.slice(0, size);
+  let field = first;
+  const note = () => field.forEach((t) => stageOf[field.length] && reach(t, stageOf[field.length]));
+  note();
+  for (const need of wins.slice(byes ? 1 : 0)) { field = round(field, need); note(); }
   return field[0];
+}
+
+/** Siege je Serie aus den schon gespielten Playoffs. Zwei Vereine treffen sich je Saison höchstens in einer Serie. */
+function seriesScore(league) {
+  const won = new Map();
+  for (const m of league.matches) {
+    if (m.status !== 'final' || counts(m)) continue;
+    const [w, l] = m.hs > m.as ? [m.home, m.away] : [m.away, m.home];
+    won.set(`${w}/${l}`, (won.get(`${w}/${l}`) ?? 0) + 1);
+  }
+  return (a, b) => [won.get(`${a}/${b}`) ?? 0, won.get(`${b}/${a}`) ?? 0];
 }
 
 const EARLY = 5; // Spiele je Verein, vorher sagen die Ergebnisse zu wenig
@@ -196,9 +221,19 @@ export function forecast(league, options) {
   const open = league.matches.some((m) => m.status !== 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag'));
   const played = standings({ ...league, split: undefined }).map((r) => r.played);
   const rounds = league.split ? league.split.after + 2 * (league.split.size - 1) : 0;
-  if ((!open && Math.min(...played) >= rounds) || Math.min(...played) < EARLY) return undefined;
+  const least = Math.min(...played);
+  if (least < EARLY) return undefined;
+  if (!open && least >= rounds) {
+    // Nach der Hauptrunde geht es nur weiter, bis ein Verein das Finale gewonnen hat.
+    if (!league.playoffs) return undefined;
+    const need = league.playoffs.wins.at(-1);
+    const real = seriesScore(league);
+    const finals = league.matches.filter((m) => /^finale/i.test(m.roundName ?? '') && m.status === 'final');
+    if (finals.some((m) => Math.max(...real(m.home, m.away)) >= need)) return undefined;
+  }
   const short = (x) => Math.round(x * 1e4) / 1e4;
   return Object.fromEntries(simulate(league, options).map((t) => [t.slug, {
-    points: Math.round(t.points), ranks: t.ranks.map(short), title: league.playoffs ? short(t.title) : undefined,
+    points: Math.round(t.points), ranks: t.ranks.map(short),
+    ...(t.stages && Object.fromEntries(Object.entries(t.stages).map(([k, x]) => [k, short(x)]))),
   }]));
 }

@@ -24,7 +24,7 @@ test('Prognose: Plätze ergeben zusammen 100 %, der Stärkste liegt vorn, gleich
   const r = simulate(league, { runs: 500 });
   for (const t of r) assert.ok(Math.abs(total(t.ranks) - 1) < 1e-9);
   for (let k = 0; k < 12; k++) assert.ok(Math.abs(total(r.map((t) => t.ranks[k])) - 1) < 1e-9);
-  assert.ok(r[0].title > 0.6 && r[11].title === 0);
+  assert.ok(r[0].ranks[0] > 0.6 && r[11].ranks[0] === 0);
   assert.deepEqual(simulate(league, { runs: 500 }), r);
 });
 test('Prognose: Teilung in Österreich', () => {
@@ -43,13 +43,14 @@ test('Prognose: nichts zu Saisonbeginn und nach dem letzten Spieltag', () => {
   assert.equal(forecast(season(12, 1), { runs: 10 }), undefined);
   assert.equal(forecast(season(12, 0.5), { runs: 10 }).t0.ranks.length, 12);
 });
+const DEL = { byes: 6, wins: [2, 4, 4, 4] };
 test('Playoffs: Bester gegen Schlechtesten, wer immer gewinnt, holt den Titel', () => {
   const table = Array.from({ length: 14 }, (_, i) => i);
   const met = new Set();
   const strong = (h, a) => { met.add(`${Math.min(h, a)}-${Math.max(h, a)}`); return h < a ? [1, 0] : [0, 1]; };
-  assert.equal(playoffs(table, strong), 0);
+  assert.equal(playoffs(table, strong, DEL), 0);
   assert.deepEqual([...met], ['6-9', '7-8', '0-7', '1-6', '2-5', '3-4', '0-3', '1-2', '0-1']);
-  assert.equal(playoffs(table, (h, a) => (h > a ? [1, 0] : [0, 1])), 9);
+  assert.equal(playoffs(table, (h, a) => (h > a ? [1, 0] : [0, 1]), DEL), 9);
 });
 
 const cal = (over) => calendar({ name: 'Regionalliga Bayern', season: 2026, sport: 'football',
@@ -91,4 +92,26 @@ test('Stärken: erwartete Tore wirken', () => {
   // t11 verliert alles, hat aber die besseren Chancen
   const shots = done.map((x) => ({ ...x, xg: x.home === 't11' ? [5, 1] : x.away === 't11' ? [1, 5] : [2, 2] }));
   assert.ok(strengths(league, shots, { ...model, xg: 1 }).attack[11] > plain);
+});
+
+test('Playoffs: Runden, laufende Serie, ohne Freilos', () => {
+  const league = { ...season(14, 1), sport: 'hockey', playoffs: DEL };
+  const game = (home, away, hs, as, roundName = 'Viertelfinale') => ({ id: `${home}${away}${Math.random()}`, home, away, hs, as, roundName, status: 'final', utc: '2027-03-20T18:00:00Z', goals: [], decided: null });
+  const sum = (r, k) => total(Object.values(r).map((t) => t[k]));
+  const r = forecast(league, { runs: 400 });
+  for (const [k, x] of [['quarter', 8], ['semi', 4], ['final', 2], ['title', 1]]) assert.ok(Math.abs(sum(r, k) - x) < 0.01, k);
+  assert.equal(r.t0.quarter, 1);
+  for (const t of Object.values(r)) assert.ok(t.quarter >= t.semi && t.semi >= t.final && t.final >= t.title);
+  // t9 (Platz 10) wirft t6 raus und gewinnt danach viermal gegen t0: sicher im Halbfinale
+  const won = [game('t6', 't9', 0, 1, 'Pre-Playoff'), game('t9', 't6', 1, 0, 'Pre-Playoff'), ...[1, 2, 3, 4].map(() => game('t0', 't9', 0, 1))];
+  const now = forecast({ ...league, matches: [...league.matches, ...won] }, { runs: 400 });
+  assert.equal(now.t9.semi, 1);
+  assert.equal(now.t0.semi, 0);
+  assert.equal(now.t6.quarter, 0);
+  // Nach dem Finale ist Schluss
+  const end = [1, 2, 3, 4].map(() => game('t0', 't1', 1, 0, 'Finale'));
+  assert.equal(forecast({ ...league, matches: [...league.matches, ...end] }, { runs: 10 }), undefined);
+  const seen = [];
+  playoffs([0, 1, 2, 3], (h, a) => (h < a ? [1, 0] : [0, 1]), { byes: 0, wins: [3, 3] }, { reach: (t, k) => seen.push(`${k}${t}`) });
+  assert.deepEqual(seen, ['semi0', 'semi1', 'semi2', 'semi3', 'final0', 'final1', 'title0']);
 });
