@@ -77,8 +77,12 @@ test('Abgebrochene Erfassung wird durch zweite Quelle ergänzt', () => {
 });
 test('Nur nötige Spieltage laden', () => {
   const matches = [{ round: 1, status: 'final', utc: '2026-08-01T12:00:00Z' }, { round: 2, status: 'scheduled', utc: '2027-01-01T15:00:00Z' }, { round: 3, status: 'scheduled', utc: '2027-02-01T15:00:00Z' }];
-  assert.deepEqual(roundsToFetch({ matches, fullAt: '2027-01-01T01:00:00Z' }, 3, now), [2]);
-  assert.deepEqual(roundsToFetch({ matches, fullAt: '2026-12-31T01:00:00Z' }, 3, now), [1, 2, 3]);
+  const at = (a, b, c) => ({ matches, roundsAt: { 1: a, 2: b, 3: c } });
+  const today = '2027-01-01T01:00:00Z';
+  assert.deepEqual(roundsToFetch(at(today, today, today), 3, now), [2]);
+  assert.deepEqual(roundsToFetch(at('2026-12-30T01:00:00Z', today, '2026-12-29T01:00:00Z'), 3, now), [2, 3, 1]);
+  assert.deepEqual(roundsToFetch(at('2026-12-30T01:00:00Z', today, '2026-12-29T01:00:00Z'), 3, now, 2), [2, 3]);
+  assert.deepEqual(roundsToFetch(null, 3, now), [1, 2, 3]);
 });
 test('Nachrichten: Bing-Link auflösen, lesen, filtern, Dubletten entfernen', () => {
   assert.equal(realUrl('http://www.bing.com/news/apiclick.aspx?ref=x&url=https%3a%2f%2fwww.kicker.de%2fa%3futm_source%3db'), 'https://www.kicker.de/a');

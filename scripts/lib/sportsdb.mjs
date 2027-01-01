@@ -29,17 +29,20 @@ export function fromSportsDb(e, now = Date.now()) {
   };
 }
 
-/** Nur Spieltage neu laden, an denen sich etwas geändert haben kann. */
-export function roundsToFetch(previous, total, now = Date.now()) {
+/**
+ * Welche Spieltage dieser Lauf lädt: zuerst die mit gerade fälligen Ergebnissen, dann die am längsten
+ * nicht geprüften (älter als ein Tag). Wenige pro Lauf, denn die freie Quelle drosselt schnell.
+ */
+export function roundsToFetch(previous, total, now = Date.now(), max = 8) {
   const all = Array.from({ length: total }, (_, i) => i + 1);
-  const day = (t) => Math.floor(t / 864e5);
-  if (!previous?.matches?.length || day(Date.parse(previous.fullAt ?? 0)) !== day(now)) return all;
-  return all.filter((r) =>
-    previous.matches.some((m) => {
-      const t = Date.parse(m.utc);
-      return m.round === r && m.status !== 'final' && m.status !== 'postponed' && t < now + 2 * 3600e3 && t > now - 4 * 864e5;
-    }),
-  );
+  if (!previous?.matches?.length) return all;
+  const seen = (r) => Date.parse(previous.roundsAt?.[r] ?? 0) || 0;
+  const due = (r) => previous.matches.some((m) => {
+    const t = Date.parse(m.utc);
+    return m.round === r && m.status !== 'final' && m.status !== 'postponed' && t < now && t > now - 4 * 864e5;
+  });
+  const stale = all.filter((r) => !due(r) && now - seen(r) > 864e5).sort((a, b) => seen(a) - seen(b));
+  return [...all.filter(due), ...stale].slice(0, max);
 }
 
 /**

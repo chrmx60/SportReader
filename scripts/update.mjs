@@ -19,8 +19,8 @@ const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch
 const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
 await mkdir(`${OUT}/news`, { recursive: true });
 
-const sportsDbRound = async (id, r, year) => {
-  const { events } = await get(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=${id}&r=${r}&s=${year}-${year + 1}`);
+const sportsDbRound = async (id, r, year, tries) => {
+  const { events } = await get(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=${id}&r=${r}&s=${year}-${year + 1}`, { tries });
   await sleep(3000); // höchstens 30 Anfragen pro Minute
   return (events ?? []).map((e) => fromSportsDb(e));
 };
@@ -31,7 +31,8 @@ async function crosscheck(cfg, year, matches, previous) {
   const recent = (m) => m.status === 'final' && Date.now() - Date.parse(m.utc) < (known ? 3 : 14) * 864e5;
   const second = [];
   for (const r of new Set(matches.filter(recent).map((m) => m.round))) {
-    const ms = await sportsDbRound(cfg.crosscheck, r, year).catch(() => []);
+    const ms = await sportsDbRound(cfg.crosscheck, r, year, 1).catch(() => null);
+    if (!ms) break; // gedrosselt, beim nächsten Lauf wieder
     second.push(...ms.map((m) => ({ ...m, home: resolve(m.home.name).slug, away: resolve(m.away.name).slug })));
   }
   return { ...known, ...corrections(matches, second) };
@@ -40,16 +41,22 @@ async function crosscheck(cfg, year, matches, previous) {
 async function load(cfg, year, previous) {
   if (cfg.provider === 'openligadb') {
     const raw = await get(`https://api.openligadb.de/getmatchdata/${cfg.id}/${year}`);
-    return { matches: raw.map((m) => fromOpenLiga(m)), fullAt: stamp };
+    return { matches: raw.map((m) => fromOpenLiga(m)), roundsAt: undefined };
   }
   const prev = previous?.season === year ? previous : null;
   const rounds = roundsToFetch(prev, cfg.rounds);
   const fresh = new Map();
   for (const r of rounds) {
-    fresh.set(r, await sportsDbRound(cfg.id, r, year));
+    try {
+      fresh.set(r, await sportsDbRound(cfg.id, r, year, prev ? 1 : 4));
+    } catch (e) {
+      if (!prev) throw e;
+      console.warn(`${cfg.key}: Spieltag ${r} folgt beim nächsten Lauf (${e.message})`);
+      break;
+    }
   }
   const kept = (prev?.matches ?? []).filter((m) => !fresh.get(m.round)?.length);
-  return { kept, matches: [...fresh.values()].flat(), fullAt: rounds.length === cfg.rounds ? stamp : prev?.fullAt };
+  return { kept, matches: [...fresh.values()].flat(), roundsAt: { ...prev?.roundsAt, ...Object.fromEntries([...fresh.keys()].map((r) => [r, stamp])) } };
 }
 
 const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
@@ -78,7 +85,7 @@ for (const cfg of leagues) {
     if (fixes) matches = correct(matches, fixes);
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
-      updatedAt: stamp, fullAt: got.fullAt, corrections: fixes,
+      updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
       zones: cfg.zones ?? [], adjustments: cfg.adjustments?.[year] ?? {},
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches]).sort((a, b) => a.utc.localeCompare(b.utc)),
