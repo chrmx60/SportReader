@@ -199,3 +199,17 @@ test('Weltcup-Prognose: Chancen ergeben zusammen eins und drei, der Beste liegt 
   assert.deepEqual(seriesForecast('skialpin', { events: events.map((e, i) => (i < 4 ? e : { ...e, top: undefined })), rankings }, details), []);
   assert.deepEqual(seriesForecast('skialpin', { events: events.filter((e) => e.top), rankings }, details), []);
 });
+
+test('Prognose im Motorsport: nur die laufende Saison, Sprints zählen mit, nach dem letzten Rennen nichts', () => {
+  const names = Array.from({ length: 20 }, (_, i) => `Fahrer ${i}`);
+  const event = (season, i, done) => ({ id: `${season}-${i}`, season, name: `Rennen ${i}`, top: done ? names.slice(0, 3) : undefined });
+  const events = [...Array.from({ length: 20 }, (_, i) => event(2026, i, true)), ...Array.from({ length: 20 }, (_, i) => event(2027, i, i < 8))];
+  const rows = names.map((name, i) => ({ pos: i + 1, name }));
+  const details = new Map(events.filter((e) => e.top).map((e) => [e.id, { parts: [{ name: 'Rennen', rows }, { name: 'Sprint', rows }, { name: 'Moto2', rows }] }]));
+  const rankings = ['MotoGP', 'Moto2'].map((name) => ({ name, season: 2027, rows: names.map((n, i) => ({ name: n, points: 200 - 10 * i })) }));
+  const list = seriesForecast('motogp', { events, rankings }, details, { runs: 200 });
+  assert.deepEqual(list.map((f) => [f.name, f.left, f.goals.length]), [['MotoGP', 12, 2], ['Moto2', 12, 2]]);
+  // 8 Rennen sind vorbei, 12 offen, dazu je ein Sprint: Mehr als 200 + 12 * 37 Punkte gibt es nicht.
+  assert.ok(list[0].rows[0].points > list[1].rows[0].points && list[0].rows[0].points <= 644);
+  assert.deepEqual(seriesForecast('motogp', { events: events.slice(0, 20).concat(events.slice(20).map((e) => ({ ...e, top: undefined }))), rankings: rankings.map((r) => ({ ...r, season: 2026 })) }, details), []);
+});

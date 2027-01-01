@@ -53,12 +53,12 @@ const sum = (list, points) => { const m = new Map(); for (const r of list) r.ord
 const ranked = (m) => [...m].sort((a, b) => b[1] - a[1]).map(([n]) => n);
 const all = [];
 for (const s of seasons.filter((x) => x.races.length > 15)) for (const part of [0.25, 0.4, 0.55, 0.75]) {
-  const model = MODEL[s.key], cut = Math.round(s.races.length * part), done = s.races.slice(0, cut), rest = s.races.slice(cut);
+  const model = MODEL[s.key], points = model.points(), cut = Math.round(s.races.length * part), done = s.races.slice(0, cut), rest = s.races.slice(cut);
   for (const kind of [null, ...(s.key === 'skispringen' ? [] : new Set(s.races.map((r) => r.kind)))]) {
     const mine = (list) => list.filter((r) => !kind || r.kind === kind);
     if (!mine(rest).length || !mine(done).length) continue;
-    const base = sum(mine(done), model.points), end = ranked(sum(mine(s.races), model.points)), now = ranked(base);
-    const result = simulate({ done, left: mine(rest).map((r) => r.kind), base, points: (_, p) => model.points[p], size: model.points.length }, model, { runs: 800, seed: s.y });
+    const base = sum(mine(done), points), end = ranked(sum(mine(s.races), points)), now = ranked(base);
+    const result = simulate({ done, left: mine(rest).map((r) => r.kind), base, points: (_, p) => points[p] ?? 0, size: points.length }, model, { runs: 800, seed: s.y });
     for (const n of new Set([...result.keys(), ...end.slice(0, 3)])) [1, 3].forEach((top, i) => {
       const within = (list) => { const at = list.indexOf(n); return at >= 0 && at < top ? 1 : 0; };
       all.push({ set: `${s.key.padEnd(12)}${kind ? 'Disziplin' : 'Gesamt   '} ${top === 1 ? 'Sieg ' : 'Top 3'}`, id: [s.key, s.y, s.races[0].order[0], part, kind, top].join(), p: result.get(n)?.top[i] ?? 0, y: within(end), naive: within(now) });
