@@ -441,7 +441,7 @@ export function newsConfig(team, sport = 'football') {
   const women = team.slug.endsWith('-frauen');
   const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}${women ? '' : '(?![ -]Frauen)'}`;
   return {
-    queries: x.queries ?? [{ q: `"${team.name}"` }],
+    queries: x.queries ?? [{ q: women ? `"${team.name.replace(' Frauen', '')}" Frauen` : `"${team.name}"` }],
     strong: x.strong ?? new RegExp(any(names), 'iu'),
     weak: x.queries ? x.weak : new RegExp(any([team.short]), 'u'),
     context: x.queries ? x.context : women ? /Frauen|Spielerin|Trainerin|Stürmerin|Torhüterin/ : CONTEXT[sport],
