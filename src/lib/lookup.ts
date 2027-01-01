@@ -6,7 +6,7 @@ import { careerQuery, merge, profileQuery, readProfiles, type Profile, type Row 
 /* Nachschlagen: Spieler der App aus dem Datenlauf, alles andere direkt aus Wikipedia und Wikidata. */
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
-export interface Player { id: string; name: string; team: string; pos?: 'G' | 'D' | 'M' | 'F'; no?: string; born?: string; nation?: string; since?: string; from?: string; place?: string }
+export interface Player { id: string; name: string; team: string; pos?: 'G' | 'D' | 'M' | 'F' | 'Guard' | 'Forward' | 'Center'; no?: string; born?: string; nation?: string; since?: string; from?: string; place?: string }
 export interface Players { clubs: Record<string, { item: string; article: string; second?: boolean }>; players: Player[] }
 interface Profiles { profiles: Record<string, Profile>; mates?: Record<string, MateRow[]> }
 

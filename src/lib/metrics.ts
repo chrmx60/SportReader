@@ -159,7 +159,20 @@ export const SCORER: Metric[] = [
 ];
 /* Im Handball fallen rund 30 Tore je Team: „Zu null“ gibt es nicht, drei Tore Vorsprung sind normal. */
 const HANDBALL = RESULTS.filter((m) => !['clean', 'blank', 'big'].includes(m.id));
-export const teamMetrics = (sport: Sport) => (sport === 'handball' ? HANDBALL : [...RESULTS, ...(sport === 'hockey' ? HOCKEY : FOOTBALL)]);
+const quarter = (i: number): Metric => ({ id: `q${i}`, label: `Abstand im ${i}. Viertel`, group: 'Spielverlauf', format: 's', value: (v) => div(v[`q${i}`], v.split) });
+const BASKETBALL: Metric[] = [
+  { id: 'win', label: 'Siegquote', group: 'Ergebnisse', format: 'p', value: quota('wins') },
+  { id: 'gf', label: 'Punkte pro Spiel', group: 'Ergebnisse', format: 'e', value: perGame('gf') },
+  { id: 'ga', label: 'Gegenpunkte pro Spiel', group: 'Ergebnisse', format: 'e', low: true, value: perGame('ga') },
+  { id: 'margin', label: 'Abstand pro Spiel', group: 'Ergebnisse', format: 's', value: (v) => div(v.gf - v.ga, v.m) },
+  { id: 'big', label: 'Siege mit 15 Punkten oder mehr', group: 'Ergebnisse', format: 'n', value: (v) => v.big },
+  { id: 'close', label: 'Enge Spiele gewonnen', group: 'Ergebnisse', format: 'p', value: quota('closew', 'close'), info: 'Spiele mit höchstens fünf Punkten Unterschied.' },
+  { id: 'rest', label: 'Restprogramm', group: 'Ergebnisse', format: 'p', low: true, value: (v) => (v.rest == null ? null : v.rest * 50), info: 'Siegquote der Gegner, die noch kommen. Je niedriger, desto leichter.' },
+  ...[1, 2, 3, 4].map(quarter),
+  { id: 'halfled', label: 'Siege nach Führung zur Pause', group: 'Spielverlauf', format: 'p', value: quota('halfledw', 'halfled') },
+  { id: 'halfbehind', label: 'Siege nach Rückstand zur Pause', group: 'Spielverlauf', format: 'p', value: quota('halfbehindw', 'halfbehind') },
+];
+export const teamMetrics = (sport: Sport) => (sport === 'basketball' ? BASKETBALL : sport === 'handball' ? HANDBALL : [...RESULTS, ...(sport === 'hockey' ? HOCKEY : FOOTBALL)]);
 
 const de = (n: number, d: number) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 export function show(m: Metric, n: number | null): string {

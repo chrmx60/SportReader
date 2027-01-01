@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { fixtures, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
-import { correct, corrections, fromSportsDb, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
+import { correct, corrections, fromSportsDb, groupStages, inGroups, periodsOf, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
 import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
 import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
 import { markTentative } from '../scripts/lib/tentative.mjs';
@@ -211,4 +211,33 @@ test('Spielseite: Artikel und Videos zum Spiel finden', () => {
   assert.equal(titles.length, 1);
   assert.equal(gamePath(league, { ...m, utc: '2026-12-29T23:30:00Z' }), 'game/del/2026-12-30-eisbaeren-berlin');
   assert.deepEqual(periods([{ time: 1200, side: 'home' }, { time: 1201, side: 'away' }, { time: 3700, side: 'home' }]), [[1, 0], [0, 1], [0, 0], [1, 0]]);
+});
+
+test('Endstand, der nie eingetragen wurde: der letzte bekannte Stand gilt', () => {
+  const x = fromOpenLiga(raw({ matchResults: [{ resultName: '2.Drittel', resultTypeID: 1, pointsTeam1: 3, pointsTeam2: 2 }, { resultName: '3.Drittel', resultTypeID: 2, pointsTeam1: 0, pointsTeam2: 0 }], goals: [{ scoreTeam1: 4, scoreTeam2: 2 }] }), now);
+  assert.deepEqual([x.hs, x.as], [4, 2]);
+});
+test('Basketball: Sieg zwei Punkte, auch nach Verlängerung, Niederlage keinen', () => {
+  const t = standings(league([m('a', 'b', 90, 88, 'OT'), m('b', 'a', 80, 70), m('a', 'b', 99, 70)], 'basketball'));
+  assert.deepEqual(t.map((r) => [r.slug, r.won, r.lost, r.points]), [['a', 2, 1, 4], ['b', 1, 2, 2]]);
+});
+test('Viertel und Halbzeiten nur, wenn die Summe stimmt', () => {
+  const q = ' A Quarters:<br>20 21 28 25 <br><br>B Quarters:<br>16 23 16 28 ';
+  assert.deepEqual(periodsOf(q, 94, 83), [[20, 16], [21, 23], [28, 16], [25, 28]]);
+  assert.equal(periodsOf(q, 95, 83), undefined);
+  assert.deepEqual(periodsOf(' A First Half:<br>16 18 <br>Second Half<br>17 15', 33, 33), [[16, 18], [17, 15]]);
+  assert.equal(periodsOf('', 3, 1), undefined);
+});
+test('Gruppen ersetzen den Spieltag, Runden danach heißen nach ihrer Nummer', () => {
+  const e = (r, g, home, away) => fromSportsDb({ idEvent: `${r}${home}`, strTimestamp: '2026-12-05T13:00:00', intHomeScore: '30', intAwayScore: '20', strStatus: 'FT', intRound: String(r), strGroup: g, strHomeTeam: home, strAwayTeam: away }, now);
+  const cfg = { groups: [{ name: 'Vorrunde', to: 6, advance: 2 }, { name: 'Hauptrunde', to: 14, advance: 4, carry: true }] };
+  const list = inGroups(cfg, [e(1, 'A', 'x', 'y'), e(7, 'I', 'x', 'z'), e(8, '', 'x', 'z'), e(125, '', 'x', 'y')]).map((g) => ({ ...g, home: g.home.name, away: g.away.name }));
+  assert.deepEqual(list.map((g) => g.roundName), ['Gruppe A', 'Gruppe I', 'Hauptrunde', 'Viertelfinale']);
+  assert.deepEqual(groupStages(cfg, list).map((s) => [s.name, s.groups?.map((g) => g.teams)]), [['Vorrunde', [['x', 'y']]], ['Hauptrunde', [['x', 'z']]], ['K.-o.', undefined]]);
+  assert.equal(inGroups({}, [e(1, 'A', 'x', 'y')])[0].roundName, '1. Spieltag');
+});
+test('Champions Hockey League: bei Punktgleichheit zählen Siege vor der Tordifferenz', () => {
+  const l = { ...league([m('a', 'x', 1, 0), m('b', 'x', 5, 0, 'OT'), m('x', 'b', 2, 1, 'OT')]), cup: true };
+  assert.equal(standings(l)[0].slug, 'b');
+  assert.equal(standings({ ...l, wins: true })[0].slug, 'a');
 });

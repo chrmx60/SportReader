@@ -24,8 +24,8 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 
 | Inhalt | Quelle |
 |---|---|
-| PENNY DEL, 1. bis 3. Liga, DFB-Pokal, Nations League, Darts-WM | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
-| Regionalliga Bayern, Bundesliga Österreich, Handball-Bundesliga | [TheSportsDB](https://www.thesportsdb.com) |
+| PENNY DEL, 1. bis 3. Liga, DFB-Pokal, Nations League, Darts-WM, Champions Hockey League | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
+| Regionalliga Bayern, Bundesliga Österreich, Handball-Bundesliga, Basketball-Bundesliga, DEL2, EHF Champions League | [TheSportsDB](https://www.thesportsdb.com) |
 | Handball-WM, Eishockey-WM | [Wikipedia](https://de.wikipedia.org), CC BY-SA 4.0 |
 | Flaggen | [circle-flags](https://github.com/HatScripts/circle-flags), MIT |
 | Formel 1 | [OpenF1](https://openf1.org), CC BY-NC-SA 4.0 |

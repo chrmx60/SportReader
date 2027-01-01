@@ -15,7 +15,7 @@ import { Seasons } from './lookup/Seasons';
 import { PlayerNumbers, useNumbers } from './stats/PlayerNumbers';
 import './search.css';
 
-const POS: Record<string, string> = { G: 'Tor', D: 'Abwehr', M: 'Mittelfeld', F: 'Angriff' };
+const POS: Record<string, string> = { G: 'Tor', D: 'Abwehr', M: 'Mittelfeld', F: 'Angriff', Guard: 'Guard', Forward: 'Forward', Center: 'Center' };
 type Part = 'numbers' | 'profile';
 const dateLong = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const age = (born: string, now = new Date()) => now.getFullYear() - Number(born.slice(0, 4)) - (now.toISOString().slice(5, 10) < born.slice(5, 10) ? 1 : 0);

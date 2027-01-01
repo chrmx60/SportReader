@@ -10,6 +10,7 @@ export function teamValues(league: League, slug: string, split: Split = 'all'): 
   if (split === 'home' || split === 'away') games = games.filter((m) => sideOf(m, slug) === split);
   if (split === 'last10') games = games.slice(-10);
   const v: Values = { m: games.length, pts: 0, wins: 0, gf: 0, ga: 0, clean: 0, blank: 0, big: 0, close: 0, closew: 0, over: 0, both: 0,
+    q1: 0, q2: 0, q3: 0, q4: 0, split: 0, halfled: 0, halfledw: 0, halfbehind: 0, halfbehindw: 0,
     timed: 0, led: 0, ledw: 0, behind: 0, behindp: 0, half1: 0, half2: 0, late: 0, latea: 0 };
   for (const m of games) {
     const side = sideOf(m, slug);
@@ -19,13 +20,25 @@ export function teamValues(league: League, slug: string, split: Split = 'all'): 
     if (own > other) v.wins++;
     if (!other) v.clean++;
     if (!own) v.blank++;
-    if (own - other >= 3) v.big++;
-    if (Math.abs(own - other) === 1) { v.close++; if (own > other) v.closew++; }
+    const [far, near] = league.sport === 'basketball' ? [15, 5] : [3, 1];
+    if (own - other >= far) v.big++;
+    if (Math.abs(own - other) <= near && own !== other) { v.close++; if (own > other) v.closew++; }
     if (own + other > 2) v.over++;
     if (own && other) v.both++;
+    if (league.sport === 'basketball' && m.periods) quarters(v, m.periods, side, own > other);
     if (league.sport === 'football') timeline(v, m, side, points);
   }
   return v;
+}
+
+/** Punkteabstand je Viertel und was aus dem Stand zur Pause wurde. */
+function quarters(v: Values, periods: [number, number][], side: 'home' | 'away', won: boolean) {
+  const diff = periods.map(([h, a]) => (side === 'home' ? h - a : a - h));
+  v.split++;
+  diff.slice(0, 4).forEach((d, i) => { v[`q${i + 1}`] += d; });
+  const half = diff[0] + diff[1];
+  if (half > 0) { v.halfled++; if (won) v.halfledw++; }
+  if (half < 0) { v.halfbehind++; if (won) v.halfbehindw++; }
 }
 
 /** Nur Spiele, zu denen jedes Tor mit Minute und Seite bekannt ist. */

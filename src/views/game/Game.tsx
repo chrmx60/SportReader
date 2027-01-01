@@ -51,6 +51,7 @@ export function Game({ slug, league, id }: { slug: string; league: League; id: s
       <div class="duel-box">
         <Duel match={m} league={league} />
         {game && <p class="periods">{periods(game.goals).map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
+        {!game && m.periods && <p class="periods">{m.periods.map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
         <p>{facts}</p>
       </div>
       {game ? <RichGoals goals={game.goals} /> : game === null && m.goals.length > 0 && <Goals m={m} />}
@@ -110,7 +111,7 @@ function Form({ league, match: m }: { league: League; match: Match }) {
     <section><h2>Form</h2><div class="list">{rows.map(({ slug, team, row, last }) => (
       <div key={slug} class="row">
         <Logo team={team} size={36} />
-        <span class="what"><span class="name">{team?.short}</span><small>Platz {row?.rank}, {row?.points} Punkte</small></span>
+        <span class="what"><span class="name">{team?.short}</span><small>Platz {row?.rank}, {league.sport === 'basketball' ? `${row?.won} ${row?.won === 1 ? 'Sieg' : 'Siege'}` : `${row?.points} Punkte`}</small></span>
         <span class="last">{last.map((x) => <Result key={x.id} o={outcome(x, slug)} />)}</span>
       </div>
     ))}</div></section>

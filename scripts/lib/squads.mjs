@@ -135,11 +135,42 @@ function readTable(table) {
 /** Kadervorlage im Eishockey, ein Eishockeykader/Spieler-Block je Spieler. */
 export function hockeyTemplate(text) {
   return clean(text).split(/\{\{Eishockeykader\/Spieler/).slice(1).map((block) => {
-    const f = (k) => new RegExp(`\\|\\s*${k}\\s*=[ \\t]*(.*)`).exec(block)?.[1].trim() || undefined;
+    // Manche Vorlagen schreiben alles in eine Zeile, der Wert endet dann beim nächsten Feld.
+    const f = (k) => new RegExp(`\\|\\s*${k}\\s*=[ \\t]*((?:\\[\\[[^\\]]*\\]\\]|\\{\\{[^{}]*\\}\\}|[^|{}\\n])*)`).exec(block)?.[1].trim() || undefined;
     const name = [f('Vorname'), f('Nachname')].filter(Boolean).join(' ');
     const pos = f('Position') ?? '';
     return tidy({ name, article: f('Link') ?? name, pos: /^G/.test(pos) ? 'G' : /^D/.test(pos) ? 'D' : 'F', no: /\d+/.exec(f('Nummer') ?? '')?.[0], born: date(f('Geburtsdatum') ?? ''), nation: /^[A-Z]{3}$/.test(f('Ländercode') ?? '') ? f('Ländercode') : undefined, since: /\d{4}/.exec(f('Seit') ?? '')?.[0], place: plain(f('Geburtsort') ?? '') || undefined });
   }).filter((p) => p.name);
+}
+
+const COURT = { Guards: 'Guard', Forwards: 'Forward', Centers: 'Center', Center: 'Center' };
+/**
+ * Basketball: {{BB Roster/Titel|saison=…}}, danach je Spieler ein {{BB Roster/Spieler|nr=…|nat=…|name=…}}.
+ * Viele Artikel zeigen noch den Kader einer früheren Saison. Der bleibt weg, ebenso der der Frauen.
+ */
+export function basketballRoster(text, season) {
+  const t = clean(text);
+  const now = new RegExp(`${season}/(${season + 1}|${String(season + 1).slice(2)})\\b`);
+  for (const hit of t.matchAll(/\{\{BB Roster\/Titel/g)) {
+    const end = t.slice(hit.index + 5).search(/\{\{BB Roster\/(?:Titel|Ende)/);
+    const block = t.slice(hit.index, end < 0 ? undefined : hit.index + 5 + end);
+    const [head] = block.split(/\{\{BB Roster\/(?!Titel)/);
+    const above = t.slice(0, hit.index).trimEnd().split('\n').pop();
+    if (/Damen|Frauen/i.test(head) || !(now.test(head) || (/^=/.test(above) && now.test(above)))) continue;
+    let pos;
+    const list = [];
+    for (const part of block.split(/\{\{BB Roster\//).slice(1)) {
+      const kind = /^\w+/.exec(part)?.[0];
+      if (COURT[kind]) pos = COURT[kind];
+      if (kind !== 'Spieler') continue;
+      const f = (k) => new RegExp(`\\|\\s*${k}\\s*=\\s*((?:\\[\\[[^\\]]*\\]\\]|\\{\\{[^{}]*\\}\\}|[^|{}])*)`).exec(part)?.[1].trim() ?? '';
+      const nation = { GER: 'DEU', SUI: 'CHE', DEN: 'DNK', CRO: 'HRV', SLO: 'SVN', GRE: 'GRC', LAT: 'LVA', BUL: 'BGR', POR: 'PRT', NED: 'NLD', NGR: 'NGA' }[f('nat')] ?? f('nat');
+      const p = person(f('name'));
+      if (p.name) list.push(tidy({ ...p, pos, no: /\d+/.exec(plain(f('nr')))?.[0], born: date(f('geburt')), nation: /^[A-Z]{3}$/.test(nation) ? nation : undefined }));
+    }
+    if (list.length >= 8) return list;
+  }
+  return [];
 }
 
 /** Notlösung: Navigationsleiste, die nur Namen enthält. */

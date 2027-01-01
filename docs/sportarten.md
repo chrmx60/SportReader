@@ -19,7 +19,9 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 5. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen zeigt die Ansicht für Turniere.
 6. `cup: true` steht für einen Wettbewerb neben der Liga (Europapokale, Kürzel `short` für Spielzeilen). Die Spiele erscheinen beim Verein zusammen mit der Liga, im Tab Tabelle wechselt man den Wettbewerb, K.-o.-Runden zeigt `<Stages>`, sobald es welche gibt. Vereine ohne Liga in der App hängen direkt am Pokal. Die Prognose der Ligaphase ist an der Champions League 2025/26 geprüft (Fehler 0,115 statt 0,181 bei „Tabelle bleibt so“). Für Premier League, Eredivisie und Frauen-Bundesliga fehlen vollständige Vorsaisons zum Prüfen, dort rechnet dasselbe Fußballmodell ohne eigenen Test.
 7. Ein Pokal aus `config/series.json` mit `teams: club` erscheint von selbst auch bei den Vereinen, `index.json` nennt unter `cups` die Teilnehmer. Nicht doppelt als Liga eintragen.
-8. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
+8. TheSportsDB zählt Runden nach der Hauptrunde mit festen Nummern (125 Viertelfinale, 150 Halbfinale, 200 Finale, im Basketball 170 und 180 Play-in). Sie stehen als `finals` neben `rounds`. Spielt ein Wettbewerb in Gruppen, nennt `groups` die Abschnitte (`to`: letzter Spieltag).
+9. Eine Liga einzeln laden, samt News für alle ihre Vereine: `ONLY=bbl npm run data`.
+10. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
 
 ## Ohne Vereine
 
@@ -62,9 +64,11 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Champions, Europa und Conference League (eingebaut) | OpenLigaDB `ucl`, `uel2026`, `uecl2026` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
 | Champions League der Frauen | OpenLigaDB `WCL` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
 | DFB-Pokal, Nations League, WM 2026 | OpenLigaDB `dfb`, `nla`, `wm26` | vollständig, `dfb` und `nla` eingebaut |
-| Champions Hockey League | OpenLigaDB `CHL` | vollständig |
+| Champions Hockey League (eingebaut) | OpenLigaDB `CHL` | vollständig, Tabelle 2026/27 gleich wie Wikipedia |
 | La Liga, Serie A, Ligue 1 (eingebaut) | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
-| Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
+| Basketball-Bundesliga (eingebaut) | TheSportsDB 4441 | Spielplan, Ergebnisse, Viertel. Bilanzen und Körbe stimmen mit der Wikipedia überein, in einem Spiel weicht ein Punkt ab. Bayern gegen Frankfurt (30. Spieltag) fehlt bei der Quelle |
+| DEL2 (eingebaut) | TheSportsDB 4936 | Spielplan und Ergebnisse, Tabelle samt Verlängerungen gleich wie Wikipedia. Playoffs 2025/26 fehlen bei der Quelle, im März nachsehen |
+| EHF Champions League (eingebaut) | TheSportsDB 4980 | Vorrunde mit Gruppen und Halbzeitständen, alle 72 Ergebnisse gleich wie Wikipedia. Die Hauptrunde war am 1. Januar 2027 noch nicht eingetragen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen, eingebaut. Das Halbfinale fehlt, bis es jemand einträgt |
 | Skispringen, Ski alpin, Biathlon | deutsche und englische Wikipedia | eingebaut, siehe unten |
 | Tennis, ATP und WTA | deutsche Wikipedia, Ranglisten englisch | eingebaut, siehe unten |

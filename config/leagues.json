@@ -85,5 +85,23 @@
     "key": "uecl", "name": "Conference League", "short": "ECL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "uecl2026",
     "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
     "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
+  },
+  {
+    "key": "bbl", "name": "Basketball-Bundesliga", "sport": "basketball", "provider": "thesportsdb", "id": "4441", "rounds": 34, "finals": [170, 180, 125, 150, 200], "duel": true,
+    "zones": [{ "to": 6, "label": "Playoffs" }, { "to": 10, "label": "Play-in" }, { "to": 16 }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "del2", "name": "DEL2", "sport": "hockey", "provider": "thesportsdb", "id": "4936", "rounds": 52, "finals": [125, 150, 200],
+    "playoffs": { "byes": 6, "wins": [2, 4, 4, 4] },
+    "goals": [{ "label": "Meister", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Halbfinale", "stage": "semi" }, { "label": "Direkt im Viertelfinale", "to": 6 }, { "label": "Playoffs", "to": 10 }, { "label": "Playdowns", "from": 11, "to": 14 }],
+    "zones": [{ "to": 6, "label": "Playoffs" }, { "to": 10, "label": "1. Playoff-Runde" }, { "to": 14, "label": "Playdowns" }]
+  },
+  {
+    "key": "chl", "name": "Champions Hockey League", "short": "CHL", "sport": "hockey", "cup": true, "abroad": true, "wins": true, "provider": "openligadb", "id": "CHL",
+    "zones": [{ "to": 16, "label": "Achtelfinale" }, { "to": 24 }]
+  },
+  {
+    "key": "ehf-cl", "name": "EHF Champions League", "short": "CL", "sport": "handball", "cup": true, "abroad": true, "provider": "thesportsdb", "id": "4980", "rounds": 14, "finals": [125, 150, 200],
+    "groups": [{ "name": "Vorrunde", "to": 6, "advance": 2 }, { "name": "Hauptrunde", "to": 14, "advance": 4, "carry": true }]
   }
 ]
