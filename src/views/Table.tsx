@@ -1,23 +1,59 @@
 import { useState } from 'preact/hooks';
 import { standings, type Scope } from '../lib/table';
 import { signed } from '../lib/format';
-import { teamUrl } from '../router';
+import { stagesOf } from '../lib/cup';
+import { gameUrl, teamUrl } from '../router';
+import { teamOf, useStore } from '../store';
 import { Info, Logo, Menu, Segments } from '../ui/parts';
+import { Stages } from './cup/Stages';
 import { Forecast } from './Forecast';
 import type { ViewProps } from './Team';
 
-export function Table(props: ViewProps) {
-  const [view, setView] = useState<'now' | 'end'>('now');
-  if (!props.league.forecast) return <Standings {...props} />;
+/** Der zuletzt gewählte Wettbewerb je Verein, damit „Zurück“ wieder dort landet. */
+const chosen = new Map<string, string>();
+
+export function Table({ slug, league, leagues }: ViewProps) {
+  const [key, setKey] = useState(chosen.get(slug) ?? league.key);
+  const shown = leagues.find((l) => l.key === key) ?? league;
   return (
     <>
-      <Segments label="Tabelle" value={view} onChange={setView} options={[{ value: 'now', label: 'Aktuell' }, { value: 'end', label: 'Prognose' }]} />
-      {view === 'now' ? <div class="below-segments"><Standings {...props} /></div> : <Forecast {...props} />}
+      {leagues.length > 1 && (
+        <div class="competition"><Menu label="Wettbewerb" value={shown.key} onChange={(k) => { chosen.set(slug, k); setKey(k); }} options={leagues.map((l) => ({ value: l.key, label: l.name }))} /></div>
+      )}
+      <Competition key={shown.key} slug={slug} league={shown} />
     </>
   );
 }
 
-function Standings({ slug, league }: ViewProps) {
+type Props = Pick<ViewProps, 'slug' | 'league'>;
+type View = 'now' | 'end' | 'knockout';
+function Competition(props: Props) {
+  const { league } = props;
+  const knockout = league.cup && stagesOf(league).length > 0;
+  if (knockout && !league.matches.some((m) => /spieltag/i.test(m.roundName ?? ''))) return <Bracket {...props} />;
+  const options: { value: View; label: string }[] = [{ value: 'now', label: league.cup ? 'Ligaphase' : 'Aktuell' }];
+  if (league.forecast) options.push({ value: 'end', label: 'Prognose' });
+  if (knockout) options.push({ value: 'knockout', label: 'K.-o.-Runde' });
+  const [view, setView] = useState<View>(knockout ? 'knockout' : 'now');
+  if (options.length === 1) return <Standings {...props} />;
+  return (
+    <>
+      <Segments label="Tabelle" value={view} onChange={setView} options={options} />
+      {view === 'end' ? <Forecast {...props} /> : <div class="below-segments">{view === 'now' ? <Standings {...props} />
+        : <Bracket {...props} />}</div>}
+    </>
+  );
+}
+
+/** Ein Spiel öffnet sich beim eigenen Verein, sonst beim ersten, den die App kennt. */
+function Bracket({ slug, league }: Props) {
+  const s = useStore();
+  const known = (x: string) => !!teamOf(s, x);
+  return <Stages id={league.key} play={league} own={slug} teamHref={(x) => (known(x) ? teamUrl(x) : undefined)}
+    href={(m) => gameUrl([m.home, m.away].includes(slug) ? slug : known(m.home) ? m.home : m.away, m.id)} />;
+}
+
+function Standings({ slug, league }: Props) {
   const [scope, setScope] = useState<Scope>('all');
   const rows = standings(league, scope);
   const team = (x: string) => league.teams.find((t) => t.slug === x)!;

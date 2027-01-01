@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
 import { date, hockeyTemplate, nameTemplate, squadTable } from '../scripts/lib/squads.mjs';
 import { facts, honours, section, sections } from '../src/lib/article.ts';
 import { readBio, readSeasons, years } from '../src/lib/bio.ts';
@@ -152,4 +153,23 @@ test('Saisonstatistik mit Platzhalterspalten', () => {
   const t = readSeasons(wiki);
   assert.deepEqual(t.labels, ['Sp', 'T', 'V']);
   assert.deepEqual(t.rows, [{ season: '2024/25', team: 'Grizzlys Wolfsburg', league: 'DEL', main: ['47', '4', '4'], playoffs: ['17', '1', '1'] }, { season: '2023/24', team: 'Grizzlys Wolfsburg', league: 'DEL', main: ['50', '5', '3'], playoffs: ['', '', ''] }]);
+});
+
+test('Kader ausländischer Vereine und der Frauen', () => {
+  const fs = Array.from({ length: 15 }, (_, i) => `{{Fs player|no=${i + 1}|nat=ESP|pos=${i ? 'DF' : 'GK'}|name=[[Spieler ${'abcdefghijklmno'[i]} (Fußballspieler)|Spieler ${'abcdefghijklmno'[i]}]] {{Kapitän}}|other=Leihe}}`).join('\n');
+  const a = squadTable(`== Kader ==\n{{Fs start}}\n${fs}\n{{Fs end}}`);
+  assert.equal(a.length, 15);
+  assert.deepEqual(a[0], { name: 'Spieler a', article: 'Spieler a (Fußballspieler)', pos: 'G', no: '1', nation: 'ESP' });
+  const col = (n) => `|\n{| class="x"\n${Array.from({ length: 4 }, (_, i) => `| {{0}}${i + 1} || {{DEU|#}} || [[Frau ${n}${'abcd'[i]}]]`).join('\n|-\n')}\n|}`;
+  const b = squadTable(`== Kader ==\n{| class="wikitable"\n! Tor\n! Abwehr\n! Mittelfeld\n! Angriff\n|-\n${['t', 'a', 'm', 's'].map(col).join('\n')}\n|}`);
+  assert.equal(b.length, 16);
+  assert.deepEqual(b[4], { name: 'Frau aa', article: 'Frau aa', pos: 'D', no: '1', nation: 'DEU' });
+});
+
+test('Frühere Mitspieler: gleicher Verein, mehr als ein gemeinsames Jahr, heute nicht zusammen', () => {
+  const career = { a: [{ c: 'FC X', f: 2018, t: 2021 }], b: [{ c: 'fc x', f: 2019, t: 2023 }], c: [{ c: 'FC X', f: 2020, t: 2021 }], d: [{ c: 'FC X', f: 2018, t: 2021 }] };
+  const players = [{ id: 'a', team: '1' }, { id: 'b', team: '2' }, { id: 'c', team: '3' }, { id: 'd', team: '1' }];
+  const all = findMates(players, (id) => career[id]);
+  assert.deepEqual(all.a.map(([id, , from, to]) => [id, from, to]), [['b', 2019, 2021], ['c', 2020, 2021]]);
+  assert.ok(Array.from({ length: 50 }, (_, i) => shelf(`Q${i}`)).every((n) => n >= 0 && n < SHELVES));
 });
