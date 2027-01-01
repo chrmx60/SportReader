@@ -139,3 +139,12 @@ test('Playoffbaum: Favoriten, eigene Wahl mit Neusetzung, echter Serienstand', (
   const real = bracket({ matches: games }, tree, [[], ['t0']])[1].find((s) => s.a === 't0');
   assert.deepEqual([real.score, real.done, real.winner], [[0, 4], true, 't7']);
 });
+
+test('Prognose Handball: zwei Punkte je Sieg, Ergebnisse nah an den echten', () => {
+  const league = { ...season(12, 0.5), sport: 'handball' };
+  league.matches = league.matches.map((m) => (m.status === 'final' ? { ...m, hs: m.hs + 29, as: m.as + 29 } : m));
+  const r = simulate(league, { runs: 300 });
+  // 132 Spiele, je zwei Punkte
+  assert.ok(Math.abs(total(r.map((t) => t.points)) - 264) < 1e-6);
+  assert.ok(r[0].ranks[0] > 0.6);
+});

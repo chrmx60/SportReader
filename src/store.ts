@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
 import { seriesOf, type Series } from './lib/series';
+import { update } from './lib/version';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
@@ -130,12 +131,27 @@ export function toggle(slug: string) {
 }
 export const shareUrl = () => `${location.origin}${location.pathname}?teams=${state.followed.join(',')}`;
 
+/** Laufende Spiele eines Turniers, höchstens acht auf einmal. */
+async function pollCup(slug: string) {
+  const running = (state.series[slug]?.cup?.matches ?? []).filter(inWindow).slice(0, 8);
+  const fresh = new Map<string, Match>();
+  await Promise.all(running.map(async (m) => {
+    try {
+      const raw = fromOpenLiga(await (await fetch(`https://api.openligadb.de/getmatchdata/${m.id.slice(1)}`)).json());
+      fresh.set(m.id, { ...raw, home: m.home, away: m.away });
+    } catch { /* nächster Versuch in einer Minute */ }
+  }));
+  const series = state.series[slug];
+  if (fresh.size && series.cup) set({ series: { ...state.series, [slug]: { ...series, cup: { ...series.cup, matches: series.cup.matches.map((m) => fresh.get(m.id) ?? m) } } } });
+}
+
 /* Laufende Spiele der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
 const inWindow = (m: Match) => {
   const age = Date.now() - Date.parse(m.utc);
   return m.status !== 'final' && m.id.startsWith('o') && age > -60e3 && age < 5 * 3600e3;
 };
 async function pollLive() {
+  await Promise.all([...state.followed, ...state.visited].map(pollCup));
   for (const slug of [...state.followed, ...state.visited]) {
     const league = leagueOf(state, slug);
     const match = league?.matches.find((m) => (m.home === slug || m.away === slug) && inWindow(m));
@@ -156,12 +172,12 @@ export function start() {
   setInterval(() => {
     if (document.hidden) return;
     minutes++;
-    if (minutes % 5 === 0) refresh();
+    if (minutes % 5 === 0) { update(false); refresh(); }
     else pollLive();
   }, 60e3);
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (Date.now() - hiddenAt > 60e3) refresh();
+    else if (Date.now() - hiddenAt > 60e3) update(true).then((reloads) => { if (!reloads) refresh(); });
   });
 }

@@ -38,7 +38,7 @@ function SeriesRow({ info }: { info: SeriesInfo }) {
   const on = useStore().followed.includes(info.key);
   return (
     <li class="row">
-      <a class="search-team" href={sportUrl(info.key)}><Logo slug={info.key} size={36} /><span class="name">{info.name}</span></a>
+      <a class="search-team" href={sportUrl(info.key)}><Logo slug={info.key} size={36} /><span class="what"><span class="name">{info.name}</span></span></a>
       <button type="button" class="icon-button" aria-pressed={on} aria-label={`${info.name} ${on ? 'entfernen' : 'hinzufügen'}`} onClick={() => toggle(info.key)}><Icon name={on ? 'check' : 'plus'} size={20} /></button>
     </li>
   );
@@ -46,11 +46,15 @@ function SeriesRow({ info }: { info: SeriesInfo }) {
 
 /** Alles nach Sportart. Ligen führen zu ihren Vereinen, alles andere lässt sich direkt hinzufügen. */
 function Browse({ leagues }: { leagues: Index['leagues'] }) {
-  const sports = [...new Set(leagues.map((l) => l.sport))];
+  const sports = [...new Set([...leagues.map((l) => SPORT_NAMES[l.sport]), ...SERIES.map((x) => x.sport)])];
   return (
     <>
-      {sports.map((x) => <section key={x}><h2>{SPORT_NAMES[x]}</h2><div class="list">{leagues.filter((l) => l.sport === x).map((l) => <Row key={l.key} href={`#/suche/${l.key}`} name={l.name} />)}</div></section>)}
-      {[...new Set(SERIES.map((x) => x.sport))].map((x) => <section key={x}><h2>{x}</h2><ul class="list">{SERIES.filter((i) => i.sport === x).map((i) => <SeriesRow key={i.key} info={i} />)}</ul></section>)}
+      {sports.map((x) => (
+        <section key={x}><h2>{x}</h2><ul class="list">
+          {leagues.filter((l) => SPORT_NAMES[l.sport] === x).map((l) => <Row key={l.key} href={`#/suche/${l.key}`} name={l.name} />)}
+          {SERIES.filter((i) => i.sport === x).map((i) => <SeriesRow key={i.key} info={i} />)}
+        </ul></section>
+      ))}
       <section><h2>Nachschlagen</h2><div class="list"><Row href="#/suche/weitere" name="Weitere Ligen" /></div></section>
     </>
   );

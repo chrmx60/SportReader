@@ -88,6 +88,10 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 @media (prefers-color-scheme: dark) { .logo { background: #f4f4f6; border-radius: 50%; color: #48484a; } .logo img { width: 74%; height: 74%; } }
 .club-card .logo, .club-hero .logo, .club-mini .logo { background: #fff; border-radius: 50%; color: #48484a; }
 :is(.club-card, .club-hero, .club-mini) .logo img, .white-logo img { width: 76%; height: 76%; }
+/* Flaggen sind schon rund. Der feine Rand hält weiße Felder zusammen. */
+.logo.logo.flag { background: none; }
+.logo.logo.flag img { width: 92%; height: 92%; border-radius: 50%; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25); }
+.logo.logo:empty { background: none; }
 .logo.white-logo { background: #111 !important; border-radius: 50%; }
 
 /* Startseite */
@@ -142,6 +146,7 @@ a.club-card:active { scale: 0.965; transition-duration: 0.12s; }
 .segments { position: relative; display: flex; padding: 2px; border-radius: 20px; background: var(--fill); }
 .segments::before { content: ''; position: absolute; inset: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 18px; background: var(--segment); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.35s var(--spring); }
 .segments button { position: relative; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 8px; text-align: center; font-size: 0.882rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { .segments button { padding: 0 2px; } }
 .segments button::after { content: ''; position: absolute; inset: -6px 0; }
 .segments button[aria-pressed='true'] { font-weight: 600; }
 .menu { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-weight: 600; }
