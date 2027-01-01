@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
 import { seriesOf, type Series } from './lib/series';
+import { update } from './lib/version';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
@@ -171,12 +172,12 @@ export function start() {
   setInterval(() => {
     if (document.hidden) return;
     minutes++;
-    if (minutes % 5 === 0) refresh();
+    if (minutes % 5 === 0) { update(false); refresh(); }
     else pollLive();
   }, 60e3);
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now();
-    else if (Date.now() - hiddenAt > 60e3) refresh();
+    else if (Date.now() - hiddenAt > 60e3) update(true).then((reloads) => { if (!reloads) refresh(); });
   });
 }
