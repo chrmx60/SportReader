@@ -1,6 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { League } from '../../lib/types';
 import { ranking, show, type Entity, type Metric } from '../../lib/metrics';
+import { isItem, resolveId } from '../../lib/lookup';
 import { Logo, Menu, Sheet } from '../../ui/parts';
 import { Career } from './Career';
 import { groupsOf, teamIn, type Pool, type Rich } from './data';
@@ -16,13 +17,16 @@ export function PlayerSheet({ entity: e, kind, league, rich, pool, year, onClose
   const groups = groupsOf(pool.metrics);
   const [group, setGroup] = useState(groups[0]);
   const [metric, setMetric] = useState<Metric | null>(null);
+  const [profile, setProfile] = useState(false);
+  // Wer nur in früheren Saisons gespielt hat, hat oft kein Profil.
+  useEffect(() => { let on = true; resolveId(e.id).then((id) => on && setProfile(isItem(id))); return () => { on = false; }; }, [e.id]);
   const p = rich?.players.find((x) => x.id === e.id);
   const team = teamIn(league, e.team);
   const cells = kind === 'skaters' ? rich?.shots.p[e.id] : undefined;
   const facts = p ? [POS[p.pos], p.no != null && `Nr. ${p.no}`, p.born && `${age(p.born)} Jahre`].filter(Boolean).join(', ') : team?.name;
   return (
     <Sheet title={e.name} onClose={onClose}>
-      <div class="player-id"><Logo team={team} size={44} /><span>{facts}</span><button type="button" class="text-button" onClick={() => onCompare([year ? `${e.id}@${year}` : e.id])}>Vergleichen</button></div>
+      <div class="player-id"><Logo team={team} size={44} /><span>{facts}</span><span class="player-actions">{profile && <a class="text-button" href={`#/spieler/${e.id}`}>Profil</a>}<button type="button" class="text-button" onClick={() => onCompare([year ? `${e.id}@${year}` : e.id])}>Vergleichen</button></span></div>
       <div>
         {groups.length > 1 && <Menu label="Bereich" value={group} onChange={setGroup} options={groups.map((g) => ({ value: g, label: g }))} />}
         <div class="list values">
