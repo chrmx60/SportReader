@@ -46,7 +46,8 @@ export class Gate extends DurableObject {
       if (this.recent[kind].length >= LIMIT[kind]) return page ? this.answer(page) : { status: 429 };
       this.recent[kind].push(now);
       const before = page?.body;
-      page = { at: now, body: load(source.url).catch(() => before ?? null) };
+      page = { at: now };
+      page.body = load(source.url).catch((e) => { page.error = e.message.slice(0, 100); return before ?? null; });
       this.pages.set(source.url, page);
     }
     return this.answer(page);
@@ -54,7 +55,7 @@ export class Gate extends DurableObject {
 
   async answer(page) {
     const body = await page.body;
-    return body == null ? { status: 502 } : { status: 200, body };
+    return body == null ? { status: 502, error: page.error } : { status: 200, body };
   }
 }
 
@@ -70,7 +71,8 @@ export default {
     };
     const [, slug, i] = new URL(request.url).pathname.match(/^\/([a-z0-9-]{1,60})\/(\d{1,2})$/) ?? [];
     if (request.method !== 'GET' || !slug) return new Response(null, { status: 404, headers });
-    const { status, body } = await env.GATE.get(env.GATE.idFromName('gate')).page(slug, Number(i));
+    const { status, body, error } = await env.GATE.get(env.GATE.idFromName('gate')).page(slug, Number(i));
+    if (error) headers['X-Grund'] = encodeURIComponent(error); // warum die Quelle nicht antwortet
     return new Response(body ?? null, { status, headers });
   },
 };

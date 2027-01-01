@@ -47,3 +47,8 @@ test('Zwischenstelle: nur bekannte Quellen, höchstens einmal pro Minute, mit Ob
   for (let i = 1; i < 40; i++) codes.push((await ask(`/aev/${i}`)).status);
   assert.deepEqual([codes.filter((c) => c === 200).length, codes.at(-1)], [29, 429]);
 });
+test('Zwischenstelle nennt den Grund, wenn eine Quelle ausfällt', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => (url.endsWith('/aev.json') ? new Response('{"sources":[{"url":"https://b.de/0"}]}') : new Response('', { status: 403 })));
+  const res = await (await worker())('/aev/0');
+  assert.deepEqual([res.status, res.headers.get('X-Grund')], [502, '403']);
+});
