@@ -1,4 +1,4 @@
-/** Wächter: stößt den Datenlauf wieder an, wenn die Kette aus Datenlauf und Takt abgerissen ist. Läuft in wecker.yml. */
+/** Wächter: stößt den Datenlauf wieder an, wenn die Kette aus Datenlauf und Takt abgerissen ist. Läuft in wecker.yml und wache.yml. */
 import { api, report, runs, start } from './lib/github.mjs';
 import { chain, failing } from './lib/health.mjs';
 
@@ -14,4 +14,4 @@ await report('Datenlauf steht', [
   failing(data) && `Die letzten drei Datenläufe sind gescheitert: ${link}/workflows/data.yml`,
 ].filter(Boolean).join('\n\n'));
 // GitHub schaltet Abläufe mit Zeitplan nach 60 Tagen ohne Änderung im Repository ab. Erneutes Einschalten setzt die Frist zurück.
-for (const f of ['wecker.yml', 'data.yml', 'takt.yml', 'lookup.yml']) await api(`actions/workflows/${f}/enable`, { method: 'PUT' }).catch((e) => console.warn(e.message));
+for (const f of ['wecker.yml', 'wache.yml', 'data.yml', 'takt.yml', 'lookup.yml']) await api(`actions/workflows/${f}/enable`, { method: 'PUT' }).catch((e) => console.warn(e.message));
