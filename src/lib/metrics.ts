@@ -29,7 +29,7 @@ const pts = (v: Values) => v.g + v.a1 + v.a2;
 const tries = (v: Values) => v.sog + v.miss + v.bkd;
 
 const XG = 'Erwartete Tore schätzen für jeden Schuss, wie oft er im Schnitt ins Tor geht, nach Entfernung, Winkel, Nachschuss und Überzahl.';
-const CORSI = 'Anteil an allen Schussversuchen bei 5 gegen 5, während der Spieler auf dem Eis ist. Über 50 heißt: Sein Team schießt öfter als der Gegner.';
+const CORSI = 'Anteil an allen Schussversuchen bei 5 gegen 5, während der Spieler auf dem Eis ist. Über 50 heißt: Sein Team schießt öfter als der Gegner.';
 
 export const SKATER: Metric[] = [
   { id: 'pts', label: 'Punkte', group: 'Scorerwerte', format: 'n', value: pts },
@@ -39,7 +39,7 @@ export const SKATER: Metric[] = [
   { id: 'ppg', label: 'Punkte pro Spiel', group: 'Scorerwerte', format: 'd', rate: true, value: (v) => div(pts(v), v.gp) },
   { id: 'p60', label: 'Punkte pro 60 Min.', group: 'Scorerwerte', format: 'd', rate: true, value: per60(pts) },
   { id: 'g60', label: 'Tore pro 60 Min.', group: 'Scorerwerte', format: 'd', rate: true, value: per60((v) => v.g) },
-  { id: 'p560', label: 'Punkte pro 60 Min. bei 5 gegen 5', group: 'Scorerwerte', format: 'd', rate: true, value: per60((v) => v.p5, 'toi5') },
+  { id: 'p560', label: 'Punkte pro 60 Min. bei 5 gegen 5', group: 'Scorerwerte', format: 'd', rate: true, value: per60((v) => v.p5, 'toi5') },
   { id: 'ppp', label: 'Punkte in Überzahl', group: 'Scorerwerte', format: 'n', value: (v) => v.ppg + v.ppa },
   { id: 'ppgoals', label: 'Tore in Überzahl', group: 'Scorerwerte', format: 'n', value: (v) => v.ppg },
   { id: 'shg', label: 'Tore in Unterzahl', group: 'Scorerwerte', format: 'n', value: (v) => v.shg },
@@ -56,14 +56,14 @@ export const SKATER: Metric[] = [
   { id: 'slot', label: 'Abschlüsse aus dem Slot', group: 'Abschluss', format: 'n', value: (v) => v.slot },
   { id: 'hit', label: 'Anteil aufs Tor', group: 'Abschluss', format: 'p', rate: true, value: (v) => div(v.sog, tries(v), 100) },
 
-  { id: 'cf', label: 'Corsi', group: 'Einfluss bei 5 gegen 5', format: 'p', rate: true, value: share('cf', 'ca'), info: CORSI },
-  { id: 'cfr', label: 'Corsi im Teamvergleich', group: 'Einfluss bei 5 gegen 5', format: 's', rate: true, value: relative('cf', 'ca'), info: 'Corsi mit ihm auf dem Eis minus Corsi seines Teams ohne ihn, in Prozentpunkten.' },
-  { id: 'xgf', label: 'Anteil erwarteter Tore', group: 'Einfluss bei 5 gegen 5', format: 'p', rate: true, value: share('xgf', 'xga'), info: XG },
-  { id: 'xgfr', label: 'Erwartete Tore im Teamvergleich', group: 'Einfluss bei 5 gegen 5', format: 's', rate: true, value: relative('xgf', 'xga'), info: 'Anteil erwarteter Tore mit ihm auf dem Eis minus Anteil seines Teams ohne ihn, in Prozentpunkten.' },
-  { id: 'gf', label: 'Anteil der Tore', group: 'Einfluss bei 5 gegen 5', format: 'p', rate: true, value: share('gf', 'ga') },
-  { id: 'pdo', label: 'PDO', group: 'Einfluss bei 5 gegen 5', format: 'e', rate: true, info: 'Schussquote plus Fangquote seines Teams, während er auf dem Eis ist. Um 100 ist normal, deutlich darüber oder darunter gleicht sich meist wieder an.',
+  { id: 'cf', label: 'Corsi', group: 'Einfluss bei 5 gegen 5', format: 'p', rate: true, value: share('cf', 'ca'), info: CORSI },
+  { id: 'cfr', label: 'Corsi im Teamvergleich', group: 'Einfluss bei 5 gegen 5', format: 's', rate: true, value: relative('cf', 'ca'), info: 'Corsi mit ihm auf dem Eis minus Corsi seines Teams ohne ihn, in Prozentpunkten.' },
+  { id: 'xgf', label: 'Anteil erwarteter Tore', group: 'Einfluss bei 5 gegen 5', format: 'p', rate: true, value: share('xgf', 'xga'), info: XG },
+  { id: 'xgfr', label: 'Erwartete Tore im Teamvergleich', group: 'Einfluss bei 5 gegen 5', format: 's', rate: true, value: relative('xgf', 'xga'), info: 'Anteil erwarteter Tore mit ihm auf dem Eis minus Anteil seines Teams ohne ihn, in Prozentpunkten.' },
+  { id: 'gf', label: 'Anteil der Tore', group: 'Einfluss bei 5 gegen 5', format: 'p', rate: true, value: share('gf', 'ga') },
+  { id: 'pdo', label: 'PDO', group: 'Einfluss bei 5 gegen 5', format: 'e', rate: true, info: 'Schussquote plus Fangquote seines Teams, während er auf dem Eis ist. Um 100 ist normal, deutlich darüber oder darunter gleicht sich meist wieder an.',
     value: (v) => (v.sf > 0 && v.sa > 0 ? 100 * (v.gf / v.sf + 1 - v.ga / v.sa) : null) },
-  { id: 'pm', label: 'Plus/Minus', group: 'Einfluss bei 5 gegen 5', format: 's', value: (v) => v.plus - v.minus },
+  { id: 'pm', label: 'Plus/Minus', group: 'Einfluss bei 5 gegen 5', format: 's', value: (v) => v.plus - v.minus },
 
   { id: 'toi', label: 'Eiszeit pro Spiel', group: 'Eiszeit', format: 't', rate: true, value: (v) => div(v.toi, v.gp) },
   { id: 'toipp', label: 'In Überzahl pro Spiel', group: 'Eiszeit', format: 't', rate: true, value: (v) => div(v.toipp, v.gp) },
@@ -131,10 +131,10 @@ const HOCKEY: Metric[] = [
   { id: 'xga', label: 'Erwartete Gegentore pro Spiel', group: 'Abwehr', format: 'd', low: true, value: g('xga'), info: XG },
   { id: 'slota', label: 'Abschlüsse gegen aus dem Slot pro Spiel', group: 'Abwehr', format: 'e', low: true, value: g('slota') },
   { id: 'blk', label: 'Geblockte Schüsse pro Spiel', group: 'Abwehr', format: 'e', value: g('blk') },
-  { id: 'cf', label: 'Corsi', group: 'Spiel bei 5 gegen 5', format: 'p', value: share('cf5', 'ca5'), info: 'Anteil an allen Schussversuchen bei 5 gegen 5. Über 50 heißt: Das Team schießt öfter als der Gegner.' },
-  { id: 'xg5', label: 'Anteil erwarteter Tore', group: 'Spiel bei 5 gegen 5', format: 'p', value: share('xgf5', 'xga5'), info: XG },
-  { id: 'g5', label: 'Anteil der Tore', group: 'Spiel bei 5 gegen 5', format: 'p', value: share('gf5', 'ga5') },
-  { id: 'pdo', label: 'PDO', group: 'Spiel bei 5 gegen 5', format: 'e', info: 'Schussquote plus Fangquote. Um 100 ist normal, deutlich darüber oder darunter gleicht sich meist wieder an.', value: (v) => (v.sf5 > 0 && v.sa5 > 0 ? 100 * (v.gf5 / v.sf5 + 1 - v.ga5 / v.sa5) : null) },
+  { id: 'cf', label: 'Corsi', group: 'Spiel bei 5 gegen 5', format: 'p', value: share('cf5', 'ca5'), info: 'Anteil an allen Schussversuchen bei 5 gegen 5. Über 50 heißt: Das Team schießt öfter als der Gegner.' },
+  { id: 'xg5', label: 'Anteil erwarteter Tore', group: 'Spiel bei 5 gegen 5', format: 'p', value: share('xgf5', 'xga5'), info: XG },
+  { id: 'g5', label: 'Anteil der Tore', group: 'Spiel bei 5 gegen 5', format: 'p', value: share('gf5', 'ga5') },
+  { id: 'pdo', label: 'PDO', group: 'Spiel bei 5 gegen 5', format: 'e', info: 'Schussquote plus Fangquote. Um 100 ist normal, deutlich darüber oder darunter gleicht sich meist wieder an.', value: (v) => (v.sf5 > 0 && v.sa5 > 0 ? 100 * (v.gf5 / v.sf5 + 1 - v.ga5 / v.sa5) : null) },
   { id: 'pp', label: 'Überzahlquote', group: 'Über- und Unterzahl', format: 'p', value: (v) => div(v.ppg, v.ppn, 100) },
   { id: 'pk', label: 'Unterzahlquote', group: 'Über- und Unterzahl', format: 'p', value: (v) => div(v.pkn - v.ppga, v.pkn, 100) },
   { id: 'ppn', label: 'Überzahlspiele pro Spiel', group: 'Über- und Unterzahl', format: 'd', value: g('ppn') },

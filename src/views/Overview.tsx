@@ -17,7 +17,7 @@ export function Overview({ slug, league }: ViewProps) {
       {main && <a class="duel-button" href={gameUrl(slug, main.id)}><Duel match={main} league={league} /></a>}
       <a class="row squad-link" href={teamUrl(slug, 'kader')}>Kader<Icon name="chevron" size={14} /></a>
       {last.length > 0 && <section><h2>Zuletzt</h2><div class="list">{last.map((m) => <MatchRow key={m.id} match={m} league={league} own={slug} />)}</div></section>}
-      {news.length > 0 && <section><h2><a href={teamUrl(slug, 'news')}>News</a></h2><div class="list">{news.map((i) => <NewsRow key={i.url} item={i} />)}</div></section>}
+      {news.length > 0 && <section><h2><a href={teamUrl(slug, 'news')}>News<Icon name="chevron" size={16} /></a></h2><div class="list">{news.map((i) => <NewsRow key={i.url} item={i} />)}</div></section>}
     </>
   );
 }
