@@ -1,8 +1,13 @@
 import { XMLParser } from 'fast-xml-parser';
 
 const xml = new XMLParser({ ignoreAttributes: false, htmlEntities: true, processEntities: { enabled: true, maxTotalExpansions: 1e6, maxExpandedLength: 1e7 } });
-/** Ticketbörsen und Wettseiten sind keine Nachrichten. */
-const BLOCKED = /(^|\.)(tixio|viagogo|stubhub|ticombo|seatpick|bwin|tipico|bet365|wettbasis|wettfreunde|sportwetten)\./i;
+/** Ticketbörsen, Wettseiten und automatisch umgeschriebene Artikel sind keine Nachrichten. */
+const BLOCKED = /(^|\.)(tixio|viagogo|stubhub|ticombo|seatpick|bwin|tipico|bet365|wettbasis|wettfreunde|sportwetten|lomazoma|loewenmagazin)\./i;
+const NOISE = /^Nachrichten-Archiv|Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten|Prognose & Quoten/i;
+/** Ressortseiten wie /sport/ statt eines Artikels */
+const SECTION = /^(\/[a-z]+){0,2}\/?$/;
+/** Portale, die Artikel anderer Medien übernehmen. Das Original steht vorn. */
+const PORTAL = /(^|\.)(msn|yahoo|onefootball|newsbreak)\./i;
 
 const list = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const text = (x) => (x == null ? '' : typeof x === 'object' ? String(x['#text'] ?? '') : String(x));
@@ -22,14 +27,21 @@ export function realUrl(link) {
   }
 }
 
+const blocked = (url, title) => {
+  const u = new URL(url);
+  return BLOCKED.test(u.hostname) || (SECTION.test(u.pathname) && !u.search) || NOISE.test(title);
+};
+
 export function parseRss(body, source) {
   return list(xml.parse(body)?.rss?.channel?.item).flatMap((i) => {
     const url = realUrl(text(i.link));
     const date = Date.parse(text(i.pubDate));
     const title = clean(i.title).replace(/^[:\s]+/, '');
-    if (!url || !title || BLOCKED.test(new URL(url).hostname) || Number.isNaN(date)) return [];
+    if (!url || !title || Number.isNaN(date) || blocked(url, title)) return [];
     const from = clean(i['News:Source']).replace(/ (on|auf|über|bei|via) MSN.*$/i, '');
-    return [{ title, url, source: from || source, date: new Date(date).toISOString(), kind: 'article', text: clean(i.description) }];
+    const name = from || source;
+    const cut = title.replace(/\s+[|–-]\s+([^|]+)$/, (all, end) => (key(end) === key(name) ? '' : all));
+    return [{ title: cut, url, source: name, date: new Date(date).toISOString(), kind: 'article', text: clean(i.description) }];
   });
 }
 
@@ -44,25 +56,56 @@ export function parseYouTube(body, source) {
   }));
 }
 
-export function relevant(item, match, exclude) {
+/**
+ * Meint der Treffer wirklich den Verein? `strong` reicht allein,
+ * `weak` (Spitzname, Stadt) nur zusammen mit `context`.
+ */
+export function relevant(item, { strong, weak, context, hosts = [] }) {
+  const host = new URL(item.url).hostname.replace(/^www\./, '');
+  if (hosts.includes(host)) return true;
   const hay = `${item.title} ${item.text ?? ''}`;
-  return (!match || new RegExp(match, 'i').test(hay)) && !(exclude && new RegExp(exclude, 'i').test(item.title));
+  return strong.test(hay) || !!(weak && context && weak.test(hay) && context.test(`${hay} ${item.source ?? ''} ${host}`));
 }
 
-const key = (t) => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '').slice(0, 60);
+const address = (url) => {
+  const u = new URL(url);
+  return u.hostname.replace(/^(www|m|amp)\./, '') + u.pathname.replace(/\/(amp\/?)?$/, '') + u.search;
+};
+const plain = (t) => t.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+const key = (t) => plain(t).replace(/[^\p{L}\p{N}]/gu, '');
+const words = (t) => new Set(plain(t).match(/\p{L}{3,}/gu) ?? []);
+const numbers = (t) => (t.match(/\d+/g) ?? []).sort().join();
 
-/** Alte und neue Einträge zusammenführen. Gleiche Adresse oder gleiche Überschrift zählt einmal. */
-export function merge(old, fresh, { now = Date.now(), days = 120, max = 150 } = {}) {
-  const seen = new Set();
-  return [...old, ...fresh]
+/** Dieselbe Agenturmeldung, leicht anders betitelt. Andere Zahlen heißen andere Meldung (Teil 1, Teil 2). */
+function same(a, b) {
+  if (a.key === b.key) return true;
+  if (a.host === b.host || a.numbers !== b.numbers || Math.abs(a.time - b.time) > 2 * 864e5) return false;
+  const small = Math.min(a.words.size, b.words.size);
+  let both = 0;
+  for (const w of a.words) if (b.words.has(w)) both++;
+  return small >= 5 && (both / small >= 0.9 || both / (a.words.size + b.words.size - both) >= 0.75);
+}
+
+/** Alte und neue Einträge zusammenführen. Dieselbe Meldung zählt einmal, weitere Medien stehen in `also`. */
+export function merge(old, fresh, { now = Date.now(), days = 120, max = 300 } = {}) {
+  const taken = new Set(old.flatMap((i) => (i.also ?? []).map((a) => address(a.url))));
+  const groups = [];
+  const order = [...old, ...fresh]
     .filter((i) => Date.parse(i.date) > now - days * 864e5 && Date.parse(i.date) < now + 36e5)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .filter((i) => {
-      const keys = [i.url, key(i.title)];
-      if (keys.some((k) => seen.has(k))) return false;
-      keys.forEach((k) => seen.add(k));
-      return true;
+    .map(({ text: _, ...item }) => {
+      const host = new URL(item.url).hostname;
+      return { item, host, portal: PORTAL.test(host), time: Date.parse(item.date), key: key(item.title), words: words(item.title), numbers: numbers(item.title) };
     })
-    .slice(0, max)
-    .map(({ text: _, ...i }) => i);
+    .sort((a, b) => a.portal - b.portal || a.time - b.time);
+  for (const c of order) {
+    const at = address(c.item.url);
+    if (taken.has(at)) continue;
+    taken.add(at);
+    const lead = groups.find((g) => g.item.kind === c.item.kind && same(g, c));
+    if (!lead) { groups.push(c); continue; }
+    const named = new Set([lead.item.source, ...(lead.item.also ?? []).map((a) => a.source)]);
+    const more = [{ source: c.item.source, url: c.item.url }, ...(c.item.also ?? [])].filter((a) => !named.has(a.source) && named.add(a.source));
+    if (more.length) lead.item.also = [...(lead.item.also ?? []), ...more];
+  }
+  return groups.map((g) => g.item).sort((a, b) => b.date.localeCompare(a.date)).slice(0, max);
 }

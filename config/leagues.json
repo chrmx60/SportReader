@@ -7,7 +7,7 @@
   {
     "key": "del", "name": "PENNY DEL", "sport": "hockey", "provider": "openligadb", "id": "del", "crosscheck": "4925",
     "zones": [{ "to": 6, "label": "Playoffs" }, { "to": 10, "label": "1. Playoff-Runde" }, { "to": 13 }, { "to": 14, "label": "Abstiegsplatz" }],
-    "feeds": [{ "url": "https://newsfeed.kicker.de/news/eishockey", "source": "kicker" }]
+    "feeds": [{ "url": "https://newsfeed.kicker.de/news/eishockey", "source": "kicker" }, { "url": "https://www.sportschau.de/eishockey/index~rss2.xml", "source": "Sportschau" }]
   },
   {
     "key": "at1", "name": "Bundesliga Österreich", "sport": "football", "provider": "thesportsdb", "id": "4621", "rounds": 32,

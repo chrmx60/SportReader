@@ -126,31 +126,38 @@ async function bingText(url) {
 }
 const fetchText = (url) => cache.get(url) ?? cache.set(url, get(url, { as: 'text', tries: 2 })).get(url);
 
+const RULES = 2; // hochzählen, wenn die Vereinsprüfung strenger wird: alte Treffer werden dann neu geprüft
+const bingUrl = ({ q, order, lang }) => {
+  const p = new URLSearchParams({ q, format: 'rss', setlang: lang ?? 'de', cc: lang === 'en' ? 'us' : 'de' });
+  if (order !== 'best') p.set('qft', 'sortbydate="1"');
+  return `https://www.bing.com/news/search?${p}`;
+};
+
 for (const { team, league } of todo) {
-  const cfg = newsConfig(team);
-  const bing = `https://www.bing.com/news/search?q=${encodeURIComponent(cfg.query)}&format=rss&setlang=de&cc=de&qft=${encodeURIComponent('sortbydate="1"')}`;
-  const sources = [
-    { url: bing, source: 'Bing News' },
-    ...cfg.feeds,
-    ...(league.feeds ?? []).map((f) => ({ ...f, match: cfg.match ?? team.short })),
-  ];
+  const file = `news/${team.slug}.json`;
+  const old = await read(file);
+  const cfg = newsConfig(team, league.sport);
+  const [first, ...others] = cfg.queries;
+  const all = process.env.ALL_NEWS === 'true' || old?.rules !== RULES;
+  const turn = Math.floor(now.getTime() / (20 * 6e4)) * 2;
+  const queries = all ? cfg.queries : [first, ...new Set([0, 1].map((n) => others[(turn + n) % others.length]).filter(Boolean))];
+  const sources = [...queries.map((q) => ({ url: bingUrl(q), source: 'Bing News', bing: true })), ...cfg.feeds, ...(league.feeds ?? [])];
   const fresh = [];
   let ok = 0;
   for (const s of sources) {
     try {
       const url = s.youtube ? `https://www.youtube.com/feeds/videos.xml?channel_id=${s.youtube}` : s.url;
-      const body = await (s.url === bing ? bingText(url) : fetchText(url));
+      const body = await (s.bing ? bingText(url) : fetchText(url));
       const items = s.youtube ? parseYouTube(body, s.source) : parseRss(body, s.source);
-      fresh.push(...items.filter((i) => s.all || s.youtube || relevant(i, s.match ?? cfg.match, cfg.exclude)));
+      fresh.push(...items.filter((i) => s.all || s.youtube || relevant(i, cfg)));
       ok++;
     } catch (e) {
       console.warn(`News ${team.slug}, ${s.source}: ${e.message}`);
     }
+    if (s.bing) await sleep(1500);
   }
-  const file = `news/${team.slug}.json`;
-  const old = await read(file);
-  if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, items: merge(old?.items ?? [], fresh) });
-  await sleep(1500);
+  const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || cfg.feeds.some((f) => f.source === i.source) || relevant(i, cfg));
+  if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, rules: ok ? RULES : undefined, items: merge(kept, fresh) });
 }
 console.log(`Nachrichten für ${todo.length} Vereine aktualisiert`);
 if (failed.length === leagues.length) process.exitCode = 1;
