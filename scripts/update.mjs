@@ -159,11 +159,9 @@ for (const { team, league } of todo) {
     }
     if (s.bing) await sleep(1500);
   }
-  // Artikel aus der Zeit vor der Korrektur einmalig nachziehen. Feeds tragen die Namen ihrer Quelle.
-  if (old && !old.clock) {
-    const direct = new Set([...cfg.feeds, ...(league.feeds ?? [])].map((f) => f.source));
-    for (const i of old.items) if (i.kind === 'article' && !direct.has(i.source)) i.date = fromBing(i.date, now.getTime());
-  }
+  // Artikel aus der Zeit vor der Korrektur einmalig nachziehen. Bing nennt nur Minuten, Feeds auch Sekunden, außer dieblaue24.
+  if (old && !old.clock) for (const i of old.items)
+    if (i.kind === 'article' && i.source !== 'dieblaue24' && Date.parse(i.date) % 6e4 === 0) i.date = fromBing(i.date, now.getTime());
   const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || cfg.feeds.some((f) => f.source === i.source) || relevant(i, cfg));
   if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, rules: ok ? RULES : undefined, clock: 1, items: merge(kept, fresh) });
 }
