@@ -81,13 +81,20 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
   const group = (r: Row) => (upper && !upper.has(r.slug) ? 1 : 0);
   for (const r of list) r.diff = r.gf - r.ga;
   const name = new Map(league.teams.map((t) => [t.slug, t.name]));
+  // Ligaphase der Europapokale: nach Toren zählen Auswärtstore, Siege und Auswärtssiege.
+  const away = league.cup && scope === 'all' ? new Map(standings(league, 'away', until).map((r) => [r.slug, r])) : null;
+  const uefa = (a: Row, b: Row) => (away ? away.get(b.slug)!.gf - away.get(a.slug)!.gf || b.won - a.won || away.get(b.slug)!.won - away.get(a.slug)!.won : 0);
   const duel = league.duel && scope === 'all' ? duels(league, list, until) : null;
-  list.sort((a, b) => group(a) - group(b) || b.points - a.points || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
+  list.sort((a, b) => group(a) - group(b) || b.points - a.points || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || uefa(a, b) || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
   list.forEach((r, i) => (r.rank = i + 1));
   return list;
 }
 
 export const matchesOf = (league: League, slug: string) => league.matches.filter((m) => m.home === slug || m.away === slug);
+/** Spiele aus allen Wettbewerben eines Vereins, nach Beginn sortiert */
+export interface Fixture { match: Match; league: League }
+export const fixtures = (leagues: League[], slug: string): Fixture[] =>
+  leagues.flatMap((league) => matchesOf(league, slug).map((match) => ({ match, league }))).sort((a, b) => a.match.utc.localeCompare(b.match.utc));
 export const sideOf = (m: Match, slug: string): Side => (m.home === slug ? 'home' : 'away');
 
 export function outcome(m: Match, slug: string): Outcome {

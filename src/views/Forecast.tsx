@@ -40,7 +40,7 @@ function Places({ values, league }: { values: Values; league: League }) {
   );
 }
 
-export function Forecast({ slug, league }: ViewProps) {
+export function Forecast({ slug, league }: Pick<ViewProps, 'slug' | 'league'>) {
   const goals = league.goals ?? [];
   const [which, setWhich] = useState('0');
   const all = league.forecast!;

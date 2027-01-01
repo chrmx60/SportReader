@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
-import { rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
+import { fixtures, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
 import { correct, corrections, fromSportsDb, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
 import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
 import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
@@ -109,6 +109,14 @@ test('Direkter Vergleich zählt erst nach Hin- und Rückspiel', () => {
   // a und b haben je vier Punkte, b die bessere Tordifferenz, a den direkten Vergleich
   assert.deepEqual(standings(l(even)).filter((r) => r.points === 4).map((r) => r.slug), ['a', 'b']);
   assert.deepEqual(standings({ ...l(even), duel: false }).filter((r) => r.points === 4).map((r) => r.slug), ['b', 'a']);
+});
+test('Europapokal: Auswärtstore vor dem Namen, Spiele aller Wettbewerbe in einer Reihe', () => {
+  const cup = { ...league([m('a', 'c', 2, 1), m('c', 'b', 0, 1), m('c', 'a', 1, 0), m('b', 'c', 1, 1)], 'football'), cup: true };
+  const l = (extra) => standings({ ...cup, ...extra }).map((r) => r.slug);
+  assert.deepEqual(l({ matches: [m('a', 'c', 2, 1), m('c', 'b', 1, 2)] }).slice(0, 2), ['b', 'a']);
+  assert.deepEqual(l({ cup: false, matches: [m('a', 'c', 2, 1), m('c', 'b', 1, 2)] }).slice(0, 2), ['a', 'b']);
+  const home = league([m('a', 'x', 1, 0, null, '2026-10-02T18:00:00Z'), m('x', 'a', 1, 0, null, '2026-09-01T18:00:00Z')], 'football');
+  assert.deepEqual(fixtures([home, { ...cup, matches: [cup.matches[0]] }], 'a').map((f) => [f.match.utc.slice(5, 10), !!f.league.cup]), [['09-01', false], ['10-01', true], ['10-02', false]]);
 });
 test('Frauen und Männer desselben Vereins bleiben getrennt', () => {
   const hit = (team, title) => relevant({ title, text: '', url: 'https://a.de/1' }, newsConfig(resolve(team)));

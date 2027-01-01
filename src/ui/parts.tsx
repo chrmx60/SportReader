@@ -72,7 +72,7 @@ export function MatchRow({ match: m, league, own }: { match: Match; league: Leag
   const body = (
     <>
       <Logo team={other} size={36} />
-      <span class="what"><span class="name">{other?.short}</span><small>{day(m.utc)}, {home ? 'Heim' : 'Auswärts'}</small></span>
+      <span class="what"><span class="name">{other?.short}</span><small>{day(m.utc)}, {home ? 'Heim' : 'Auswärts'}{league.cup && `, ${league.short ?? league.name}`}</small></span>
       <span class="state">
         {isLive(m) ? <>{m.hs != null && <b>{m.hs}:{m.as}</b>}<Live /></>
           : m.status === 'postponed' ? <small>verlegt</small>

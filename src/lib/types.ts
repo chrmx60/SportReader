@@ -40,6 +40,10 @@ export interface League {
   key: string;
   name: string;
   sport: Sport;
+  /** Wettbewerb neben der Liga, etwa ein Europapokal */
+  cup?: boolean;
+  /** Kurzform für Spielzeilen */
+  short?: string;
   provider: 'openligadb' | 'thesportsdb';
   season: number;
   updatedAt: string;
@@ -82,4 +86,4 @@ export interface NewsItem {
   also?: { source: string; url: string }[];
 }
 export interface NewsFile { updatedAt: string; items: NewsItem[] }
-export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; teams: Team[] }[] }
+export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; cup?: boolean; teams: Team[] }[] }

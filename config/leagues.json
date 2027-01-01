@@ -70,5 +70,20 @@
     "key": "bl1-frauen", "name": "Frauen-Bundesliga", "sport": "football", "provider": "openligadb", "id": "ffb1",
     "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League mit Qualifikation", "to": 3 }, { "label": "Abstieg", "from": 13, "to": 14 }],
     "zones": [{ "to": 1, "label": "Champions League" }, { "to": 3, "label": "Champions League, Qualifikation" }, { "to": 12 }, { "to": 14, "label": "Abstieg" }]
+  },
+  {
+    "key": "ucl", "name": "Champions League", "short": "CL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "ucl",
+    "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
+    "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
+  },
+  {
+    "key": "uel", "name": "Europa League", "short": "EL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "uel2026",
+    "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
+    "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
+  },
+  {
+    "key": "uecl", "name": "Conference League", "short": "ECL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "uecl2026",
+    "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
+    "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
   }
 ]

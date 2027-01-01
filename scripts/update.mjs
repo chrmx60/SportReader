@@ -71,6 +71,7 @@ const plan = new Map();
   for (const [key, rounds] of shareRounds([...files].map(([key, previous]) => ({ key, previous, total: leagues.find((l) => l.key === key).rounds })), now.getTime())) plan.set(key, rounds);
 }
 const index = [];
+const loaded = [];
 /** Erwartete Tore der DEL aus der Statistik des letzten Laufs */
 async function withXg(league) {
   if (league.key !== 'del') return league;
@@ -110,27 +111,27 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones: cfg.zones ?? [], split: cfg.split, duel: cfg.duel, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
+      zones: cfg.zones ?? [], cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
     data.forecast = cfg.goals && forecast(full);
     data.bracket = data.forecast && cfg.playoffs ? bracketOdds(full, data.forecast) : undefined;
-    for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
   } catch (e) {
     failed.push(cfg.key);
     console.warn(`${cfg.key}: ${e.message}`);
   }
-  if (data) index.push({ key: data.key, name: data.name, sport: data.sport, teams: data.teams });
+  if (data) { loaded.push(data); index.push({ key: data.key, name: data.name, sport: data.sport, cup: data.cup, teams: data.teams }); }
 }
 if (!index.length) throw new Error('Keine einzige Liga geladen');
 await write('index.json', { updatedAt: stamp, leagues: index });
+for (const t of new Map(index.flatMap((l) => l.teams).map((t) => [t.slug, t])).values()) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(loaded.filter((l) => l.teams.some((x) => x.slug === t.slug)), t));
 
 // Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.
-const entries = index.flatMap((l) => l.teams.map((team) => ({ team, league: leagues.find((c) => c.key === l.key) })));
+const entries = [...new Map([...index].sort((a, b) => Number(!!b.cup) - Number(!!a.cup)).flatMap((l) => l.teams.map((team) => [team.slug, { team, league: leagues.find((c) => c.key === l.key) }]))).values()];
 const rest = entries.filter((e) => !priority.includes(e.team.slug));
 const tick = Math.floor(now.getTime() / (20 * 6e4));
 const todo = [];

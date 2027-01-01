@@ -4,6 +4,7 @@ import { teams } from './teams.mjs';
 export const articles = {
   'aev': 'Augsburger Panther', 'bremerhaven': 'Fischtown Pinguins Bremerhaven', 'landsberg': 'TSV Landsberg', 'ansbach': 'SpVgg Ansbach 09',
   'gak': 'Grazer AK', 'bremen': 'Werder Bremen', 'bielefeld': 'Arminia Bielefeld', 'dresden': 'Dynamo Dresden', 'ried': 'SV Ried',
+  'kauno-zalgiris': 'FK Kauno Žalgiris', 'craiova': 'CS Universitatea Craiova', 'egnatia': 'KS Egnatia Rrogozhina', 'panathinaikos': 'Panathinaikos Athen (Fußball)', 'olympiakos': 'Olympiakos Piräus (Fußball)',
   'crystal-palace': 'Crystal Palace (Fußballverein)',
   'scm-handball': 'SC Magdeburg (Handball)', 'lemgo': 'TBV Lemgo', 'hsv-handball': 'Handball Sport Verein Hamburg', 'tvb-stuttgart': 'TVB Stuttgart',
   ...Object.fromEntries(['union-berlin', 'fc-bayern', 'frankfurt', 'koeln', 'nuernberg', 'wolfsburg', 'hoffenheim', 'stuttgart', 'leipzig', 'leverkusen', 'hsv', 'freiburg', 'mainz', 'bremen']

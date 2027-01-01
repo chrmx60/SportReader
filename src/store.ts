@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
+import { fixtures } from './lib/table';
 import { seriesOf, type Series } from './lib/series';
 import { update } from './lib/version';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
@@ -68,14 +69,18 @@ async function json<T>(file: string): Promise<T> {
   return res.json();
 }
 
-export const leagueKeyOf = (s: State, slug: string) => s.index?.leagues.find((l) => l.teams.some((t) => t.slug === slug))?.key;
+/** Alle Wettbewerbe eines Vereins, die Liga zuerst. Ohne Liga in der App steht der Europapokal vorn. */
+const keysOf = (s: State, slug: string) => (s.index?.leagues ?? []).filter((l) => l.teams.some((t) => t.slug === slug)).sort((a, b) => Number(!!a.cup) - Number(!!b.cup)).map((l) => l.key);
+export const leagueKeyOf = (s: State, slug: string): string | undefined => keysOf(s, slug)[0];
 export const leagueOf = (s: State, slug: string): League | undefined => s.leagues[leagueKeyOf(s, slug) ?? ''];
+/** Geladene Wettbewerbe, die Liga zuerst */
+export const competitionsOf = (s: State, slug: string): League[] => keysOf(s, slug).map((k) => s.leagues[k]).filter(Boolean);
 export const teamOf = (s: State, slug: string): Team | undefined =>
   s.index?.leagues.flatMap((l) => l.teams).find((t) => t.slug === slug);
 
 /** Liga oder Sportart und News dazu laden. Bereits Geladenes wird nur bei `force` erneuert. */
 async function load(slugs: string[], force: boolean) {
-  const keys = [...new Set(slugs.map((s) => leagueKeyOf(state, s)).filter(Boolean))] as string[];
+  const keys = [...new Set(slugs.flatMap((s) => keysOf(state, s)))];
   await Promise.all([
     ...keys.filter((k) => force || !state.leagues[k]).map(async (k) => {
       const l = await json<League>(`league-${k}.json`);
@@ -153,8 +158,7 @@ const inWindow = (m: Match) => {
 async function pollLive() {
   await Promise.all([...state.followed, ...state.visited].map(pollCup));
   for (const slug of [...state.followed, ...state.visited]) {
-    const league = leagueOf(state, slug);
-    const match = league?.matches.find((m) => (m.home === slug || m.away === slug) && inWindow(m));
+    const { league, match } = fixtures(competitionsOf(state, slug), slug).find((f) => inWindow(f.match)) ?? {};
     if (!league || !match) continue;
     try {
       const res = await fetch(`https://api.openligadb.de/getmatchdata/${match.id.slice(1)}`);

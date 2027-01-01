@@ -262,3 +262,7 @@ html[data-nav='tab']::view-transition-group(*), html[data-nav='tab']::view-trans
 @media (min-width: 820px) { .sheet, .sheet.fit { margin: auto; max-height: min(780px, 88dvh); border-radius: 30px; } }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-transparency: reduce) { .tabs { background: var(--raised); backdrop-filter: none; } }
+
+/* Wettbewerb, wenn ein Verein in mehreren spielt: steht als Überschrift über der Tabelle */
+.competition { margin-bottom: 12px; }
+.competition .menu { font-size: 1.25rem; line-height: 1.25; font-weight: 600; }

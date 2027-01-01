@@ -24,7 +24,9 @@ await mkdir(`${OUT}/lookup`, { recursive: true });
 
 const { leagues } = await read('index.json');
 const old = await read('lookup/players.json');
-const teams = leagues.flatMap((l) => l.teams.map((t) => ({ ...t, sport: l.sport, league: l.key, title: second[t.slug] ?? articles[t.slug] ?? t.name })));
+// Vereine im Europapokal stehen auch in ihrer Liga, die Liga geht vor.
+const home = new Map([...leagues].sort((a, b) => Number(!!b.cup) - Number(!!a.cup)).flatMap((l) => l.teams.map((t) => [t.slug, l.key])));
+const teams = leagues.flatMap((l) => l.teams.filter((t) => home.get(t.slug) === l.key).map((t) => ({ ...t, sport: l.sport, league: l.key, title: second[t.slug] ?? articles[t.slug] ?? t.name })));
 
 // 1. Kader
 const docs = await pages([...new Set(teams.map((t) => t.title))]);
