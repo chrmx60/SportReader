@@ -37,7 +37,7 @@ export function RankChart({ league, slug }: { league: League; slug: string }) {
     <div class="chart" ref={box}>
       <p class="readout" aria-live="polite">
         <strong>Platz {d.rank}</strong>
-        <span>{at == null ? `nach ${d.played} Spielen, ${d.points} Punkte` : `${dayMonth(d.match.utc)}, ${name(d.match.home)} ${d.match.hs}:${d.match.as} ${name(d.match.away)}`}</span>
+        <span>{at == null ? `nach ${d.played} Spielen${league.sport === 'basketball' ? '' : `, ${d.points} Punkte`}` : `${dayMonth(d.match.utc)}, ${name(d.match.home)} ${d.match.hs}:${d.match.as} ${name(d.match.away)}`}</span>
       </p>
       <svg width={width} height={H} role="img" tabIndex={0} aria-label={`Tabellenplatz im Saisonverlauf, aktuell Platz ${data.at(-1)!.rank} von ${n}`}
         onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onKeyDown={key}>

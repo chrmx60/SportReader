@@ -122,7 +122,7 @@ export function teamPool(league: League, rich: Rich | null, split: Split): Pool 
   }
   return {
     kind: 't',
-    metrics: teamMetrics(league.sport).filter((m) => rich || league.sport === 'football' || m.group === 'Ergebnisse'),
+    metrics: teamMetrics(league.sport).filter((m) => rich || league.sport === 'football' || league.sport === 'basketball' || m.group === 'Ergebnisse'),
     list: league.teams.map((t) => {
       const row = rich?.stats.splits[split].t[t.slug];
       const values = { ...(row && unpack(rich!.stats.cols.t, row, rich!.stats.xgScale)), ...teamValues(league, t.slug, split) };

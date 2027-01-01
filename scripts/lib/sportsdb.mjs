@@ -1,6 +1,21 @@
 const FINAL = new Set(['FT', 'AET', 'AOT', 'PEN', 'AP', 'Match Finished']);
 const OFF = new Set(['PST', 'CANC', 'ABD', 'SUSP', 'Postponed']);
 
+/** Runden nach der Hauptrunde tragen bei dieser Quelle feste Nummern. */
+export const KNOCKOUT = { 170: 'Play-in', 180: 'Play-in', 125: 'Viertelfinale', 150: 'Halbfinale', 200: 'Finale' };
+
+/**
+ * Abschnitte aus dem Ergebnistext: im Basketball eine Zeile je Team („Quarters:<br>20 21 28 25“),
+ * im Handball eine Zeile je Halbzeit. Gilt nur, wenn die Summe den Endstand ergibt.
+ */
+export function periodsOf(text, hs, as) {
+  const lines = (text ?? '').split(/<br>/i).map((l) => l.trim()).filter((l) => /^\d+( \d+)+$/.test(l)).map((l) => l.split(' ').map(Number));
+  if (lines.length !== 2) return undefined;
+  const list = /quarter/i.test(text) ? lines[0].map((h, i) => [h, lines[1][i]]) : /half/i.test(text) ? lines : [];
+  const sum = (k) => list.reduce((s, p) => s + p[k], 0);
+  return list.length > 1 && sum(0) === hs && sum(1) === as ? list : undefined;
+}
+
 export function fromSportsDb(e, now = Date.now()) {
   const stamp = (e.strTimestamp || `${e.dateEvent}T${e.strTime || '00:00:00'}`).replace(/(\+00:00|Z)$/, '');
   const utc = `${stamp}Z`;
@@ -16,7 +31,7 @@ export function fromSportsDb(e, now = Date.now()) {
   return {
     id: `s${e.idEvent}`,
     round: Number(e.intRound) || null,
-    roundName: `${e.intRound}. Spieltag`,
+    roundName: KNOCKOUT[e.intRound] ?? `${e.intRound}. Spieltag`,
     utc,
     home: { name: e.strHomeTeam },
     away: { name: e.strAwayTeam },
@@ -24,9 +39,32 @@ export function fromSportsDb(e, now = Date.now()) {
     hs: done ? Number(e.intHomeScore) : null,
     as: done ? Number(e.intAwayScore) : null,
     decided: done ? ({ AET: 'OT', AOT: 'OT', PEN: 'SO', AP: 'SO' }[e.strStatus] ?? null) : null,
+    group: e.strGroup || undefined,
     goals: [],
+    periods: done ? periodsOf(e.strResult, Number(e.intHomeScore), Number(e.intAwayScore)) : undefined,
     venue: e.strVenue || null,
   };
+}
+
+/** Alle Runden einer Liga: die Spieltage und, falls vorhanden, die Runden danach. */
+export const roundsOf = (cfg) => [...Array.from({ length: cfg.rounds }, (_, i) => i + 1), ...(cfg.finals ?? [])];
+
+/**
+ * Wettbewerb mit Gruppen: Statt „3. Spieltag“ zählt die Gruppe. Abschnitte aus `cfg.groups`, je { name, to, advance, carry },
+ * `to` ist der letzte Spieltag des Abschnitts.
+ */
+export const inGroups = (cfg, matches) => matches.map(({ group, ...m }) => (!cfg.groups || !/spieltag/i.test(m.roundName) ? m
+  : { ...m, roundName: group ? `Gruppe ${group}` : cfg.groups.find((g) => m.round <= g.to)?.name ?? m.roundName }));
+export function groupStages(cfg, matches) {
+  if (!cfg.groups) return undefined;
+  let from = 0;
+  const stages = cfg.groups.flatMap(({ to, ...stage }) => {
+    const games = matches.filter((m) => m.round > from && m.round <= to && /^Gruppe/.test(m.roundName));
+    from = to;
+    const names = [...new Set(games.map((m) => m.roundName))].sort();
+    return names.length ? [{ ...stage, groups: names.map((name) => ({ name, teams: [...new Set(games.filter((m) => m.roundName === name).flatMap((m) => [m.home, m.away]))] })) }] : [];
+  });
+  return matches.some((m) => KNOCKOUT[m.round]) ? [...stages, { name: 'K.-o.', knockout: true }] : stages;
 }
 
 const DAY = 864e5;
@@ -41,7 +79,7 @@ const due = (previous, r, now) => previous.matches.some((m) => {
  * nicht geprüften (älter als ein Tag). Wenige pro Lauf, denn die freie Quelle drosselt schnell.
  */
 export function roundsToFetch(previous, total, now = Date.now(), max = 8) {
-  const all = Array.from({ length: total }, (_, i) => i + 1);
+  const all = Array.isArray(total) ? total : Array.from({ length: total }, (_, i) => i + 1);
   if (!previous?.matches?.length) return all;
   const stale = all.filter((r) => !due(previous, r, now) && now - seen(previous, r) > DAY).sort((a, b) => seen(previous, a) - seen(previous, b));
   return [...all.filter((r) => due(previous, r, now)), ...stale].slice(0, max);

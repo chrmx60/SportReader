@@ -11,13 +11,13 @@ export type Outcome = 'S' | 'U' | 'N';
 /** Playoffs zählen nicht zur Tabelle. */
 export const counts = (m: Match) => m.status === 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag');
 
-/** Fußball 3/1/0. Handball 2/1/0. Eishockey 3/2/1/0: Sieg nach Verlängerung zwei Punkte, Niederlage einen. */
+/** Fußball 3/1/0. Handball 2/1/0. Basketball 2/0, auch nach Verlängerung. Eishockey 3/2/1/0: Sieg nach Verlängerung zwei Punkte, Niederlage einen. */
 export function pointsFor(m: Match, side: Side, sport: League['sport']): number {
   const own = side === 'home' ? m.hs! : m.as!;
   const other = side === 'home' ? m.as! : m.hs!;
   if (own === other) return 1;
   const extra = sport === 'hockey' && m.decided;
-  return own > other ? (extra || sport === 'handball' ? 2 : 3) : extra ? 1 : 0;
+  return own > other ? (extra || sport === 'handball' || sport === 'basketball' ? 2 : 3) : extra ? 1 : 0;
 }
 
 /**
@@ -82,10 +82,11 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
   for (const r of list) r.diff = r.gf - r.ga;
   const name = new Map(league.teams.map((t) => [t.slug, t.name]));
   // Ligaphase der Europapokale: nach Toren zählen Auswärtstore, Siege und Auswärtssiege.
-  const away = league.cup && scope === 'all' ? new Map(standings(league, 'away', until).map((r) => [r.slug, r])) : null;
+  const away = league.cup && !league.wins && scope === 'all' ? new Map(standings(league, 'away', until).map((r) => [r.slug, r])) : null;
   const uefa = (a: Row, b: Row) => (away ? away.get(b.slug)!.gf - away.get(a.slug)!.gf || b.won - a.won || away.get(b.slug)!.won - away.get(a.slug)!.won : 0);
   const duel = league.duel && scope === 'all' ? duels(league, list, until) : null;
-  list.sort((a, b) => group(a) - group(b) || b.points - a.points || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || uefa(a, b) || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
+  const wins = (a: Row, b: Row) => (league.wins ? b.won - a.won || b.wonOT - a.wonOT : 0);
+  list.sort((a, b) => group(a) - group(b) || b.points - a.points || wins(a, b) || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || uefa(a, b) || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
   list.forEach((r, i) => (r.rank = i + 1));
   return list;
 }

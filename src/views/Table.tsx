@@ -60,6 +60,7 @@ function Standings({ slug, league }: Props) {
   const zoneEnd = (rank: number) => scope === 'all' && rank < rows.length && league.zones.some((z) => z.to === rank);
   let start = 1;
   const legend = league.zones.flatMap((z) => { const range = start === z.to ? `${z.to}` : `${start}–${z.to}`; start = z.to + 1; return z.label ? [[range, z.label]] : []; });
+  const games = league.sport === 'basketball'; // dort zählen Siege und Niederlagen, nicht Punkte
   const cut = rows.filter((r) => r.adjustment);
   return (
     <>
@@ -73,13 +74,14 @@ function Standings({ slug, league }: Props) {
         )}
       </div>
       <table class="standings">
-        <thead><tr><th scope="col"><span class="sr">Platz</span></th><th scope="col"><span class="sr">Verein</span></th><th scope="col"><abbr title="Spiele">Sp</abbr></th><th scope="col"><abbr title="Tordifferenz">Diff</abbr></th><th scope="col"><abbr title="Punkte">Pkt</abbr></th></tr></thead>
+        <thead><tr><th scope="col"><span class="sr">Platz</span></th><th scope="col"><span class="sr">Verein</span></th>{games ? <><th scope="col"><abbr title="Siege">S</abbr></th><th scope="col"><abbr title="Niederlagen">N</abbr></th><th scope="col"><abbr title="Korbdifferenz">Diff</abbr></th></>
+          : <><th scope="col"><abbr title="Spiele">Sp</abbr></th><th scope="col"><abbr title="Tordifferenz">Diff</abbr></th><th scope="col"><abbr title="Punkte">Pkt</abbr></th></>}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.slug} class={`${r.slug === slug ? 'own' : ''}${zoneEnd(r.rank) ? ' zone' : ''}`}>
               <td class="rank">{r.rank}</td>
               <th scope="row"><a class="club" href={teamUrl(r.slug)}><Logo team={team(r.slug)} size={28} /><span class="name">{team(r.slug).short}{r.adjustment ? '*' : ''}</span></a></th>
-              <td>{r.played}</td><td>{signed(r.diff)}</td><td class="points">{r.points}</td>
+              {games ? <><td class="points">{r.won}</td><td>{r.lost}</td><td>{signed(r.diff)}</td></> : <><td>{r.played}</td><td>{signed(r.diff)}</td><td class="points">{r.points}</td></>}
             </tr>
           ))}
         </tbody>

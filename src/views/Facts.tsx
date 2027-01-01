@@ -9,7 +9,7 @@ import { Player } from './Player';
 import { useEffect } from 'preact/hooks';
 import './search.css';
 
-const GROUPS: [string, string][] = [['G', 'Tor'], ['D', 'Abwehr'], ['M', 'Mittelfeld'], ['F', 'Angriff'], ['', 'Spieler']];
+const GROUPS: [string, string][] = [['G', 'Tor'], ['D', 'Abwehr'], ['M', 'Mittelfeld'], ['F', 'Angriff'], ['Guard', 'Guards'], ['Forward', 'Forwards'], ['Center', 'Center'], ['', 'Spieler']];
 
 /** Kader im Verein, darunter was es sonst über ihn zu wissen gibt. */
 export const Squad = ({ slug }: { slug: string }) => <><h1 class="sub-title">Kader</h1><Facts id={slug} inside /></>;

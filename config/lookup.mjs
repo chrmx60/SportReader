@@ -7,10 +7,16 @@ export const articles = {
   'kauno-zalgiris': 'FK Kauno Žalgiris', 'craiova': 'CS Universitatea Craiova', 'egnatia': 'KS Egnatia Rrogozhina', 'panathinaikos': 'Panathinaikos Athen (Fußball)', 'olympiakos': 'Olympiakos Piräus (Fußball)',
   'crystal-palace': 'Crystal Palace (Fußballverein)',
   'scm-handball': 'SC Magdeburg (Handball)', 'lemgo': 'TBV Lemgo', 'hsv-handball': 'Handball Sport Verein Hamburg', 'tvb-stuttgart': 'TVB Stuttgart',
+  'bayern-basketball': 'FC Bayern München (Basketball)', 'alba-berlin': 'Alba Berlin', 'niners-chemnitz': 'Niners Chemnitz', 'ludwigsburg': 'MHP Riesen Ludwigsburg', 'mbc': 'Mitteldeutscher Basketball Club',
+  'rostock-seawolves': 'Rostock Seawolves', 'ratiopharm-ulm': 'Ratiopharm Ulm', 'rasta-vechta': 'SC Rasta Vechta',
+  'weiden': '1. EV Weiden', 'kassel-huskies': 'Kassel Huskies', 'memmingen-indians': 'ECDC Memmingen', 'eisbaeren-regensburg': 'EV Regensburg', 'crimmitschau': 'ETC Crimmitschau', 'towerstars': 'EV Ravensburg', 'bietigheim-steelers': 'SC Bietigheim-Bissingen',
+  'psg-handball': 'Paris Saint-Germain (Handball)', 'barca-handball': 'FC Barcelona (Handball)', 'kielce': 'KS Kielce', 'veszprem': 'KC Veszprém', 'szeged': 'SC Szeged', 'plock': 'Wisła Płock (Handball)', 'sporting-handball': 'Sporting Lissabon (Handball)', 'porto-handball': 'FC Porto (Handball)',
+  'aarhus-handball': 'Skanderborg AGF Håndbold', 'dinamo-bukarest-handball': 'Dinamo Bukarest (Handball)', 'partizan-handball': 'RK Partizan Belgrad', 'vardar-handball': 'RK Vardar Skopje', 'gog': 'GOG Håndbold', 'nantes-handball': 'HBC Nantes',
+  'plzen-hockey': 'HC Plzeň 1929', 'roegle': 'Rögle BK', 'pardubice': 'HC Pardubice', 'tappara': 'Tappara', 'saipa': 'Saimaan Pallo', 'graz99ers': 'Graz 99ers', 'storhamar': 'Storhamar Hockey', 'fribourg': 'HC Fribourg-Gottéron', 'tychy': 'GKS Tychy (Eishockey)',
   ...Object.fromEntries(['union-berlin', 'fc-bayern', 'frankfurt', 'koeln', 'nuernberg', 'wolfsburg', 'hoffenheim', 'stuttgart', 'leipzig', 'leverkusen', 'hsv', 'freiburg', 'mainz', 'bremen']
     .map((s) => [`${s}-frauen`, `${s === 'hoffenheim' ? 'TSG 1899 Hoffenheim' : teams.get(s).name} (Frauenfußball)`])),
 };
 /** Zweite Mannschaften stehen im Artikel des Vereins. */
 export const second = { 'nuernberg-ii': '1. FC Nürnberg', 'augsburg-ii': 'FC Augsburg', 'fc-bayern-ii': 'FC Bayern München', 'fuerth-ii': 'SpVgg Greuther Fürth', 'hoffenheim-ii': 'TSG 1899 Hoffenheim', 'stuttgart-ii': 'VfB Stuttgart' };
 /** Im Eishockey kommt der Kader aus einer Vorlage statt aus dem Artikel. */
-export const templates = (title) => ['der', 'des', 'von'].map((w) => `Vorlage:Navigationsleiste Kader ${w} ${title}`);
+export const templates = (title, text = '') => [...new Set([...[...text.matchAll(/\{\{\s*(Navigationsleiste Kader [^{}|]+)/g)].map((m) => `Vorlage:${m[1].trim()}`), ...['der', 'des', 'von'].map((w) => `Vorlage:Navigationsleiste Kader ${w} ${title}`)])];

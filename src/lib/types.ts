@@ -24,10 +24,12 @@ export interface Match {
   /** Uhrzeit ist noch ein Platzhalter der Quelle */
   tentative?: boolean;
   goals: Goal[];
+  /** Stand je Viertel oder Halbzeit, einzeln gezählt */
+  periods?: [number, number][];
   venue: string | null;
 }
 /** Sportarten mit Vereinen und Tabelle */
-export type Sport = 'football' | 'hockey' | 'handball' | 'darts';
+export type Sport = 'football' | 'hockey' | 'handball' | 'basketball' | 'darts';
 export interface Zone { to: number; label?: string }
 export type Stage = 'quarter' | 'semi' | 'final' | 'title';
 /** Ziel der Saisonprognose: Plätze `from` bis `to`, oder eine Runde der Playoffs */
@@ -52,6 +54,10 @@ export interface League {
   split?: { after: number; size: number };
   /** Bei Punktgleichheit zählt zuerst der direkte Vergleich */
   duel?: boolean;
+  /** Bei Punktgleichheit zählen zuerst die Siege in regulärer Spielzeit, dann alle Siege (Champions Hockey League) */
+  wins?: boolean;
+  /** Gruppen und K.-o.-Runden, wenn der Wettbewerb keine gemeinsame Tabelle hat */
+  stages?: CupStage[];
   adjustments: Record<string, number>;
   goals?: Target[];
   /** je Verein, fehlt zu Saisonbeginn und nach dem letzten Spieltag */

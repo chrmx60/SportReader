@@ -26,8 +26,11 @@ export function fromOpenLiga(m: Raw, now = Date.now()): RawMatch {
   let hs: number | null = null;
   let as: number | null = null;
   if (status === 'final') {
-    hs = final.pointsTeam1;
-    as = final.pointsTeam2;
+    // Steht im Endstand weniger als nach einem früheren Abschnitt, wurde er nicht eingetragen. Dann zählt der letzte bekannte Stand.
+    const known = [...results, ...goals.slice(-1).map((g) => ({ pointsTeam1: g.scoreTeam1, pointsTeam2: g.scoreTeam2 }))];
+    const broken = results.some((r) => r.pointsTeam1 > final.pointsTeam1 && r.pointsTeam2 > final.pointsTeam2);
+    hs = broken ? Math.max(...known.map((r) => r.pointsTeam1)) : final.pointsTeam1;
+    as = broken ? Math.max(...known.map((r) => r.pointsTeam2)) : final.pointsTeam2;
   } else if (status === 'live') {
     const g = goals.at(-1);
     hs = Math.max(g?.scoreTeam1 ?? 0, ...results.map((r) => r.pointsTeam1));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
-import { date, hockeyTemplate, nameTemplate, squadTable } from '../scripts/lib/squads.mjs';
+import { basketballRoster, date, hockeyTemplate, nameTemplate, squadTable } from '../scripts/lib/squads.mjs';
 import { facts, honours, section, sections } from '../src/lib/article.ts';
 import { readBio, readSeasons, years } from '../src/lib/bio.ts';
 import { readProfiles } from '../src/lib/wikidata.ts';
@@ -172,4 +172,19 @@ test('Frühere Mitspieler: gleicher Verein, mehr als ein gemeinsames Jahr, heute
   const all = findMates(players, (id) => career[id]);
   assert.deepEqual(all.a.map(([id, , from, to]) => [id, from, to]), [['b', 2019, 2021], ['c', 2020, 2021]]);
   assert.ok(Array.from({ length: 50 }, (_, i) => shelf(`Q${i}`)).every((n) => n >= 0 && n < SHELVES));
+});
+
+test('Basketballkader nur aus der laufenden Saison, nicht von den Frauen', () => {
+  const roster = (saison, liga, names) => `{{BB Roster/Titel\n|team = x\n|saison = ${saison}\n|liga = ${liga}\n}}\n{{BB Roster/Guards}}\n${names.map((n, i) => `{{BB Roster/Spieler\n|nr = ${i}\n|nat = GER\n|name = [[${n}]]\n|geburt = 24.03.2000\n}}`).join('\n')}\n{{BB Roster/Ende}}`;
+  const names = (x) => Array.from({ length: 9 }, (_, i) => `${x} Nummer${i}`);
+  const old = roster('2025/2026', 'BBL', names('Alt')), women = roster('2026/2027', '1. Damen-Basketball-Bundesliga', names('Anna')), now = roster('2026/2027', 'BBL', names('Neu'));
+  assert.deepEqual(basketballRoster(old + women, 2026), []);
+  const list = basketballRoster(`${old}\n${women}\n${now}`, 2026);
+  assert.equal(list.length, 9);
+  assert.deepEqual(list[1], { name: 'Neu Nummer1', article: 'Neu Nummer1', pos: 'Guard', no: '1', born: '2000-03-24', nation: 'DEU' });
+  assert.equal(basketballRoster(`=== Mannschaft 2026/27 ===\n${old}`, 2026).length, 9);
+});
+test('Eishockeykader in einer Zeile', () => {
+  const [p] = hockeyTemplate('{{Eishockeykader/Spieler|Nummer=32|Vorname=Sebastian|Nachname=Dahm|Position=G|Geburtsdatum={{DatumZelle|kurz=0|1987-02-28}}|Seit=2020|Geburtsort=[[Kopenhagen]], [[Dänemark]]}}');
+  assert.deepEqual([p.name, p.born, p.since, p.place], ['Sebastian Dahm', '1987-02-28', '2020', 'Kopenhagen, Dänemark']);
 });

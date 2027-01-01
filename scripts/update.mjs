@@ -1,10 +1,11 @@
 /**
  * Holt Spiele und Nachrichten und schreibt sie als JSON nach public/data.
  * Fällt eine Quelle aus, bleibt der letzte Stand stehen.
+ * Nur einzelne Ligen laden, samt News für alle ihre Vereine: ONLY=bbl,del2 npm run data
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
-import { correct, corrections, fromSportsDb, roundsToFetch, shareRounds } from './lib/sportsdb.mjs';
+import { correct, corrections, fromSportsDb, groupStages, inGroups, roundsOf, roundsToFetch, shareRounds } from './lib/sportsdb.mjs';
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
@@ -16,6 +17,7 @@ import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.
 const OUT = process.env.DATA_DIR ?? 'public/data';
 const now = new Date();
 const stamp = now.toISOString();
+const only = process.env.ONLY?.split(',');
 const season = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
 
 const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
@@ -47,7 +49,7 @@ async function load(cfg, year, previous) {
     return { matches: raw.map((m) => fromOpenLiga(m)), roundsAt: undefined };
   }
   const prev = previous?.season === year ? previous : null;
-  const rounds = prev ? plan.get(cfg.key) : roundsToFetch(null, cfg.rounds);
+  const rounds = prev ? plan.get(cfg.key) : roundsToFetch(null, roundsOf(cfg));
   const fresh = new Map();
   for (const r of rounds) {
     try {
@@ -59,7 +61,7 @@ async function load(cfg, year, previous) {
     }
   }
   const kept = (prev?.matches ?? []).filter((m) => !fresh.get(m.round)?.length);
-  return { kept, matches: [...fresh.values()].flat(), roundsAt: { ...prev?.roundsAt, ...Object.fromEntries([...fresh.keys()].map((r) => [r, stamp])) } };
+  return { kept, matches: inGroups(cfg, [...fresh.values()].flat()), roundsAt: { ...prev?.roundsAt, ...Object.fromEntries([...fresh.keys()].map((r) => [r, stamp])) } };
 }
 
 const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
@@ -68,7 +70,7 @@ const plan = new Map();
 {
   const files = new Map();
   for (const l of leagues) if (l.provider === 'thesportsdb') files.set(l.key, await read(`league-${l.key}.json`));
-  for (const [key, rounds] of shareRounds([...files].map(([key, previous]) => ({ key, previous, total: leagues.find((l) => l.key === key).rounds })), now.getTime())) plan.set(key, rounds);
+  for (const [key, rounds] of shareRounds([...files].map(([key, previous]) => ({ key, previous, total: roundsOf(leagues.find((l) => l.key === key)) })), now.getTime())) plan.set(key, rounds);
 }
 const index = [];
 const loaded = [];
@@ -89,7 +91,7 @@ const failed = [];
 for (const cfg of leagues) {
   const file = `league-${cfg.key}.json`;
   let data = await read(file);
-  try {
+  if (!only || only.includes(cfg.key)) try {
     let year = season;
     let got = await load(cfg, year, data);
     // Im Sommer ist die neue Saison oft noch leer.
@@ -111,10 +113,11 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones: cfg.zones ?? [], cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
+      zones: cfg.zones ?? [], cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
+    data.stages = groupStages(cfg, data.matches);
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
     data.forecast = cfg.goals && forecast(full);
     data.bracket = data.forecast && cfg.playoffs ? bracketOdds(full, data.forecast) : undefined;
@@ -155,6 +158,7 @@ for (const [list, size] of [[rest.filter((e) => !e.league.abroad), 11], [rest.fi
   }
 }
 todo.unshift(...entries.filter((e) => priority.includes(e.team.slug)));
+if (only) todo.splice(0, Infinity, ...entries.filter((e) => only.includes(e.league.key)));
 
 const cache = new Map();
 const fetchText = (url) => cache.get(url) ?? cache.set(url, get(url, { as: 'text', tries: 2 })).get(url);

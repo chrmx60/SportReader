@@ -10,7 +10,7 @@ import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
 import { careerQuery, merge, profileQuery, readProfiles } from '../src/lib/wikidata.ts';
 import { articles, second, templates } from '../config/lookup.mjs';
 import { slugify } from '../config/teams.mjs';
-import { hockeyTemplate, nameTemplate, squadTable } from './lib/squads.mjs';
+import { basketballRoster, hockeyTemplate, nameTemplate, squadTable } from './lib/squads.mjs';
 import { pages, sparql } from './lib/wiki.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -22,6 +22,8 @@ const slug = (s) => slugify(s.replace(/[äöüß]/gi, (c) => ({ ä: 'ae', ö: 'o
 const quote = (s) => JSON.stringify(s);
 await mkdir(`${OUT}/lookup`, { recursive: true });
 
+const today = new Date();
+const season = today.getUTCFullYear() - (today.getUTCMonth() >= 6 ? 0 : 1);
 const { leagues } = await read('index.json');
 const old = await read('lookup/players.json');
 // Vereine im Europapokal stehen auch in ihrer Liga, die Liga geht vor.
@@ -31,14 +33,15 @@ const teams = leagues.flatMap((l) => l.teams.filter((t) => home.get(t.slug) === 
 // 1. Kader
 const docs = await pages([...new Set(teams.map((t) => t.title))]);
 const fallback = teams.filter((t) => docs.get(t.title) && !second[t.slug]);
-const tpl = await pages([...new Set(fallback.flatMap((t) => templates(docs.get(t.title).title)))]);
+const tpl = await pages([...new Set(fallback.flatMap((t) => templates(docs.get(t.title).title, docs.get(t.title).text)))]);
 const squads = [];
 const clubs = {};
 for (const t of teams) {
   const doc = docs.get(t.title);
-  const nav = doc && templates(doc.title).map((x) => tpl.get(x)?.text).find(Boolean);
+  const nav = doc && templates(doc.title, doc.text).map((x) => tpl.get(x)?.text).find(Boolean);
   let squad = [];
   if (t.sport === 'hockey') squad = nav ? hockeyTemplate(nav) : [];
+  else if (t.sport === 'basketball') squad = doc ? basketballRoster(doc.text, season) : [];
   else if (doc) { squad = squadTable(doc.text, { second: !!second[t.slug] }); if (!squad.length && nav) squad = nameTemplate(nav); }
   // Die Spalten kennen nur Positionen aus dem Fußball, im Handball kämen alle als Torwart heraus.
   if (t.sport === 'handball') squad = squad.map(({ pos, ...p }) => p);
