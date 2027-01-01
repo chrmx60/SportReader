@@ -54,7 +54,7 @@ export function seriesCalendar(cfg, events) {
       `SUMMARY:${text(name)}`, `DESCRIPTION:${text(cfg.name)}`, ...(e.place ? [`LOCATION:${text(e.place)}`] : []), 'END:VEVENT');
     const list = (e.sessions ?? []).filter((s) => !s.minor);
     for (const s of list) add(`-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, `${e.name}: ${s.name}`, [`DTSTART:${stamp(Date.parse(s.start))}`, `DTEND:${stamp(Date.parse(s.end))}`]);
-    if (!list.length) add('', e.name, [`DTSTART;VALUE=DATE:${date(Date.parse(e.start))}`, `DTEND;VALUE=DATE:${nextDay(date(Date.parse(e.end)))}`, 'TRANSP:TRANSPARENT']);
+    if (!list.length) add('', e.what ? `${e.name}: ${e.what}` : e.name, [`DTSTART;VALUE=DATE:${date(Date.parse(e.start))}`, `DTEND;VALUE=DATE:${nextDay(date(Date.parse(e.end)))}`, 'TRANSP:TRANSPARENT']);
   }
   return `${[...lines, 'END:VCALENDAR'].map(fold).join('\r\n')}\r\n`;
 }

@@ -1,4 +1,5 @@
 import list from '../../config/series.json';
+import type { IconName } from '../ui/icons';
 
 /* Sportarten ohne Vereine: Rennserien, Touren, Weltcups. Format: docs/sportarten.md */
 
@@ -6,6 +7,8 @@ export interface SeriesInfo {
   key: string; name: string; short: string; sport: string; colors: string[]; logo?: string;
   /** Wie ein Termin heißt, für die Überschriften: Rennen, Turnier */
   event: string;
+  /** statt eines Logos */
+  icon?: IconName;
   source: { name: string; url: string; license?: string };
   links?: { label: string; url: string }[];
 }
@@ -16,6 +19,8 @@ export const seriesOf = (key: string) => SERIES.find((s) => s.key === key);
 export interface Session { name: string; start: string; end: string; /** entscheidet den Termin */ main?: boolean; /** Training und Ähnliches */ minor?: boolean }
 export interface SeriesEvent {
   id: string; season: number; name: string; place?: string;
+  /** Wettbewerb, wenn ein Termin genau einer ist: Abfahrt Männer */
+  what?: string; group?: 'Männer' | 'Frauen' | 'Mixed';
   /** Ohne `sessions` zählen nur die Tage, nicht die Uhrzeit. */
   start: string; end: string;
   cancelled?: boolean;
@@ -26,7 +31,7 @@ export interface SeriesEvent {
   top?: string[];
 }
 export interface RankingRow { rank: number; name: string; sub?: string; points: number }
-export interface Ranking { name: string; season: number; rows: RankingRow[] }
+export interface Ranking { name: string; season: number | string; /** gehört auf die erste Seite, sonst nur die erste */ lead?: boolean; rows: RankingRow[] }
 export interface Series { key: string; updatedAt: string; events: SeriesEvent[]; rankings: Ranking[] }
 
 export interface ResultRow { pos: number | null; name: string; sub?: string; value?: string }

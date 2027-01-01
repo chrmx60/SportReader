@@ -22,7 +22,8 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 Ein Modul exportiert `load(cfg, { previous, state, detail, now, max })` und gibt zurück:
 
 - `events`: `{ id, season, name, place, start, end, sessions?, top?, cancelled?, minor? }`, nach Beginn sortiert. Zeiten in UTC. Ohne `sessions` zählt nur der Tag, dann 12:00 UTC eintragen. `top` nennt die ersten drei, sobald das Ergebnis feststeht.
-- `rankings`: `{ name, season, rows: [{ rank, name, sub?, points }] }`, die wichtigste zuerst
+  Ist ein Termin genau ein Wettbewerb, steht er in `what` („Abfahrt Männer“), dazu `group` (Männer, Frauen, Mixed) für den Filter im Kalender.
+- `rankings`: `{ name, season, lead?, rows: [{ rank, name, sub?, points }] }`, die wichtigste zuerst. Mit `lead` stehen mehrere auf der ersten Seite.
 - `details`: `Map` von Termin zu `{ parts: [{ name, rows: [{ pos, name, sub?, value? }] }] }`, nur Geändertes
 - `state`: was das Modul sich bis zum nächsten Lauf merkt
 
@@ -47,8 +48,17 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | La Liga, Serie A, Ligue 1 | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
 | Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen |
-| Skispringen, Ski alpin, Biathlon | deutsche Wikipedia, „… 2026/27“ | Kalender, Sieger und Podest, Wertungen |
+| Skispringen, Ski alpin, Biathlon | deutsche und englische Wikipedia | eingebaut, siehe unten |
 | MotoGP | deutsche Wikipedia, „Motorrad-Weltmeisterschaft 2027“ | Kalender, Podest |
+
+### Wintersport
+
+`scripts/providers/wintersport.mjs` liest drei Artikel je Sportart plus die Weltmeisterschaft. Geprüft an 2026/27, 2025/26 und den Weltmeisterschaften 2025.
+
+- **Kalender und Podest** stehen in den deutschen Saisonartikeln, Uhrzeiten nur bei Weltmeisterschaften.
+- **Ganze Ergebnislisten** kommen aus Übersichten mit einer Spalte je Rennen: Biathlon und Skispringen der Frauen deutsch, Ski alpin englisch (Plätze aus Weltcuppunkten berechnet). Die Spalte wird über das Podest zugeordnet. Stimmt es nicht überein, bleibt es beim Podest. Bei den Skispringern gibt es außerhalb der Vierschanzentournee nur das Podest.
+- **Wertungen**: Mehrere Artikel führen denselben Stand, der mit den meisten Punkten an der Spitze gilt. Den Gesamtweltcup der Skispringer gibt es nur englisch und nur die ersten zehn.
+- **Nicht benutzt**: Die Schnittstelle der IBU verlangt eine Anmeldung (401). Die FIS verbietet das Auslesen ihrer Website. Ihre [öffentliche Schnittstelle](https://www.fis-ski.com/inside-fis/document-library/fis-data-access-for-developers) ist für nichtkommerzielle Apps erlaubt und enthält den Kalender, aber keine Ergebnisse. Die Weitergabe der Daten ist nicht automatisch erlaubt, `robots.txt` sperrt alles. Vor einer Nutzung bei der FIS anfragen.
 
 ### Mit Lücken
 

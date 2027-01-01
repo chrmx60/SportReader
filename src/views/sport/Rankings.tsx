@@ -15,8 +15,8 @@ export function Rankings({ slug, series: { rankings } }: SportProps) {
         : options.length > 1 && <Segments label="Wertung" value={table.name} onChange={pick} options={options} />}
       <section>
         <h3>Saison {table.season}</h3>
-        <ol class="list">{table.rows.map((r) => (
-          <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
+        <ol class="list">{table.rows.map((r, i) => (
+          <li key={i} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
         ))}</ol>
       </section>
     </>

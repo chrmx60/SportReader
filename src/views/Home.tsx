@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { clubStyle } from '../lib/club';
-import { day, span, time } from '../lib/format';
+import { day, span, surname, time } from '../lib/format';
 import type { Match } from '../lib/types';
 import { matchesOf, outcome, standings } from '../lib/table';
 import { isOn, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
@@ -64,7 +64,7 @@ function SeriesCard({ slug, editing }: { slug: string; editing: boolean }) {
     <Slot slug={slug} name={info.name} colors={info.colors} url={sportUrl(slug)} editing={editing}>
       <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{info.name}</strong><span class="club-sub">{info.sport}</span></span></span>
       <span class="club-games">
-        {last && <span class="club-next"><span>{last.name}</span><span class="club-other"><b>{last.top![0]}</b></span></span>}
+        {last && <span class="club-next"><span>{last.name}</span><span class="club-other"><b>{last.what ? surname(last.top![0]) : last.top![0]}</b></span></span>}
         {next && <span class="club-next">{on ? <Live /> : <span>{next.sessions?.length && !next.minor ? `${day(moment(next))}, ${time(moment(next))}` : span(next.start, next.end)}</span>}<span class="club-other">{next.name}</span></span>}
       </span>
     </Slot>
@@ -96,6 +96,7 @@ export function Home() {
         <Info title="Quellen">
           <p>Spieldaten von <a href="https://www.openligadb.de" target="_blank" rel="noopener">OpenLigaDB</a>, lizenziert unter ODbL 1.0, und <a href="https://www.thesportsdb.com" target="_blank" rel="noopener">TheSportsDB</a>.</p>
           <p>Formel 1 von <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a>, lizenziert unter CC BY-NC-SA 4.0.</p>
+          <p>Skispringen, Ski alpin und Biathlon aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p>
           <p>DEL-Statistiken von <a href="https://www.penny-del.org/statistik" target="_blank" rel="noopener">PENNY DEL</a>.</p>
           <p>Kader, Profile und Fakten aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0) und <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0), Fotos von <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
           <p>Logos gehören den jeweiligen Vereinen und Veranstaltern.</p>

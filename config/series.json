@@ -19,5 +19,61 @@
         { "youtube": "UCB_qr75-ydFVKSF9Dmo6izg", "source": "Formula 1" }
       ]
     }
+  },
+  {
+    "key": "skispringen", "name": "Skispringen", "short": "Skispringen", "sport": "Wintersport",
+    "colors": ["#1F5FA8", "#FFFFFF"], "icon": "jump",
+    "provider": "wintersport", "event": "Springen",
+    "source": { "name": "Wikipedia", "url": "https://de.wikipedia.org", "license": "CC BY-SA 4.0" },
+    "links": [
+      { "label": "Instagram", "url": "https://www.instagram.com/fisskijumping/" },
+      { "label": "YouTube", "url": "https://www.youtube.com/@FISSkiJumping" },
+      { "label": "Website", "url": "https://www.fis-ski.com/ski-jumping" }
+    ],
+    "news": {
+      "queries": [{ "q": "Skispringen Weltcup" }, { "q": "Skispringen", "order": "best" }, { "q": "Vierschanzentournee" }, { "q": "Skifliegen Weltcup" }],
+      "strong": "Skisp(ringen|ringer|rung)|Skiflieg|Skiflug|Vierschanzentournee|DSV-Adler|ÖSV-Adler|Neujahrsspringen|Dreikönigsspringen",
+      "feeds": [
+        { "url": "https://www.sportschau.de/wintersport/skispringen/index~rss2.xml", "source": "Sportschau" },
+        { "url": "https://www.skispringen.com/feed/", "source": "skispringen.com" }
+      ]
+    }
+  },
+  {
+    "key": "skialpin", "name": "Ski alpin", "short": "Ski alpin", "sport": "Wintersport",
+    "colors": ["#B3262E", "#FFFFFF"], "icon": "ski",
+    "provider": "wintersport", "event": "Rennen",
+    "source": { "name": "Wikipedia", "url": "https://de.wikipedia.org", "license": "CC BY-SA 4.0" },
+    "links": [
+      { "label": "Instagram", "url": "https://www.instagram.com/fisalpine/" },
+      { "label": "YouTube", "url": "https://www.youtube.com/@FISSkiJumping" },
+      { "label": "Website", "url": "https://www.fis-ski.com/alpine-skiing" }
+    ],
+    "news": {
+      "queries": [{ "q": "\"Ski alpin\" Weltcup" }, { "q": "\"Ski alpin\"", "order": "best" }, { "q": "Slalom Riesenslalom Weltcup" }, { "q": "Abfahrt Super-G Weltcup" }],
+      "strong": "Ski[ -]?alpin|Alpine[rn]? Ski|Skirenn|Riesenslalom|Super-G|Ski-?Weltcup|Streif|Lauberhorn|Hahnenkamm|(Slalom|Abfahrt)[^.]*(Weltcup|Ski)|(Weltcup|Ski)[^.]*(Slalom|Abfahrt)",
+      "feeds": [
+        { "url": "https://www.sportschau.de/wintersport/ski-alpin/index~rss2.xml", "source": "Sportschau" }
+      ]
+    }
+  },
+  {
+    "key": "biathlon", "name": "Biathlon", "short": "Biathlon", "sport": "Wintersport",
+    "colors": ["#2E6B45", "#FFFFFF"], "icon": "target",
+    "provider": "wintersport", "event": "Rennen",
+    "source": { "name": "Wikipedia", "url": "https://de.wikipedia.org", "license": "CC BY-SA 4.0" },
+    "links": [
+      { "label": "Instagram", "url": "https://www.instagram.com/biathlonworld/" },
+      { "label": "YouTube", "url": "https://www.youtube.com/@biathlonworld" },
+      { "label": "Website", "url": "https://www.biathlonworld.com/" }
+    ],
+    "news": {
+      "queries": [{ "q": "Biathlon Weltcup" }, { "q": "Biathlon", "order": "best" }, { "q": "Biathlon Staffel Sprint Verfolgung" }, { "q": "Biathlon DSV Team" }],
+      "strong": "Biathl",
+      "feeds": [
+        { "url": "https://www.sportschau.de/wintersport/biathlon/index~rss2.xml", "source": "Sportschau" },
+        { "youtube": "UCJntLh-ohrjRV-6KTCTR6NQ", "source": "Biathlonworld" }
+      ]
+    }
   }
 ]

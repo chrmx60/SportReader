@@ -8,3 +8,4 @@
 .state .winner { font-size: 1rem; font-weight: 400; }
 .sub-title.event-title { margin-bottom: 0; }
 .pos + .what .name { white-space: normal; }
+.segments + .toolbar { margin: 8px 0 -20px; }
