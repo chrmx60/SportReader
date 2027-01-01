@@ -189,3 +189,24 @@ test('Basketball: Play-in, kein Unentschieden, zwei Punkte je Sieg', () => {
   for (const [k, x] of [['quarter', 8], ['semi', 4], ['final', 2], ['title', 1]]) assert.ok(Math.abs(sumOf(r, k) - x) < 0.01, k);
   assert.equal(r.t0.points, 68);
 });
+
+test('Europapokal: K.-o.-Runden nach der Setzliste, echte Paarungen gehen vor', () => {
+  const teams = names(36);
+  const duel = (h, a, hs, as, roundName) => ({ id: `${roundName}${h}${a}`, home: `t${h}`, away: `t${a}`, hs, as, roundName, status: hs == null ? 'scheduled' : 'final', utc: '2027-02-16T20:00:00Z', goals: [], decided: null });
+  const league = { ...season(36, 1), teams, playoffs: { europe: true, wins: [1] } };
+  const r = forecast(league, { runs: 300 });
+  for (const [k, x] of [['eighth', 16], ['quarter', 8], ['semi', 4], ['final', 2], ['title', 1]]) assert.ok(Math.abs(sumOf(r, k) - x) < 0.02, k);
+  assert.equal(r.t7.eighth, 1);
+  assert.equal(r.t24.eighth, 0);
+  // Play-offs: t23 wirft t8 raus (Gesamtergebnis), im Achtelfinale führt es nach dem Hinspiel 9:0 gegen t6
+  const draw = [[8, 23], [9, 22], [10, 21], [11, 20], [12, 19], [13, 18], [14, 17], [15, 16]];
+  const first = draw.flatMap(([a, b]) => [duel(b, a, a === 8 ? 5 : 0, 1, 'Play-offs'), duel(a, b, 1, 0, 'Play-offs')]);
+  const now = forecast({ ...league, matches: [...league.matches, ...first, duel(23, 6, 9, 0, 'Achtelfinale Hinspiele')] }, { runs: 300 });
+  assert.equal(now.t8.eighth, 0);
+  assert.equal(now.t9.eighth, 1);
+  assert.equal(now.t23.eighth, 1);
+  assert.ok(Math.abs(sumOf(now, 'title') - 1) < 0.02);
+  const end = duel(0, 1, 1, 1, 'Finale');
+  assert.ok(forecast({ ...league, matches: [...league.matches, duel(0, 1, null, null, 'Finale')] }, { runs: 20 }));
+  assert.equal(forecast({ ...league, matches: [...league.matches, { ...end, hs: 2 }] }, { runs: 20 }), undefined);
+});
