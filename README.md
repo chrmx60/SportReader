@@ -9,7 +9,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 ## Aufbau
 
 - **App**: Preact und Vite, statisch auf GitHub Pages. Kein Server, kein Konto, kein Tracking.
-- **Daten**: `scripts/update.mjs` läuft etwa alle 20 Minuten als GitHub Action und legt JSON auf dem Zweig `data` ab. Weil GitHub Zeitpläne unzuverlässig startet, hält `takt.yml` die Kette zusätzlich am Laufen (Umgebung `takt`, Wait timer 20 Minuten). Fällt eine Quelle aus, bleibt der letzte Stand.
+- **Daten**: `scripts/update.mjs` läuft etwa alle 15 bis 20 Minuten als GitHub Action und legt JSON auf dem Zweig `data` ab. Weil GitHub Zeitpläne unzuverlässig startet, hält `takt.yml` die Kette zusätzlich am Laufen (Umgebung `takt`, Wait timer 15 Minuten). Fällt eine Quelle aus, bleibt der letzte Stand.
 - **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
