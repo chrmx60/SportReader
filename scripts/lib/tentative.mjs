@@ -7,7 +7,8 @@ const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour
  */
 export function markTentative(league, matches, now = Date.now()) {
   if (league.sport !== 'football') return matches;
-  const last = Math.max(...matches.map((m) => m.round ?? 0));
+  // Nur die letzten beiden Spieltage der Saison beginnen wirklich gleichzeitig. Österreich plant erst nur bis zur Teilung.
+  const last = Math.max(league.rounds ?? 0, ...matches.map((m) => m.round ?? 0));
   return matches.map(({ tentative: _, ...m }) => {
     if (m.status !== 'scheduled' || Date.parse(m.utc) < now + 14 * 864e5) return m;
     const round = matches.filter((x) => x.round === m.round);

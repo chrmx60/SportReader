@@ -22,6 +22,13 @@ jobs:
       - run: npm run build
         env:
           VITE_DATA_URL: https://raw.githubusercontent.com/${{ github.repository }}/data
+      # Die Kalender liegen auf dem Zweig "data". Nur GitHub Pages liefert sie als text/calendar aus.
+      - name: Kalender beilegen
+        run: |
+          git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}" /tmp/data || exit 0
+          [ -d /tmp/data/kalender ] || exit 0
+          cp -r /tmp/data/kalender dist/kalender
+          cat /tmp/data/kalender/*.ics | sha1sum | cut -c1-40 > dist/kalender/stand.txt
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }

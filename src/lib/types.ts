@@ -21,6 +21,10 @@ export interface Match {
   venue: string | null;
 }
 export interface Zone { to: number; label?: string }
+/** Ziel der Saisonprognose: Plätze `from` bis `to`, oder der Titel nach den Playoffs */
+export interface Target { label: string; from?: number; to?: number; title?: boolean; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
+/** Häufigkeit jedes Platzes am Saisonende, erster Platz zuerst */
+export interface Forecast { points: number; ranks: number[]; title?: number }
 export interface League {
   key: string;
   name: string;
@@ -32,6 +36,9 @@ export interface League {
   /** Teilung nach dem Grunddurchgang: die ersten `size` Vereine spielen unter sich weiter */
   split?: { after: number; size: number };
   adjustments: Record<string, number>;
+  goals?: Target[];
+  /** je Verein, fehlt zu Saisonbeginn und nach dem letzten Spieltag */
+  forecast?: Record<string, Forecast>;
   teams: Team[];
   matches: Match[];
 }

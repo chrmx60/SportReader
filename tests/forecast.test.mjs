@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { forecast, playoffs, simulate } from '../scripts/lib/forecast.mjs';
+import { calendar } from '../scripts/lib/calendar.mjs';
+import { markTentative } from '../scripts/lib/tentative.mjs';
+
+const names = (n) => Array.from({ length: n }, (_, i) => ({ slug: `t${i}`, name: `Team ${i}`, short: `T${i}` }));
+/** Doppelrunde, der Verein mit der kleineren Nummer gewinnt immer 2:0. */
+function season(n, done, extra = {}) {
+  const teams = names(n);
+  const matches = [];
+  for (const h of teams) for (const a of teams) if (h !== a) matches.push({ home: h.slug, away: a.slug });
+  return { sport: 'football', season: 2026, adjustments: {}, teams, ...extra, matches: matches.map((m, i) => {
+    const final = i % 10 < done * 10;
+    const win = Number(m.home.slice(1)) < Number(m.away.slice(1));
+    return { ...m, id: `x${i}`, round: 1 + (i % 22), roundName: '1. Spieltag', utc: '2026-10-01T18:00:00Z', goals: [], decided: null,
+      status: final ? 'final' : 'scheduled', hs: final ? (win ? 2 : 0) : null, as: final ? (win ? 0 : 2) : null };
+  }) };
+}
+const total = (list) => list.reduce((a, b) => a + b, 0);
+
+test('Prognose: Plätze ergeben zusammen 100 %, der Stärkste liegt vorn, gleicher Stand gleiche Zahlen', () => {
+  const league = season(12, 0.5);
+  const r = simulate(league, { runs: 500 });
+  for (const t of r) assert.ok(Math.abs(total(t.ranks) - 1) < 1e-9);
+  for (let k = 0; k < 12; k++) assert.ok(Math.abs(total(r.map((t) => t.ranks[k])) - 1) < 1e-9);
+  assert.ok(r[0].title > 0.6 && r[11].title === 0);
+  assert.deepEqual(simulate(league, { runs: 500 }), r);
+});
+test('Prognose: Teilung in Österreich', () => {
+  const split = { after: 22, size: 6 };
+  // 22 Runden und danach zehn in der Gruppe: höchstens 32 Spiele
+  const open = simulate(season(12, 0.5, { split }), { runs: 200 });
+  assert.ok(open.every((t) => t.points <= 96));
+  const fixed = season(12, 1, { split });
+  const r = simulate(fixed, { runs: 200 });
+  for (const t of r.slice(0, 6)) assert.ok(total(t.ranks.slice(6)) === 0);
+  for (const t of r.slice(6)) assert.ok(total(t.ranks.slice(0, 6)) === 0);
+  assert.ok(forecast(fixed, { runs: 50 }), 'nach der Teilung geht es weiter');
+});
+test('Prognose: nichts zu Saisonbeginn und nach dem letzten Spieltag', () => {
+  assert.equal(forecast(season(12, 0), { runs: 10 }), undefined);
+  assert.equal(forecast(season(12, 1), { runs: 10 }), undefined);
+  assert.equal(forecast(season(12, 0.5), { runs: 10 }).t0.ranks.length, 12);
+});
+test('Playoffs: Bester gegen Schlechtesten, wer immer gewinnt, holt den Titel', () => {
+  const table = Array.from({ length: 14 }, (_, i) => i);
+  const met = new Set();
+  const strong = (h, a) => { met.add(`${Math.min(h, a)}-${Math.max(h, a)}`); return h < a ? [1, 0] : [0, 1]; };
+  assert.equal(playoffs(table, strong), 0);
+  assert.deepEqual([...met], ['6-9', '7-8', '0-7', '1-6', '2-5', '3-4', '0-3', '1-2', '0-1']);
+  assert.equal(playoffs(table, (h, a) => (h > a ? [1, 0] : [0, 1])), 9);
+});
+
+const cal = (over) => calendar({ name: 'Regionalliga Bayern', season: 2026, sport: 'football',
+  teams: [{ slug: 'a', name: 'TSV A', short: 'A' }, { slug: 'b', name: 'SV B', short: 'B' }],
+  matches: [{ id: 's1', round: 23, roundName: '23. Spieltag', utc: '2027-02-20T13:00:00Z', home: 'a', away: 'b', status: 'scheduled', venue: 'Stadion, Nord', ...over }] },
+{ slug: 'a', name: 'TSV A' });
+test('Kalender: feste Zeit, offene Zeit, verlegt', () => {
+  const fixed = cal({});
+  assert.match(fixed, /DTSTART:20270220T130000Z\r\nDTEND:20270220T145000Z/);
+  assert.match(fixed, /LOCATION:Stadion\\, Nord\r\n/);
+  const open = cal({ tentative: true });
+  assert.match(open, /DTSTART;VALUE=DATE:20270220\r\nDTEND;VALUE=DATE:20270221/);
+  assert.match(open, /SUMMARY:A – B \(Uhrzeit offen\)/);
+  assert.doesNotMatch(open, /T130000Z/);
+  const moved = cal({ status: 'postponed' });
+  assert.match(moved, /SUMMARY:Verlegt: A – B\r\n/);
+  assert.doesNotMatch(moved, /T130000Z/);
+  // dieselbe Kennung, damit sich der Eintrag verschiebt statt doppelt zu erscheinen
+  for (const x of [fixed, open, moved]) assert.match(x, /UID:s1@sportreader/);
+  assert.equal(cal({}), fixed);
+  // Mitternacht in Deutschland zählt, nicht in UTC
+  assert.match(cal({ tentative: true, utc: '2027-02-20T23:30:00Z' }), /DATE:20270221/);
+});
+test('Kalender: Zeilen höchstens 75 Byte', () => {
+  for (const l of cal({ venue: 'Städtisches Stadion an der Grünwalder Straße, München-Giesing, Südkurve 🏟 Außenplatz' }).split('\r\n')) assert.ok(Buffer.byteLength(l) <= 75);
+});
+test('Österreich: Spieltage vor der Teilung sind nicht die letzten der Saison', () => {
+  const round = Array.from({ length: 6 }, (_, i) => ({ id: i, round: 22, utc: '2027-02-27T16:00:00Z', status: 'scheduled' }));
+  const now = Date.parse('2027-01-01T12:00:00Z');
+  assert.ok(markTentative({ key: 'at1', sport: 'football', rounds: 32 }, round, now).every((m) => m.tentative));
+  assert.ok(markTentative({ key: 'bl1', sport: 'football' }, round, now).every((m) => !m.tentative));
+});

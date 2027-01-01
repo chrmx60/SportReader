@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Match } from '../lib/types';
 import { matchesOf } from '../lib/table';
 import { month } from '../lib/format';
+import { calendarUrl } from '../lib/subscribe';
 import { Empty, isLive, MatchRow, Segments } from '../ui/parts';
 import { MatchSheet } from '../ui/MatchSheet';
 import type { ViewProps } from './Team';
@@ -20,8 +21,8 @@ export function Matches({ slug, league }: ViewProps) {
   return (
     <>
       <Segments label="Spiele" value={which} onChange={setWhich} options={[{ value: 'next', label: 'Kommend' }, { value: 'done', label: 'Ergebnisse' }]} />
-      {[...groups].map(([name, ms]) => (
-        <section key={name}><h3>{name}</h3><div class="list">{ms.map((m) => <MatchRow key={m.id} match={m} league={league} own={slug} onOpen={setOpen} />)}</div></section>
+      {[...groups].map(([name, ms], i) => (
+        <section key={name}><div class="month"><h3>{name}</h3>{which === 'next' && i === 0 && <a class="text-button" href={calendarUrl(slug)}>Kalender abonnieren</a>}</div><div class="list">{ms.map((m) => <MatchRow key={m.id} match={m} league={league} own={slug} onOpen={setOpen} />)}</div></section>
       ))}
       {open && <MatchSheet match={open} league={league} own={slug} onClose={() => setOpen(null)} />}
     </>

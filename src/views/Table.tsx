@@ -2,10 +2,22 @@ import { useState } from 'preact/hooks';
 import { standings, type Scope } from '../lib/table';
 import { signed } from '../lib/format';
 import { teamUrl } from '../router';
-import { Info, Logo, Menu } from '../ui/parts';
+import { Info, Logo, Menu, Segments } from '../ui/parts';
+import { Forecast } from './Forecast';
 import type { ViewProps } from './Team';
 
-export function Table({ slug, league }: ViewProps) {
+export function Table(props: ViewProps) {
+  const [view, setView] = useState<'now' | 'end'>('now');
+  if (!props.league.forecast) return <Standings {...props} />;
+  return (
+    <>
+      <Segments label="Tabelle" value={view} onChange={setView} options={[{ value: 'now', label: 'Aktuell' }, { value: 'end', label: 'Prognose' }]} />
+      {view === 'now' ? <div class="below-segments"><Standings {...props} /></div> : <Forecast {...props} />}
+    </>
+  );
+}
+
+function Standings({ slug, league }: ViewProps) {
   const [scope, setScope] = useState<Scope>('all');
   const rows = standings(league, scope);
   const team = (x: string) => league.teams.find((t) => t.slug === x)!;
