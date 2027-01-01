@@ -15,12 +15,12 @@ export function Rankings({ slug, series: { rankings } }: SportProps) {
   const options = rankings.map((r) => ({ value: r.name, label: r.name }));
   return (
     <>
-      {options.length > 3 ? <div class="toolbar"><Menu label="Wertung" value={table.name} onChange={pick} options={options} /></div>
+      {options.length > 3 || options.reduce((n, o) => n + o.label.length, 0) > 30 ? <div class="toolbar"><Menu label="Wertung" value={table.name} onChange={pick} options={options} /></div>
         : options.length > 1 && <Segments label="Wertung" value={table.name} onChange={pick} options={options} />}
       <section>
         <h3>{table.date ? fullDate(table.date) : `Saison ${table.season}`}</h3>
         <ol class="list">{table.rows.map((r, i) => (
-          <li key={i} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{points(r.points, table)}</b></li>
+          <li key={i} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.value ?? points(r.points, table)}</b></li>
         ))}</ol>
       </section>
     </>

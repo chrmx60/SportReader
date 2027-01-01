@@ -51,13 +51,14 @@ export function seriesCalendar(cfg, events) {
     `NAME:${text(cfg.name)}`, `X-WR-CALNAME:${text(cfg.name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
   // Bei einer Tour mit 60 Turnieren stehen nur die großen im Abo.
   const some = events.some((e) => e.big);
+  const whole = (x) => [`DTSTART;VALUE=DATE:${date(Date.parse(x.start))}`, `DTEND;VALUE=DATE:${nextDay(date(Date.parse(x.end)))}`, 'TRANSP:TRANSPARENT'];
   for (const e of events) {
     if (e.cancelled || e.minor || (some && !e.big)) continue;
     const add = (id, name, when) => lines.push('BEGIN:VEVENT', `UID:${cfg.key}-${e.id}${id}@sportreader`, `DTSTAMP:${e.season}0101T000000Z`, ...when,
       `SUMMARY:${text(name)}`, `DESCRIPTION:${text(cfg.name)}`, ...(e.place ? [`LOCATION:${text(e.place)}`] : []), 'END:VEVENT');
     const list = (e.sessions ?? []).filter((s) => !s.minor);
-    for (const s of list) add(`-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, `${e.name}: ${s.name}`, [`DTSTART:${stamp(Date.parse(s.start))}`, `DTEND:${stamp(Date.parse(s.end))}`]);
-    if (!list.length) add('', e.what ? `${e.name}: ${e.what}` : e.name, [`DTSTART;VALUE=DATE:${date(Date.parse(e.start))}`, `DTEND;VALUE=DATE:${nextDay(date(Date.parse(e.end)))}`, 'TRANSP:TRANSPARENT']);
+    for (const s of list) add(`-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, `${e.name}: ${s.name}`, s.allDay ? whole(s) : [`DTSTART:${stamp(Date.parse(s.start))}`, `DTEND:${stamp(Date.parse(s.end))}`]);
+    if (!list.length) add('', e.what ? `${e.name}: ${e.what}` : e.name, whole(e));
   }
   return `${[...lines, 'END:VCALENDAR'].map(fold).join('\r\n')}\r\n`;
 }

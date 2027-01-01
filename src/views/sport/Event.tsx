@@ -37,11 +37,11 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
   return (
     <>
       <h1 class="sub-title event-title">{e.name}</h1>
-      {(e.top || part) && <p class="event-place">{[e.what, e.place, span(e.start, e.end) + (e.level ? ` ${e.end.slice(0, 4)}` : '')].filter(Boolean).join(', ')}</p>}
-      {!e.top && !part && file !== undefined && !e.cancelled && <Program event={e} />}
+      {(e.top || (part && !e.cancelled)) && <p class="event-place">{[e.what, e.place, span(e.start, e.end) + (e.level ? ` ${e.end.slice(0, 4)}` : '')].filter(Boolean).join(', ')}</p>}
+      {!part && file !== undefined && !e.cancelled && (!e.top || !!e.sessions?.length) && <Program event={e} bare={!!e.top} />}
       {e.note && <p class="event-place event-note">{e.note}</p>}
-      {e.cancelled && <Empty title="Abgesagt" />}
-      {!e.cancelled && part && (
+      {e.cancelled && (part ? <p class="event-place">Rennen abgesagt</p> : <Empty title="Abgesagt" />)}
+      {part && (
         <section>
           {file!.parts.length > 1 && <div class="toolbar"><Menu label="Ergebnis" value={part.name} onChange={setWhich} options={file!.parts.map((p) => ({ value: p.name, label: p.name }))} /></div>}
           <ol class="list">{part.rows.map((r, i) => (
@@ -54,7 +54,7 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
       {file?.finals?.map((f) => (
         <section key={f.name}><h2>{f.name}</h2><div class="list"><div class="row final"><span class="what"><span class="name">{f.a.join(' und ')}</span><small>{[f.score, f.b.length && `gegen ${f.b.join(' und ')}`].filter(Boolean).join(' ')}</small></span></div></div></section>
       ))}
-      {part && !e.top && !!e.sessions?.length && <section><h2>Programm</h2><Program event={e} /></section>}
+      {part && !e.cancelled && !!e.sessions?.length && (!e.top || e.sessions[0].allDay) && <section><h2>{e.sessions?.[0].allDay ? 'Etappen' : 'Programm'}</h2><Program event={e} bare /></section>}
       {!e.top && before && <section><h2>Im Vorjahr</h2><div class="list"><EventRow event={before} slug={slug} /></div></section>}
     </>
   );

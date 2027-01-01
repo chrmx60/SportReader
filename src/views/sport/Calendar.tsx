@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { day, month, span, surname, time, weekday } from '../../lib/format';
-import { isDone, isOn, moment, type SeriesEvent } from '../../lib/series';
+import { isDone, isOn, isTimed, moment, type SeriesEvent } from '../../lib/series';
 import { calendarUrl } from '../../lib/subscribe';
 import { eventUrl } from '../../router';
 import { Empty, Info, Live, Menu, Segments } from '../../ui/parts';
@@ -10,14 +10,16 @@ import type { SportProps } from './Sport';
 const shortDay = (iso: string) => { const d = day(iso); return /^(Heute|Morgen|Gestern)$/.test(d) ? d : `${weekday(iso)}.`; };
 
 /** Programm eines Termins: Trainings, Qualifying, Rennen. */
-export function Program({ event: e }: { event: SeriesEvent }) {
-  const where = <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>;
-  if (!e.sessions?.length) return where;
+export function Program({ event: e, bare }: { event: SeriesEvent; /** Ort und Tage stehen schon darüber */ bare?: boolean }) {
+  const where = !bare && <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>;
+  if (!e.sessions?.length) return <>{where}</>;
   return (
     <>
       {where}
       <div class="list">{e.sessions.map((s) => (
-        <div key={s.name} class={`row session${s.main ? ' main' : ''}`}><span class="name">{s.name}</span><span class="when">{isOn(s) ? <Live /> : `${shortDay(s.start)} ${time(s.start)}`}</span></div>
+        s.allDay
+          ? <div key={s.name} class="row session"><span class="what"><span class="name">{s.name}</span>{s.sub && <small>{s.sub}</small>}</span><span class={s.winner ? 'won' : 'when'}>{s.winner ? surname(s.winner).replaceAll('\u00a0', ' ') : day(s.start)}</span></div>
+          : <div key={s.name} class={`row session${s.main ? ' main' : ''}`}><span class="name">{s.name}</span><span class="when">{isOn(s) ? <Live /> : `${shortDay(s.start)} ${time(s.start)}`}</span></div>
       ))}</div>
     </>
   );
@@ -25,13 +27,13 @@ export function Program({ event: e }: { event: SeriesEvent }) {
 
 /** Termin als Zeile. Entschiedenes nennt den Sieger, Kommendes die Uhrzeit. */
 export function EventRow({ event: e, slug }: { event: SeriesEvent; slug: string }) {
-  const when = e.sessions?.length && !e.minor ? day(moment(e)) : span(e.start, e.end);
+  const when = isTimed(e) && !e.minor ? day(moment(e)) : span(e.start, e.end);
   return (
     <a class="row match" href={eventUrl(slug, e.id)}>
       <span class="what"><span class="name">{e.name}</span><small>{[when, e.what ?? e.place].filter(Boolean).join(', ')}</small></span>
       <span class="state">
         {e.cancelled ? <small>abgesagt</small> : e.top ? <b class="winner">{surname(e.top[0])}</b>
-          : e.sessions?.some((s) => isOn(s)) ? <Live /> : !isDone(e) && e.sessions?.length && !e.minor ? <span>{time(moment(e))}</span> : null}
+          : e.sessions?.some((s) => isOn(s)) ? <Live /> : !isDone(e) && isTimed(e) && !e.minor ? <span>{time(moment(e))}</span> : null}
       </span>
     </a>
   );

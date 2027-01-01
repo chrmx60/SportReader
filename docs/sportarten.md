@@ -69,7 +69,8 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Skispringen, Ski alpin, Biathlon | deutsche und englische Wikipedia | eingebaut, siehe unten |
 | Tennis, ATP und WTA | deutsche Wikipedia, Ranglisten englisch | eingebaut, siehe unten |
 | Golf, PGA Tour, DP World Tour, LPGA Tour | englische Wikipedia | eingebaut, siehe unten |
-| MotoGP | deutsche Wikipedia, „Motorrad-Weltmeisterschaft 2027“ | Kalender, Podest |
+| MotoGP, Moto2, Moto3 | deutsche und englische Wikipedia | eingebaut, siehe unten |
+| Radsport | Wikidata (CC0), Weltmeisterschaft deutsche Wikipedia | eingebaut, siehe unten |
 
 ### Wintersport
 
@@ -88,11 +89,29 @@ Geprüft an allen Turnieren von 2026. Beide zeigen das laufende und das vorige J
 - **Ranglisten im Tennis** kommen aus „Current tennis rankings“ (englisch), die deutschen Namen aus den Sprachlinks.
 - **Golf** (`scripts/providers/golf.mjs`): Kalender und Sieger aus „2027 PGA Tour“, „2027 European Tour“ und „2027 LPGA Tour“. Ergebnislisten mit allen Runden gibt es für die Majors und die Players Championship, bei vier Majors der Frauen nur die Spitze. Während einer Runde steht dort nichts Verlässliches, also kein Leaderboard live. Die Weltrangliste nennt zehn Plätze.
 
+### MotoGP
+
+`scripts/providers/motogp.mjs`, geprüft an 2026 und 2027.
+
+- **Kalender, Podest, Wertungen und alle Plätze** stehen im deutschen Artikel „Motorrad-Weltmeisterschaft 2027“, auch für Moto2 und Moto3. In der Fahrerwertung ist der Platz im Sprint hochgestellt.
+- **Zeiten** kommen aus den englischen Artikeln der einzelnen Rennen und gelten nur, wenn das Podest übereinstimmt. Für Rennen und Sprint der MotoGP waren 2026 alle da, bei Moto2 und Moto3 etwa die Hälfte. Danach wird zwei Wochen lang gesucht.
+- **Beginnzeiten** kommen von TheSportsDB (4407), ab drei Wochen vorher. Mitternacht heißt dort: noch offen. Für Moto2 und Moto3 gibt es keine.
+- **Nicht benutzt**: die Schnittstelle hinter motogp.com. Die Nutzungsbedingungen verbieten das Kopieren und Weitergeben der Inhalte. Livestände gibt es deshalb nicht.
+
+### Radsport
+
+`scripts/providers/radsport.mjs` fragt Wikidata mit SPARQL ab, das zählt nicht zu den 10 Anfragen der Wikipedia. Die Podestplätze aller 36 Rennen der WorldTour der Männer 2026 stimmen mit der englischen Wikipedia überein.
+
+- **Umfang**: WorldTour der Männer und Frauen, dazu die Rennreihen aus `extra` (Deutschland Tour) und die Weltmeisterschaft der Elite. Je Rennen und Etappe die ersten zehn, bei Rundfahrten alle Wertungen.
+- **Während einer Rundfahrt** gilt der Stand nach der letzten Etappe, er steht dann auch vorn unter Wertung.
+- **WorldTour-Siege** zählt die App selbst: Eintagesrennen, Etappen und Gesamtwertungen. Mannschaftszeitfahren zählen nicht.
+- **Was fehlt**: Uhrzeiten und Livestände. Ergebnisse trägt jemand von Hand ein, meist am selben Abend. Einzelne kleine Rennen der Frauen bleiben leer.
+- **Nicht benutzt**: ProCyclingStats (Inhalte vorbehalten) und die UCI-Weltrangliste, die in der Wikipedia seit August 2026 nicht mehr gepflegt ist.
+
 ### Mit Lücken
 
 | Sport | Quelle | Was fehlt |
 |---|---|---|
-| Radsport | deutsche Wikipedia, „UCI WorldTour 2027“ | Kalender und Sieger ja, Etappen nur in eigenen Artikeln |
 | NFL, NHL | TheSportsDB 4391, 4380, je Woche | Conferences und Divisions, sehr viele Spiele, drosselt |
 | Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | eingebaut, aber von Hand gepflegt: keine Livestände, Ergebnisse einige Minuten nach Schluss |
 

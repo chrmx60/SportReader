@@ -25,7 +25,8 @@ export interface SeriesInfo {
 export const SERIES = list as SeriesInfo[];
 export const seriesOf = (key: string) => SERIES.find((s) => s.key === key);
 
-export interface Session { name: string; start: string; end: string; /** entscheidet den Termin */ main?: boolean; /** Training und Ähnliches */ minor?: boolean }
+export interface Session { name: string; start: string; end: string; /** entscheidet den Termin */ main?: boolean; /** Training und Ähnliches */ minor?: boolean;
+  /** Nur der Tag steht fest, etwa bei Etappen */ allDay?: boolean; sub?: string; winner?: string }
 export interface SeriesEvent {
   id: string; season: number; name: string; place?: string;
   /** Wettbewerb, wenn ein Termin genau einer ist: Abfahrt Männer */
@@ -43,7 +44,7 @@ export interface SeriesEvent {
   /** die ersten drei */
   top?: string[];
 }
-export interface RankingRow { rank: number; name: string; sub?: string; points: number }
+export interface RankingRow { rank: number; name: string; sub?: string; points: number; /** statt der Punkte, etwa der Rückstand */ value?: string }
 export interface Ranking { name: string; season: number | string; /** Stichtag einer Weltrangliste, sonst gilt die Saison */ date?: string; /** Nachkommastellen */ digits?: number; /** gehört auf die erste Seite, sonst nur die erste */ lead?: boolean; rows: RankingRow[] }
 export interface Series { key: string; updatedAt: string; events: SeriesEvent[]; rankings: Ranking[]; cup?: Cup }
 
@@ -63,7 +64,9 @@ export const isDone = (e: SeriesEvent, now = Date.now()) => !!e.cancelled || !!e
 export const isRunning = (e: SeriesEvent, now = Date.now()) => !isDone(e, now) && Date.parse(e.start) - spare(e) <= now;
 /** Dasselbe Turnier im Jahr davor: Die Kennung beginnt mit der Saison. */
 export const yearBefore = (s: Series, e: SeriesEvent) => s.events.find((x) => x.id === `${e.season - 1}${e.id.slice(4)}` && x.top);
-export const isOn = (x: { start: string; end: string }, now = Date.now()) => Date.parse(x.start) <= now && now < Date.parse(x.end);
+/** Hat Uhrzeiten, nicht nur Tage */
+export const isTimed = (e: SeriesEvent) => !!e.sessions?.length && !e.sessions[0].allDay;
+export const isOn = (x: { start: string; end: string; allDay?: boolean }, now = Date.now()) => !x.allDay && Date.parse(x.start) <= now && now < Date.parse(x.end);
 /** Zeitpunkt, der für den Termin steht: das Rennen, sonst der Beginn */
 export const moment = (e: SeriesEvent) => (e.sessions?.find((s) => s.main) ?? e).start;
 export const nextEvent = (s: Series) => s.events.find((e) => !isDone(e) && !e.minor) ?? s.events.find((e) => !isDone(e));
