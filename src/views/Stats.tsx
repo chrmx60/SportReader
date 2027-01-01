@@ -1,85 +1,34 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import './stats.css';
-import type { Match } from '../lib/types';
-import { counts, matchesOf, outcome, scorers, standings, streak, type Row } from '../lib/table';
-import { num } from '../lib/format';
-import { Empty, Result } from '../ui/parts';
-import { MatchSheet } from '../ui/MatchSheet';
+import { counts, matchesOf } from '../lib/table';
+import { Empty, Segments } from '../ui/parts';
 import type { ViewProps } from './Team';
-import { RankChart } from '../ui/RankChart';
+import { scorerPool, useRich } from './stats/data';
+import { TeamStats } from './stats/TeamStats';
+import { PlayerStats } from './stats/PlayerStats';
+import { Compare, prepare } from './stats/Compare';
+
+type Part = 'team' | 'players' | 'compare';
+/* Bleibt beim Wechsel der Tabs stehen. */
+const memory = new Map<string, Part>();
 
 export function Stats({ slug, league }: ViewProps) {
-  const [open, setOpen] = useState<Match | null>(null);
-  const played = matchesOf(league, slug).filter(counts);
-  if (!played.length) return <Empty title="Noch keine Statistik" />;
-
-  const table = standings(league);
-  const row = (rows: Row[]) => rows.find((r) => r.slug === slug)!;
-  const all = row(table);
-  const home = row(standings(league, 'home'));
-  const away = row(standings(league, 'away'));
-  const clean = (x: string) => matchesOf(league, x).filter((m) => counts(m) && (m.home === x ? m.as : m.hs) === 0).length;
-  const active = table.filter((r) => r.played);
-  /** Rang im Ligavergleich, gleiche Werte teilen sich den Platz. */
-  const rank = (value: (r: Row) => number, high = true) => {
-    const own = value(all);
-    return 1 + active.filter((r) => (high ? value(r) > own + 1e-9 : value(r) < own - 1e-9)).length;
-  };
-  const metrics: [string, string, number][] = [
-    ['Punkte pro Spiel', num(all.points / all.played), rank((r) => r.points / r.played)],
-    ['Tore pro Spiel', num(all.gf / all.played), rank((r) => r.gf / r.played)],
-    ['Gegentore pro Spiel', num(all.ga / all.played), rank((r) => r.ga / r.played, false)],
-    ['Spiele ohne Gegentor', String(clean(slug)), rank((r) => clean(r.slug))],
-  ];
-  const run = streak(league, slug)!;
-  const games = (n: number) => `${n} ${n === 1 ? 'Spiel' : 'Spiele'}`;
-  const runText = run.kind === 'S' ? `${run.count} ${run.count === 1 ? 'Sieg' : 'Siege'}` : run.kind === 'N' ? `${run.count} ${run.count === 1 ? 'Niederlage' : 'Niederlagen'}` : run.kind === 'U' ? `${run.count} Unentschieden` : `${games(run.count)} ${run.kind}`;
-  const top = scorers(league, slug).slice(0, 10);
-  const perGame = (r: Row) => (r.played ? num(r.points / r.played) : '–');
-  const record = (r: Row) => (league.sport === 'hockey' ? `${r.won + r.wonOT}–${r.lost + r.lostOT}` : `${r.won}–${r.drawn}–${r.lost}`);
-
+  const rich = useRich(league);
+  const scorers = useMemo(() => (rich === null ? scorerPool(league) : null), [league, rich]);
+  const [part, setPart] = useState<Part>(memory.get(slug) ?? 'team');
+  const go = (p: Part) => { memory.set(slug, p); setPart(p); };
+  if (!matchesOf(league, slug).some(counts)) return <Empty title="Noch keine Statistik" />;
+  if (rich === undefined) return null;
+  const players = !!rich || !!scorers?.list.length;
+  const at = part === 'players' && !players ? 'team' : part;
+  const compare = (kind: 'skaters' | 'goalies' | 'scorers', id: string) => { prepare(league.key, kind, id); go('compare'); scrollTo(0, 0); };
   return (
-    <div class="columns">
-      <div>
-        <section><h2>Tabellenplatz</h2><RankChart key={slug} league={league} slug={slug} /></section>
-        <section>
-          <h2>Form</h2>
-          <div class="list">
-            <div class="row form">
-              <span>Letzte fünf</span>
-              <span class="results">{played.slice(-5).map((m) => <button key={m.id} type="button" onClick={() => setOpen(m)}><Result o={outcome(m, slug)} /></button>)}</span>
-            </div>
-            <div class="row"><span>Aktuelle Serie</span><span class="num">{runText}</span></div>
-          </div>
-        </section>
-      </div>
-      <div>
-        <section>
-          <h2>Im Ligavergleich</h2>
-          <table class="plain">
-            <thead><tr><th scope="col"><span class="sr">Wert</span></th><th scope="col">Wert</th><th scope="col">Rang</th></tr></thead>
-            <tbody>{metrics.map(([k, v, r]) => <tr key={k}><th scope="row">{k}</th><td class="strong">{v}</td><td>{r}.</td></tr>)}</tbody>
-          </table>
-        </section>
-        <section>
-          <h2>Heim und auswärts</h2>
-          <table class="plain">
-            <thead><tr><th scope="col"><span class="sr">Wert</span></th><th scope="col">Heim</th><th scope="col">Auswärts</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">{league.sport === 'hockey' ? 'Siege–Niederlagen' : 'Siege–Remis–Niederlagen'}</th><td>{record(home)}</td><td>{record(away)}</td></tr>
-              <tr><th scope="row">Tore</th><td>{home.gf}:{home.ga}</td><td>{away.gf}:{away.ga}</td></tr>
-              <tr><th scope="row">Punkte pro Spiel</th><td>{perGame(home)}</td><td>{perGame(away)}</td></tr>
-            </tbody>
-          </table>
-        </section>
-        {top.length > 0 && (
-          <section>
-            <h2>Torschützen</h2>
-            <ol class="list">{top.map((p) => <li key={p.name} class="row"><span>{p.name}</span><span class="num">{p.goals}</span></li>)}</ol>
-          </section>
-        )}
-      </div>
-      {open && <MatchSheet match={open} league={league} own={slug} onClose={() => setOpen(null)} />}
+    <div class="stats">
+      <Segments label="Ansicht" value={at} onChange={go}
+        options={[{ value: 'team', label: 'Team' }, ...(players ? [{ value: 'players' as const, label: 'Spieler' }] : []), { value: 'compare', label: 'Vergleich' }]} />
+      {at === 'team' && <TeamStats slug={slug} league={league} rich={rich} />}
+      {at === 'players' && <PlayerStats slug={slug} league={league} rich={rich} scorers={scorers} onCompare={compare} />}
+      {at === 'compare' && <Compare slug={slug} league={league} rich={rich} scorers={scorers} />}
     </div>
   );
 }

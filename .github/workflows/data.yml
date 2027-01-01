@@ -29,6 +29,9 @@ jobs:
       - run: node scripts/update.mjs
         env:
           ALL_NEWS: ${{ inputs.all_news }}
+      - run: node scripts/stats.mjs
+        continue-on-error: true
+        timeout-minutes: 5
       - name: Stand sichern
         env:
           TOKEN: ${{ github.token }}
