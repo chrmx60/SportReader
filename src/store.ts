@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
+import { seriesOf, type Series } from './lib/series';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
@@ -32,16 +33,18 @@ function cachedIndex(): Index | null {
 }
 
 interface State {
+  /** Kürzel von Vereinen und Sportarten, in der Reihenfolge der Startseite */
   followed: string[];
   /** Vereine, die gerade angesehen, aber nicht verfolgt werden */
   visited: string[];
   index: Index | null;
   leagues: Record<string, League>;
+  series: Record<string, Series>;
   news: Record<string, NewsFile | null>;
   error: boolean;
 }
 const followed = initial();
-let state: State = { followed, visited: [], index: cachedIndex(), leagues: {}, news: {}, error: false };
+let state: State = { followed, visited: [], index: cachedIndex(), leagues: {}, series: {}, news: {}, error: false };
 const listeners = new Set<() => void>();
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -69,13 +72,17 @@ export const leagueOf = (s: State, slug: string): League | undefined => s.league
 export const teamOf = (s: State, slug: string): Team | undefined =>
   s.index?.leagues.flatMap((l) => l.teams).find((t) => t.slug === slug);
 
-/** Liga und News eines Vereins laden. Bereits Geladenes wird nur bei `force` erneuert. */
+/** Liga oder Sportart und News dazu laden. Bereits Geladenes wird nur bei `force` erneuert. */
 async function load(slugs: string[], force: boolean) {
   const keys = [...new Set(slugs.map((s) => leagueKeyOf(state, s)).filter(Boolean))] as string[];
   await Promise.all([
     ...keys.filter((k) => force || !state.leagues[k]).map(async (k) => {
       const l = await json<League>(`league-${k}.json`);
       set({ leagues: { ...state.leagues, [k]: l } });
+    }),
+    ...slugs.filter((s) => seriesOf(s) && (force || !state.series[s])).map(async (s) => {
+      const data = await json<Series>(`sport/${s}.json`);
+      set({ series: { ...state.series, [s]: data } });
     }),
     ...slugs.filter((s) => force || !(s in state.news)).map(async (s) => {
       const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
@@ -89,7 +96,7 @@ export async function refresh() {
     const index = await json<Index>('index.json');
     set({ index });
     try { localStorage.setItem('index', JSON.stringify(index)); } catch { /* privater Modus */ }
-    const known = state.followed.filter((s) => teamOf(state, s));
+    const known = state.followed.filter((s) => teamOf(state, s) || seriesOf(s));
     if (known.length !== state.followed.length) follow(known);
     await load([...state.followed, ...state.visited], true);
     set({ error: false });

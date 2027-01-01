@@ -1,0 +1,24 @@
+import { useState } from 'preact/hooks';
+import { Empty, Menu, Segments } from '../../ui/parts';
+import type { SportProps } from './Sport';
+
+const chosen = new Map<string, string>();
+export function Rankings({ slug, series: { rankings } }: SportProps) {
+  const [which, setWhich] = useState(chosen.get(slug) ?? rankings[0]?.name);
+  const table = rankings.find((r) => r.name === which) ?? rankings[0];
+  if (!table) return <Empty title="Noch keine Wertung" />;
+  const pick = (v: string) => { chosen.set(slug, v); setWhich(v); };
+  const options = rankings.map((r) => ({ value: r.name, label: r.name }));
+  return (
+    <>
+      {options.length > 3 ? <div class="toolbar"><Menu label="Wertung" value={table.name} onChange={pick} options={options} /></div>
+        : options.length > 1 && <Segments label="Wertung" value={table.name} onChange={pick} options={options} />}
+      <section>
+        <h3>Saison {table.season}</h3>
+        <ol class="list">{table.rows.map((r) => (
+          <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
+        ))}</ol>
+      </section>
+    </>
+  );
+}

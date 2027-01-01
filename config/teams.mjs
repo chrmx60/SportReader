@@ -37,6 +37,25 @@ const rows = [
   ['iserlohn', 'Iserlohn Roosters', 'Iserlohn', '#003E7E #FFD100', ''],
   ['schwenningen', 'Schwenninger Wild Wings', 'Schwenningen', '#0056A4 #FFFFFF', ''],
   ['krefeld', 'Krefeld Pinguine', 'Krefeld', '#111111 #FFD100', ''],
+  // Handball-Bundesliga. Trägt ein Verein schon ein Fußball-Kürzel, endet das Handball-Kürzel auf -handball.
+  ['thw-kiel', 'THW Kiel', 'Kiel', '#111111 #FFFFFF', ''],
+  ['lemgo', 'TBV Lemgo Lippe', 'Lemgo', '#004A99 #FFFFFF', 'TBV Lemgo'],
+  ['fuechse-berlin', 'Füchse Berlin', 'Füchse', '#006B3F #FFFFFF', ''],
+  ['melsungen', 'MT Melsungen', 'Melsungen', '#C8102E #FFFFFF', ''],
+  ['flensburg', 'SG Flensburg-Handewitt', 'Flensburg', '#003A7D #E3000F', ''],
+  ['eisenach', 'ThSV Eisenach', 'Eisenach', '#00569D #FFFFFF', ''],
+  ['tvb-stuttgart', 'TVB Stuttgart', 'Stuttgart', '#0067B1 #FFFFFF', 'TVB 1898 Stuttgart'],
+  ['bergischer-hc', 'Bergischer HC', 'Bergischer HC', '#003C7D #FFFFFF', ''],
+  ['goeppingen', 'Frisch Auf Göppingen', 'Göppingen', '#007A3D #FFFFFF', 'TPSG Frisch Auf Göppingen'],
+  ['hc-erlangen', 'HC Erlangen', 'Erlangen', '#C8102E #003A7D', ''],
+  ['gummersbach', 'VfL Gummersbach', 'Gummersbach', '#004C97 #FFFFFF', ''],
+  ['scm-handball', 'SC Magdeburg', 'Magdeburg', '#00843D #C8102E', ''],
+  ['hannover-burgdorf', 'TSV Hannover-Burgdorf', 'Hannover', '#00853F #FFFFFF', ''],
+  ['rhein-neckar-loewen', 'Rhein-Neckar Löwen', 'Löwen', '#FFD100 #002F6C', ''],
+  ['balingen', 'HBW Balingen-Weilstetten', 'Balingen', '#D5001C #FFFFFF', ''],
+  ['hsv-handball', 'Handball Sport Verein Hamburg', 'Hamburg', '#005CA9 #FFFFFF', ''],
+  ['wetzlar', 'HSG Wetzlar', 'Wetzlar', '#00843D #FFFFFF', ''],
+  ['bietigheim', 'SG BBM Bietigheim', 'Bietigheim', '#111111 #C8102E', ''],
   // frühere DEL-Vereine, für ältere Saisons in der Statistik
   ['duesseldorfer-eg', 'Düsseldorfer EG', 'Düsseldorf', '#E2001A #FFD700', ''],
   ['dresdner-eisloewen', 'Dresdner Eislöwen', 'Dresden', '#0B4DA2 #FFFFFF', ''],
@@ -234,6 +253,7 @@ const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CONTEXT = {
   football: /Fußball|Fussball|\b[123]\. Liga|[Bb]undesliga|Regionalliga|Pokal|Trainer|Stürmer|Torwart|Spieltag|Transfer/,
   hockey: /\bDEL\b|hockey/i,
+  handball: /Handball|\bHBL\b|\bEHF\b/i,
 };
 /** Ohne eigene Angaben: voller Name reicht, der Kurzname (oft nur die Stadt) braucht die Sportart dazu. */
 export function newsConfig(team, sport = 'football') {

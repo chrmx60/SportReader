@@ -10,16 +10,21 @@ import { flushSync } from 'preact/compat';
  * #/<verein>/spieler/<id>  optional mit Jahr einer früheren Saison dahinter
  * #/<verein>/spiel/<id>
  * #/<verein>/<bereich>   Verein
+ * #/sport/<kürzel>/<bereich>     Sportart ohne Vereine
+ * #/sport/<kürzel>/termin/<id>   Rennen oder Turnier, Unterseite wie oben
  */
 export const TAB_IDS = ['aktuell', 'spiele', 'tabelle', 'news', 'statistik'] as const;
 export type Tab = (typeof TAB_IDS)[number];
 export const SUB_IDS = ['kader', 'spieler', 'spiel'] as const;
 export type Sub = (typeof SUB_IDS)[number];
+export const SPORT_TABS = ['aktuell', 'kalender', 'wertung', 'news'] as const;
+export type SportTab = (typeof SPORT_TABS)[number];
 export type Route =
   | { name: 'home' }
   | { name: 'search'; league?: string }
   | { name: 'player'; id: string }
   | { name: 'facts'; id: string }
+  | { name: 'sport'; slug: string; tab?: SportTab; sub?: 'termin'; id?: string }
   | { name: 'team'; slug: string; tab?: Tab; sub?: Sub; id?: string; more?: string };
 
 export function parse(hash: string): Route {
@@ -30,10 +35,17 @@ export function parse(hash: string): Route {
   if (a === 'fakten' && b) return { name: 'facts', id: b };
   // Adressen der ersten Fassung (#tabelle) führen zur Startseite.
   if (!hash.startsWith('#/')) return { name: 'home' };
+  if (a === 'sport') {
+    if (!b) return { name: 'home' };
+    if (c === 'termin' && d) return { name: 'sport', slug: b, sub: 'termin', id: d };
+    return { name: 'sport', slug: b, tab: SPORT_TABS.includes(c as SportTab) ? (c as SportTab) : 'aktuell' };
+  }
   if (SUB_IDS.includes(b as Sub)) return { name: 'team', slug: a, sub: b as Sub, id: c, more: d };
   return { name: 'team', slug: a, tab: TAB_IDS.includes(b as Tab) ? (b as Tab) : 'aktuell' };
 }
 export const teamUrl = (slug: string, tab: Tab | 'kader' = 'aktuell') => `#/${slug}/${tab}`;
+export const sportUrl = (slug: string, tab: SportTab = 'aktuell') => `#/sport/${slug}/${tab}`;
+export const eventUrl = (slug: string, id: string) => `#/sport/${slug}/termin/${encodeURIComponent(id)}`;
 export const gameUrl = (slug: string, id: string) => `#/${slug}/spiel/${id}`;
 export const playerUrl = (slug: string, id: string, year?: string | number) => `#/${slug}/spieler/${encodeURIComponent(id)}${year ? `/${year}` : ''}`;
 
@@ -41,7 +53,7 @@ const scroll = new Map<string, number>();
 let here = location.hash;
 let depth = 0; // Schritte innerhalb der App, damit „Zurück“ nie aus ihr herausführt
 let pops = false;
-let root = 0; // Schritt, in dem der aktuelle Verein geöffnet wurde. Unterseiten liegen darüber.
+let root = 0; // Schritt, in dem der aktuelle Verein oder die Sportart geöffnet wurde. Unterseiten liegen darüber.
 let then: string | null = null;
 
 /** Adresse ohne neuen Verlaufsschritt wechseln, etwa für Tabs und Umleitungen. */
@@ -50,9 +62,9 @@ export function replace(url: string) {
   dispatchEvent(new PopStateEvent('popstate'));
 }
 /** Tabs ersetzen den Verlaufseintrag: „Zurück“ führt aus dem Verein, nicht durch alle Tabs. */
-export function switchTab(slug: string, tab: Tab) {
-  if (depth === root) return replace(teamUrl(slug, tab));
-  then = teamUrl(slug, tab);
+export function switchTab(url: string) {
+  if (depth === root) return replace(url);
+  then = url;
   history.go(root - depth);
 }
 
@@ -64,6 +76,9 @@ export function back() {
 
 const morph = (slug: string, on: boolean) =>
   document.querySelector(`[data-club="${CSS.escape(slug)}"]`)?.classList.toggle('morph', on);
+
+/** Was Kopf und Tabbar hat: ein Verein oder eine Sportart. */
+const placeOf = (r: Route) => (r.name === 'team' || r.name === 'sport' ? r : null);
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parse(location.hash));
@@ -80,10 +95,11 @@ export function useRoute(): Route {
       const known = index();
       const replaced = known != null && known === depth;
       const backwards = pops || (known != null && known < depth);
-      const sameTeam = from.name === 'team' && to.name === 'team' && from.slug === to.slug;
+      const [out, into] = [placeOf(from), placeOf(to)];
+      const same = !!out && !!into && out.name === into.name && out.slug === into.slug;
       if (known == null) depth = pops ? 0 : depth + 1;
       else depth = known;
-      root = known != null && !replaced ? (history.state.root ?? depth) : sameTeam ? root : depth;
+      root = known != null && !replaced ? (history.state.root ?? depth) : same ? root : depth;
       history.replaceState({ i: depth, root }, '');
       pops = false;
       here = location.hash;
@@ -98,9 +114,9 @@ export function useRoute(): Route {
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (e as any).hasUAVisualTransition;
       if (!document.startViewTransition || still) { apply(); return; }
 
-      const opening = from.name === 'home' && to.name === 'team' ? to.slug : null;
-      const closing = from.name === 'team' && to.name === 'home' ? from.slug : null;
-      const tabs = sameTeam && !(from.name === 'team' && from.sub) && !(to.name === 'team' && to.sub);
+      const opening = from.name === 'home' && into ? into.slug : null;
+      const closing = out && to.name === 'home' ? out.slug : null;
+      const tabs = same && !out.sub && !into.sub;
       document.documentElement.dataset.nav = opening ? 'open' : closing ? 'close' : tabs ? 'tab' : replaced ? 'swap' : backwards ? 'pop' : 'push';
       if (opening) morph(opening, true);
       const t = document.startViewTransition(async () => {

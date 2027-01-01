@@ -1,11 +1,18 @@
 import logos from '../../config/logos.json';
 import type { Team } from './types';
 
-const BASE = 'https://r2.thesportsdb.com/images/media/team/badge/';
+const MEDIA = 'https://r2.thesportsdb.com/images/media/';
+const BASE = `${MEDIA}team/badge/`;
 export const logoUrl = (slug: string, size: 'tiny' | 'small' = 'tiny') => {
   const file = (logos as Record<string, string>)[slug];
   return file ? `${BASE}${file}/${size}` : null;
 };
+
+/** Weiße Logos, die nur auf dunklem Grund zu sehen sind */
+export const WHITE_LOGOS = new Set(['thw-kiel']);
+
+/** Logo einer Sportart aus config/series.json */
+export const seriesLogo = (path: string, size: 'tiny' | 'small') => `${MEDIA}${path}/${size}`;
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const luminance = (c: number[]) => {
@@ -18,7 +25,7 @@ const onWhite = (c: number[]) => 1.05 / (luminance(c) + 0.05);
  * Vereinsfarbe als Fläche mit lesbarer Schrift. Weiße Trikots nehmen die zweite Farbe.
  * Knapp zu helle Töne werden abgedunkelt, deutlich helle bekommen dunkle Schrift.
  */
-export function clubStyle(team?: Team): Record<string, string> {
+export function clubStyle(team?: Pick<Team, 'colors'>): Record<string, string> {
   const [first, second] = team?.colors ?? ['#3A3A3C', '#FFFFFF'];
   let c = rgb(onWhite(rgb(first)) < 1.3 ? second : first);
   if (onWhite(c) < 3) return { '--club': `rgb(${c})`, '--on-club': '#0b0b0c' };

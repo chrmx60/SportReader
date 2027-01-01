@@ -11,13 +11,13 @@ export type Outcome = 'S' | 'U' | 'N';
 /** Playoffs zählen nicht zur Tabelle. */
 export const counts = (m: Match) => m.status === 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag');
 
-/** Fußball 3/1/0. Eishockey 3/2/1/0: Sieg nach Verlängerung zwei Punkte, Niederlage einen. */
+/** Fußball 3/1/0. Handball 2/1/0. Eishockey 3/2/1/0: Sieg nach Verlängerung zwei Punkte, Niederlage einen. */
 export function pointsFor(m: Match, side: Side, sport: League['sport']): number {
   const own = side === 'home' ? m.hs! : m.as!;
   const other = side === 'home' ? m.as! : m.hs!;
   if (own === other) return 1;
   const extra = sport === 'hockey' && m.decided;
-  return own > other ? (extra ? 2 : 3) : extra ? 1 : 0;
+  return own > other ? (extra || sport === 'handball' ? 2 : 3) : extra ? 1 : 0;
 }
 
 /**

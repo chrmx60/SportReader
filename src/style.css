@@ -87,7 +87,8 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 .logo img { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
 @media (prefers-color-scheme: dark) { .logo { background: #f4f4f6; border-radius: 50%; color: #48484a; } .logo img { width: 74%; height: 74%; } }
 .club-card .logo, .club-hero .logo, .club-mini .logo { background: #fff; border-radius: 50%; color: #48484a; }
-:is(.club-card, .club-hero, .club-mini) .logo img { width: 76%; height: 76%; }
+:is(.club-card, .club-hero, .club-mini) .logo img, .white-logo img { width: 76%; height: 76%; }
+.logo.white-logo { background: #111 !important; border-radius: 50%; }
 
 /* Startseite */
 .home-head { display: flex; align-items: center; margin-bottom: 20px; min-height: 44px; }
@@ -113,7 +114,7 @@ a.club-card:active { scale: 0.965; transition-duration: 0.12s; }
 .add-club { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin-top: 14px; border-radius: 28px; background: var(--fill); font-weight: 600; }
 .home-foot { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
 
-@media (max-width: 359px) { .club-card { padding: 18px 16px; } .club-next { font-size: 0.794rem; gap: 4px 6px; } .club-other { gap: 5px; } }
+@media (max-width: 359px) { .home-head h1 { font-size: 1.765rem; } .club-card { padding: 18px 16px; } .club-next { font-size: 0.794rem; gap: 4px 6px; } .club-other { gap: 5px; } }
 
 /* Kopf des Vereins */
 .club-bar { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top); background: var(--club); color: var(--on-club); }

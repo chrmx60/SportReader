@@ -26,6 +26,13 @@ export function day(iso: string, long = false, now = new Date()): string {
   return long ? `${wdLong.format(d)}, ${dmLong.format(d)}` : `${wd.format(d)}. ${dm.format(d)}`.replace('..', '.');
 }
 
+/** Zeitraum in Tagen: 12. bis 14. März, 29. Apr. bis 2. Mai */
+export function span(start: string, end: string): string {
+  const [a, b] = [dayMonth(start), dayMonth(end)];
+  if (a === b) return day(start);
+  return a.split(' ')[1] === b.split(' ')[1] ? `${a.split(' ')[0]} bis ${b}` : `${a} bis ${b}`;
+}
+
 export function ago(iso: string, now = Date.now()): string {
   const min = Math.max(0, Math.round((now - Date.parse(iso)) / 6e4));
   if (min < 1) return 'gerade eben';

@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
 import type { NewsItem } from '../lib/types';
+import { seriesOf } from '../lib/series';
 import { ago, day, time } from '../lib/format';
 import { teamOf, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { Empty, Segments, Sheet } from '../ui/parts';
-import type { ViewProps } from './Team';
 import './news.css';
 
 export function NewsRow({ item: i, clock }: { item: NewsItem; clock?: boolean }) {
@@ -29,13 +29,13 @@ export function NewsRow({ item: i, clock }: { item: NewsItem; clock?: boolean })
 
 const PAGE = 30;
 
-export function News({ slug }: ViewProps) {
+export function News({ slug }: { slug: string }) {
   const s = useStore();
   const [kind, setKind] = useState<'article' | 'video'>('article');
   const [count, setCount] = useState(PAGE);
   const all = s.news[slug]?.items ?? [];
   const items = all.filter((i) => i.kind === kind);
-  const links = teamOf(s, slug)?.links ?? [];
+  const links = teamOf(s, slug)?.links ?? seriesOf(slug)?.links ?? [];
   const groups = new Map<string, NewsItem[]>();
   for (const i of items.slice(0, count)) groups.set(day(i.date, true), [...(groups.get(day(i.date, true)) ?? []), i]);
   return (

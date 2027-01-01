@@ -1,9 +1,11 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { clubStyle } from '../lib/club';
-import { day, time } from '../lib/format';
+import { day, span, time } from '../lib/format';
 import type { Match } from '../lib/types';
 import { matchesOf, outcome, standings } from '../lib/table';
-import { teamUrl } from '../router';
+import { isOn, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
+import { sportUrl, teamUrl } from '../router';
 import { leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { Info, isLive, Live, Logo } from '../ui/parts';
@@ -36,14 +38,36 @@ function Card({ slug, editing }: { slug: string; editing: boolean }) {
       </span>
     </>
   );
+  return <Slot slug={slug} name={team.name} colors={team.colors} url={teamUrl(slug)} editing={editing}>{body}</Slot>;
+}
+
+function Slot({ slug, name, colors, url, editing, children }: { slug: string; name: string; colors: string[]; url: string; editing: boolean; children: ComponentChildren }) {
+  const style = clubStyle({ colors });
   return (
     <li class="club-slot">
       {editing ? (
-        <div class="club-card" style={clubStyle(team)}>{body}
-          <button type="button" class="remove" aria-label={`${team.name} entfernen`} onClick={() => toggle(slug)}><Icon name="minus" size={18} /></button>
+        <div class="club-card" style={style}>{children}
+          <button type="button" class="remove" aria-label={`${name} entfernen`} onClick={() => toggle(slug)}><Icon name="minus" size={18} /></button>
         </div>
-      ) : <a class="club-card" data-club={slug} style={clubStyle(team)} href={teamUrl(slug)}>{body}</a>}
+      ) : <a class="club-card" data-club={slug} style={style} href={url}>{children}</a>}
     </li>
+  );
+}
+
+/** Sportart ohne Vereine: letzter Sieger und nächster Termin. */
+function SeriesCard({ slug, editing }: { slug: string; editing: boolean }) {
+  const info = seriesOf(slug)!;
+  const data = useStore().series[slug];
+  const last = data && lastEvent(data), next = data && nextEvent(data);
+  const on = next?.sessions?.some((s) => isOn(s));
+  return (
+    <Slot slug={slug} name={info.name} colors={info.colors} url={sportUrl(slug)} editing={editing}>
+      <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{info.name}</strong><span class="club-sub">{info.sport}</span></span></span>
+      <span class="club-games">
+        {last && <span class="club-next"><span>{last.name}</span><span class="club-other"><b>{last.top![0]}</b></span></span>}
+        {next && <span class="club-next">{on ? <Live /> : <span>{next.sessions?.length && !next.minor ? `${day(moment(next))}, ${time(moment(next))}` : span(next.start, next.end)}</span>}<span class="club-other">{next.name}</span></span>}
+      </span>
+    </Slot>
   );
 }
 
@@ -61,19 +85,20 @@ export function Home() {
   return (
     <main class="page home">
       <header class="home-head">
-        <h1>Vereine</h1>
+        <h1>Favoriten</h1>
         {s.followed.length > 0 && <button type="button" class="text-button" onClick={() => setEditing(!editing)}>{on ? 'Fertig' : 'Bearbeiten'}</button>}
         <a class="icon-button" href="#/suche" aria-label="Suchen"><Icon name="search" size={22} /></a>
       </header>
-      <ul class={`clubs${on ? ' editing' : ''}`}>{s.followed.map((x) => <Card key={x} slug={x} editing={on} />)}</ul>
-      <a class="add-club" href="#/suche"><Icon name="plus" size={18} />Verein hinzufügen</a>
+      <ul class={`clubs${on ? ' editing' : ''}`}>{s.followed.map((x) => (seriesOf(x) ? <SeriesCard key={x} slug={x} editing={on} /> : <Card key={x} slug={x} editing={on} />))}</ul>
+      <a class="add-club" href="#/suche"><Icon name="plus" size={18} />Hinzufügen</a>
       <footer class="home-foot">
         {on && <button type="button" class="text-button" onClick={share}>{copied ? 'Link kopiert' : 'Auswahl teilen'}</button>}
         <Info title="Quellen">
           <p>Spieldaten von <a href="https://www.openligadb.de" target="_blank" rel="noopener">OpenLigaDB</a>, lizenziert unter ODbL 1.0, und <a href="https://www.thesportsdb.com" target="_blank" rel="noopener">TheSportsDB</a>.</p>
+          <p>Formel 1 von <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a>, lizenziert unter CC BY-NC-SA 4.0.</p>
           <p>DEL-Statistiken von <a href="https://www.penny-del.org/statistik" target="_blank" rel="noopener">PENNY DEL</a>.</p>
           <p>Kader, Profile und Fakten aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0) und <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0), Fotos von <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
-          <p>Logos gehören den jeweiligen Vereinen.</p>
+          <p>Logos gehören den jeweiligen Vereinen und Veranstaltern.</p>
         </Info>
       </footer>
     </main>

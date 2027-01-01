@@ -1,0 +1,10 @@
+.event-place { color: var(--secondary); margin-bottom: 4px; }
+.session { justify-content: space-between; }
+.session .when { flex: none; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.session.main .name { font-weight: 700; }
+.session.main .when { color: var(--label); }
+.pos { flex: none; width: 1.5rem; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.value { flex: none; font-variant-numeric: tabular-nums; }
+.state .winner { font-size: 1rem; font-weight: 400; }
+.sub-title.event-title { margin-bottom: 0; }
+.pos + .what .name { white-space: normal; }

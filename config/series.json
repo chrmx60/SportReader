@@ -1,0 +1,23 @@
+[
+  {
+    "key": "f1", "name": "Formel 1", "short": "Formel 1", "sport": "Motorsport",
+    "colors": ["#D40500", "#FFFFFF"], "logo": "league/badge/g8cofl1513623681.png",
+    "provider": "openf1", "event": "Rennen",
+    "source": { "name": "OpenF1", "url": "https://openf1.org", "license": "CC BY-NC-SA 4.0" },
+    "links": [
+      { "label": "Instagram", "url": "https://www.instagram.com/f1/" },
+      { "label": "YouTube", "url": "https://www.youtube.com/@Formula1" },
+      { "label": "X", "url": "https://x.com/F1" },
+      { "label": "Website", "url": "https://www.formula1.com/" }
+    ],
+    "news": {
+      "queries": [{ "q": "\"Formel 1\"" }, { "q": "\"Formel 1\"", "order": "best" }, { "q": "Formel 1 Grand Prix Qualifying Rennen" }, { "q": "Formel 1 Fahrer Team Vertrag" }],
+      "strong": "Formel[ -]?1|Formula (1|One)",
+      "feeds": [
+        { "url": "https://www.sportschau.de/motorsport/formel1/index~rss2.xml", "source": "Sportschau" },
+        { "url": "https://newsfeed.kicker.de/news/formel-1", "source": "kicker" },
+        { "youtube": "UCB_qr75-ydFVKSF9Dmo6izg", "source": "Formula 1" }
+      ]
+    }
+  }
+]

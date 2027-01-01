@@ -20,6 +20,8 @@ export interface Match {
   goals: Goal[];
   venue: string | null;
 }
+/** Sportarten mit Vereinen und Tabelle */
+export type Sport = 'football' | 'hockey' | 'handball';
 export interface Zone { to: number; label?: string }
 /** Ziel der Saisonprognose: Plätze `from` bis `to`, oder der Titel nach den Playoffs */
 export interface Target { label: string; from?: number; to?: number; title?: boolean; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
@@ -28,7 +30,7 @@ export interface Forecast { points: number; ranks: number[]; title?: number }
 export interface League {
   key: string;
   name: string;
-  sport: 'football' | 'hockey';
+  sport: Sport;
   provider: 'openligadb' | 'thesportsdb';
   season: number;
   updatedAt: string;
@@ -53,4 +55,4 @@ export interface NewsItem {
   also?: { source: string; url: string }[];
 }
 export interface NewsFile { updatedAt: string; items: NewsItem[] }
-export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: string; teams: Team[] }[] }
+export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; teams: Team[] }[] }

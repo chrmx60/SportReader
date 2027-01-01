@@ -1,4 +1,6 @@
 /** Kalender eines Vereins zum Abonnieren (iCalendar, RFC 5545). */
+import { MINUTES } from '../../src/lib/sports.ts';
+
 const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
 const stamp = (t) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, '');
 const date = (t) => day.format(new Date(t)).replaceAll('-', '');
@@ -30,7 +32,7 @@ export function calendar(league, team) {
     const moved = m.status === 'postponed';
     const begin = Date.parse(m.utc);
     const from = date(begin);
-    const end = begin + (league.sport === 'hockey' ? 150 : 110) * 6e4;
+    const end = begin + MINUTES[league.sport] * 6e4;
     lines.push('BEGIN:VEVENT', `UID:${m.id}@sportreader`, `DTSTAMP:${league.season}0701T000000Z`,
       ...(moved || m.tentative
         ? [`DTSTART;VALUE=DATE:${from}`, `DTEND;VALUE=DATE:${nextDay(from)}`, 'TRANSP:TRANSPARENT']
@@ -38,6 +40,21 @@ export function calendar(league, team) {
       `SUMMARY:${text(`${moved ? 'Verlegt: ' : ''}${short.get(m.home)} – ${short.get(m.away)}${!moved && m.tentative ? ' (Uhrzeit offen)' : ''}`)}`,
       `DESCRIPTION:${text([league.name, m.roundName].filter(Boolean).join(', ') + (moved ? '\nNeuer Termin steht noch nicht fest.' : m.tentative ? '\nDer genaue Termin steht noch nicht fest.' : ''))}`,
       ...(m.venue && !moved ? [`LOCATION:${text(m.venue)}`] : []), 'END:VEVENT');
+  }
+  return `${[...lines, 'END:VCALENDAR'].map(fold).join('\r\n')}\r\n`;
+}
+
+/** Kalender einer Sportart ohne Vereine: jede Session ein Eintrag, Trainings nicht. Termine ohne Uhrzeit stehen ganztägig da. */
+export function seriesCalendar(cfg, events) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SportReader//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    `NAME:${text(cfg.name)}`, `X-WR-CALNAME:${text(cfg.name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
+  for (const e of events) {
+    if (e.cancelled || e.minor) continue;
+    const add = (id, name, when) => lines.push('BEGIN:VEVENT', `UID:${cfg.key}-${e.id}${id}@sportreader`, `DTSTAMP:${e.season}0101T000000Z`, ...when,
+      `SUMMARY:${text(name)}`, `DESCRIPTION:${text(cfg.name)}`, ...(e.place ? [`LOCATION:${text(e.place)}`] : []), 'END:VEVENT');
+    const list = (e.sessions ?? []).filter((s) => !s.minor);
+    for (const s of list) add(`-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, `${e.name}: ${s.name}`, [`DTSTART:${stamp(Date.parse(s.start))}`, `DTEND:${stamp(Date.parse(s.end))}`]);
+    if (!list.length) add('', e.name, [`DTSTART;VALUE=DATE:${date(Date.parse(e.start))}`, `DTEND;VALUE=DATE:${nextDay(date(Date.parse(e.end)))}`, 'TRANSP:TRANSPARENT']);
   }
   return `${[...lines, 'END:VCALENDAR'].map(fold).join('\r\n')}\r\n`;
 }
