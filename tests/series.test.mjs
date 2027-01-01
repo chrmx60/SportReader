@@ -165,5 +165,5 @@ test('Wintersport: häufiger nachsehen, solange ein Ergebnis fehlt', () => {
 });
 
 test('Nachname mit Zusatz und geteilter Sieg', () => {
-  assert.deepEqual(['Max Verstappen', 'Franjo von Allmen', 'Anna Odine Strøm', 'USA', 'Hörl\u00a0/\u00a0Sundal'].map(surname), ['Verstappen', 'von Allmen', 'Strøm', 'USA', 'Hörl\u00a0/\u00a0Sundal']);
+  assert.deepEqual(['Max Verstappen', 'Franjo von Allmen', 'Anna Odine Strøm', 'Isaac Del Toro', 'USA', 'Hörl\u00a0/\u00a0Sundal'].map(surname), ['Verstappen', 'von Allmen', 'Strøm', 'Del Toro', 'USA', 'Hörl\u00a0/\u00a0Sundal']);
 });

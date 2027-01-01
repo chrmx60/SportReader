@@ -1,6 +1,7 @@
 .event-place { color: var(--secondary); margin-bottom: 4px; }
 .session { justify-content: space-between; }
 .session .when { flex: none; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.session .won { flex: none; max-width: 45%; text-align: right; }
 .session.main .name { font-weight: 700; }
 .session.main .when { color: var(--label); }
 .pos { flex: none; width: 1.5rem; color: var(--secondary); font-variant-numeric: tabular-nums; }
