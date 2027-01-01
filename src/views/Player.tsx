@@ -13,7 +13,7 @@ import { Empty, Logo, Segments, Sheet } from '../ui/parts';
 import { Credit, Facts, Links, Loading, Story } from './lookup/parts';
 import { Seasons } from './lookup/Seasons';
 import { PlayerNumbers, useNumbers } from './stats/PlayerNumbers';
-import './search.css';
+import './search/search.css';
 
 const POS: Record<string, string> = { G: 'Tor', D: 'Abwehr', M: 'Mittelfeld', F: 'Angriff', Guard: 'Guard', Forward: 'Forward', Center: 'Center' };
 type Part = 'numbers' | 'profile';

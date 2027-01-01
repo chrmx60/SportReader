@@ -1,5 +1,5 @@
 import { standings, type Row } from './table.ts';
-import type { Cup, CupStage, Match, Sport, Team } from './types';
+import type { Cup, CupStage, League, Match, Sport, Team } from './types';
 
 /* Turniere und Pokale: Gruppen und K.-o.-Runden aus einer Liste von Spielen. Auch für Ligadateien mit `cup`. */
 
@@ -68,6 +68,9 @@ export function stagesOf(play: Play): CupStage[] {
     ...(play.matches.some(isKnockout) ? [{ name: 'K.-o.', knockout: true }] : []),
   ];
 }
+
+/** Hat der Wettbewerb Gruppen oder einen Turnierbaum? Ligen zeigen ihn, sobald die Playoffs feststehen. */
+export const hasTree = (l: League) => (l.cup ? stagesOf(l).length > 0 : (!!l.series || !!l.conferences) && l.matches.some(isKnockout));
 
 export function groupsOf(play: Play, stage: CupStage): GroupTable[] {
   return (stage.groups ?? []).map((g) => {

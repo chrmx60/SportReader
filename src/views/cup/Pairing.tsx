@@ -9,7 +9,7 @@ import './cup.css';
 export const extraTime = (m: Match, sport: Cup['sport']) => (m.decided === 'OT' ? 'n. V.' : m.decided === 'SO' ? (sport === 'football' ? 'n. E.' : sport === 'handball' ? 'n. 7m' : 'n. P.') : '');
 
 /** Begegnung als Zeile, beide Teams gleichrangig. `label`: Runde oder Tag, wenn er nicht schon darüber steht. */
-export function Pairing({ match: m, cup, slug, label, dated }: { match: Match; cup: Cup; slug: string; label?: string; dated?: boolean }) {
+export function Pairing({ match: m, cup, slug = '', href = eventUrl(slug, m.id), label, dated }: { match: Match; cup: Pick<Cup, 'teams' | 'sport'>; slug?: string; /** statt der Seite im Turnier */ href?: string; label?: string; dated?: boolean }) {
   const team = (s: string) => cup.teams.find((t) => t.slug === s);
   const [home, away] = [team(m.home), team(m.away)];
   const when = m.tentative ? '' : time(m.utc);
@@ -19,7 +19,7 @@ export function Pairing({ match: m, cup, slug, label, dated }: { match: Match; c
   if ((!home || home.open) && (!away || away.open)) return <div class="row pairing"><span class="teams open">{m.roundName}</span><span class="state">{state}</span></div>;
   const over = m.status === 'final' && m.hs !== m.as;
   return (
-    <a class="row pairing" href={eventUrl(slug, m.id)}>
+    <a class="row pairing" href={href}>
       <span class="teams">
         {label && <small>{label}</small>}
         {([[home, m.hs, m.as], [away, m.as, m.hs]] as const).map(([t, own, other], i) => (

@@ -7,7 +7,7 @@ import { Empty } from '../ui/parts';
 import { Credit, Facts as List, Links, Loading, Story } from './lookup/parts';
 import { Player } from './Player';
 import { useEffect } from 'preact/hooks';
-import './search.css';
+import './search/search.css';
 
 const GROUPS: [string, string][] = [['G', 'Tor'], ['D', 'Abwehr'], ['M', 'Mittelfeld'], ['F', 'Angriff'], ['Guard', 'Guards'], ['Forward', 'Forwards'], ['Center', 'Center'], ['', 'Spieler']];
 

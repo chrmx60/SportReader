@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/pull.css';
 import { render } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { useRoute } from './router';
@@ -8,7 +9,9 @@ import { Facts } from './views/Facts';
 import { Home } from './views/Home';
 import { Player } from './views/Player';
 import { seriesOf } from './lib/series';
-import { Search } from './views/Search';
+import { Discipline } from './views/Discipline';
+import { LeaguePage } from './views/league/League';
+import { Pull } from './ui/Pull';
 import { SportPage } from './views/sport/Sport';
 import { TeamPage } from './views/Team';
 
@@ -20,10 +23,16 @@ function App() {
   if (!s.index && s.error) return <main class="page"><Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty></main>;
   if (route.name === 'team') return <TeamPage key={route.slug} route={route} />;
   if (route.name === 'sport') return <SportPage key={route.slug} route={route} />;
-  if (route.name === 'search') return <Search key={route.league} league={route.league} />;
-  if (route.name === 'player') return <Player key={route.id} id={route.id} />;
-  if (route.name === 'facts') return <Facts key={route.id} id={route.id} />;
-  return <Home />;
+  if (route.name === 'league') return <LeaguePage key={route.id} id={route.id} />;
+  return (
+    <>
+      <Pull at={s.index?.updatedAt} />
+      {route.name === 'discipline' ? <Discipline key={route.id} id={route.id} />
+        : route.name === 'player' ? <Player key={route.id} id={route.id} />
+        : route.name === 'facts' ? <Facts key={route.id} id={route.id} />
+        : <Home />}
+    </>
+  );
 }
 
 history.scrollRestoration = 'manual';

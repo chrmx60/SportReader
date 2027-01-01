@@ -13,6 +13,7 @@ import { bingText, bingUrl } from './lib/bing.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 import { bracketOdds, forecast } from './lib/forecast.mjs';
 import { calendar } from './lib/calendar.mjs';
+import { sourceList } from './lib/sources.mjs';
 import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -164,6 +165,14 @@ for (const c of JSON.parse(await readFile('config/series.json', 'utf8').catch(()
 }
 await write('index.json', { updatedAt: stamp, leagues: index, cups });
 for (const t of new Map(index.flatMap((l) => l.teams).map((t) => [t.slug, t])).values()) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(loaded.filter((l) => l.teams.some((x) => x.slug === t.slug)), t));
+
+// Quellen für die sofortige Suche in der App
+await mkdir(`${OUT}/sources`, { recursive: true });
+// Pokale zuerst, damit bei gleichem Verein die Liga gilt.
+for (const l of [...index].sort((a, b) => Number(!!b.cup) - Number(!!a.cup))) for (const team of l.teams) {
+  const cfg = leagues.find((c) => c.key === l.key);
+  await write(`sources/${team.slug}.json`, sourceList(newsConfig(team, cfg.sport), cfg.feeds));
+}
 
 // Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.
 const entries = [...new Map([...index].sort((a, b) => Number(!!b.cup) - Number(!!a.cup)).flatMap((l) => l.teams.map((team) => [team.slug, { team, league: leagues.find((c) => c.key === l.key) }]))).values()];

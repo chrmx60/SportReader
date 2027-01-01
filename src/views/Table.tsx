@@ -3,7 +3,7 @@ import { conferenceOf, divisions, isDivided, race, type Section } from '../lib/d
 import { counts, isRegular, standings, type Scope } from '../lib/table';
 import type { League } from '../lib/types';
 import { signed } from '../lib/format';
-import { isKnockout, stagesOf } from '../lib/cup';
+import { hasTree } from '../lib/cup';
 import { gameUrl, teamUrl } from '../router';
 import { teamOf, useStore } from '../store';
 import { Info, Logo, Menu, Segments } from '../ui/parts';
@@ -31,8 +31,8 @@ type Props = Pick<ViewProps, 'slug' | 'league'>;
 type View = 'now' | 'end' | 'knockout';
 function Competition(props: Props) {
   const { league } = props;
-  const knockout = league.cup ? stagesOf(league).length > 0 : (!!league.series || isDivided(league)) && league.matches.some(isKnockout);
-  if (league.cup && knockout && !league.matches.some((m) => /spieltag/i.test(m.roundName ?? ''))) return <Bracket {...props} />;
+  const knockout = hasTree(league);
+  if (league.cup && knockout && !league.matches.some((m) => isRegular(m))) return <Bracket {...props} />;
   const options: { value: View; label: string }[] = [{ value: 'now', label: league.cup ? 'Ligaphase' : 'Aktuell' }];
   if (league.forecast) options.push({ value: 'end', label: 'Prognose' });
   if (knockout) options.push({ value: 'knockout', label: league.cup ? 'K.-o.-Runde' : 'Playoffs' });
@@ -48,14 +48,15 @@ function Competition(props: Props) {
 }
 
 /** Ein Spiel öffnet sich beim eigenen Verein, sonst beim ersten, den die App kennt. */
-function Bracket({ slug, league }: Props) {
+export function Bracket({ slug, league }: Props) {
   const s = useStore();
   const known = (x: string) => !!teamOf(s, x);
   return <Stages id={league.key} play={league} own={slug} teamHref={(x) => (known(x) ? teamUrl(x) : undefined)}
     href={(m) => gameUrl([m.home, m.away].includes(slug) ? slug : known(m.home) ? m.home : m.away, m.id)} />;
 }
 
-function Standings({ slug, league }: Props) {
+/** Ohne `slug` ist es die Seite der Liga, dann sind alle Favoriten markiert. */
+export function Standings({ slug, league }: Props) {
   const divided = isDivided(league);
   const [view, setView] = useState<Scope | 'divisions' | `c:${string}`>(divided ? `c:${conferenceOf(league, slug).name}` : 'all');
   const team = (x: string) => league.teams.find((t) => t.slug === x)!;
@@ -85,6 +86,7 @@ function Standings({ slug, league }: Props) {
 function Rows({ section: { name, rows }, league, slug, line }: { section: Section; league: League; slug: string; line: (rank: number) => boolean }) {
   const team = (x: string) => league.teams.find((t) => t.slug === x)!;
   const games = league.sport === 'basketball' || league.sport === 'american'; // dort zählen Siege und Niederlagen, nicht Punkte
+  const { followed } = useStore();
   const draws = games && league.matches.some((m) => counts(m) && m.hs === m.as);
   return (
     <table class={`standings${name ? ' group' : ''}`}>
@@ -93,7 +95,7 @@ function Rows({ section: { name, rows }, league, slug, line }: { section: Sectio
           : <><th scope="col"><abbr title="Spiele">Sp</abbr></th><th scope="col"><abbr title="Tordifferenz">Diff</abbr></th><th scope="col"><abbr title="Punkte">Pkt</abbr></th></>}</tr></thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.slug} class={`${r.slug === slug ? 'own' : ''}${line(r.rank) ? ' zone' : ''}`}>
+          <tr key={r.slug} class={`${(slug ? r.slug === slug : followed.includes(r.slug)) ? 'own' : ''}${line(r.rank) ? ' zone' : ''}`}>
             <td class="rank">{r.rank}</td>
             <th scope="row"><a class="club" href={teamUrl(r.slug)}><Logo team={team(r.slug)} size={28} /><span class="name">{team(r.slug).short}{r.adjustment ? '*' : ''}</span></a></th>
             {games ? <><td class="points">{r.won}</td><td>{r.lost}</td>{draws && <td>{r.drawn}</td>}<td>{signed(r.diff)}</td></> : <><td>{r.played}</td><td>{signed(r.diff)}</td><td class="points">{r.points}</td></>}
