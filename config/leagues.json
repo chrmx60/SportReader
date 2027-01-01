@@ -1,0 +1,24 @@
+[
+  {
+    "key": "regio-bayern", "name": "Regionalliga Bayern", "sport": "football",
+    "provider": "thesportsdb", "id": "4748", "rounds": 38,
+    "adjustments": { "2026": { "fc-bayern-ii": -1 } }
+  },
+  {
+    "key": "del", "name": "PENNY DEL", "sport": "hockey", "provider": "openligadb", "id": "del", "crosscheck": "4925",
+    "zones": [{ "to": 6, "label": "Playoffs" }, { "to": 10, "label": "1. Playoff-Runde" }, { "to": 13 }, { "to": 14, "label": "Abstiegsplatz" }],
+    "feeds": [{ "url": "https://newsfeed.kicker.de/news/eishockey", "source": "kicker" }]
+  },
+  {
+    "key": "bl1", "name": "Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl1",
+    "zones": [{ "to": 4, "label": "Champions League" }, { "to": 5, "label": "Europa League" }, { "to": 6, "label": "Conference League" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "bl2", "name": "2. Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl2",
+    "zones": [{ "to": 2, "label": "Aufstieg" }, { "to": 3, "label": "Relegation" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "bl3", "name": "3. Liga", "sport": "football", "provider": "openligadb", "id": "bl3",
+    "zones": [{ "to": 2, "label": "Aufstieg" }, { "to": 3, "label": "Relegation" }, { "to": 16 }, { "to": 20, "label": "Abstieg" }]
+  }
+]

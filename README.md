@@ -1,1 +1,37 @@
 # SportReader
+
+Tabellen, Spielplan, News und Statistiken zu den eigenen Vereinen. Voreingestellt sind der TSV 1860 München und die Augsburger Panther. Jeder kann in der App andere Vereine wählen und die Auswahl als Link teilen.
+
+Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
+
+## Aufbau
+
+- **App**: Preact und Vite, statisch auf GitHub Pages. Kein Server, kein Konto, kein Tracking.
+- **Daten**: `scripts/update.mjs` läuft alle 20 Minuten als GitHub Action und legt JSON auf dem Zweig `data` ab. Fällt eine Quelle aus, bleibt der letzte Stand.
+- **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
+- **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
+- **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
+
+## Quellen
+
+| Inhalt | Quelle |
+|---|---|
+| PENNY DEL, 1. bis 3. Liga | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
+| Regionalliga Bayern | [TheSportsDB](https://www.thesportsdb.com) |
+| Artikel | Bing News, kicker, sechzger.de, Presse Augsburg |
+| Videos | YouTube-Kanäle der Vereine |
+
+Instagram, Facebook, X und TikTok geben Beiträge nicht frei zugänglich heraus. Die App verlinkt dort die offiziellen Kanäle.
+
+## Verein oder Quelle ergänzen
+
+Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Ligen in `config/leagues.json`.
+
+## Entwicklung
+
+```sh
+npm install
+npm run data   # Daten nach public/data laden
+npm run dev
+npm test
+```

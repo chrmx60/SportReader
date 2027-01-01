@@ -1,0 +1,145 @@
+/**
+ * Holt Spiele und Nachrichten und schreibt sie als JSON nach public/data.
+ * Fällt eine Quelle aus, bleibt der letzte Stand stehen.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fromOpenLiga } from '../src/lib/openliga.ts';
+import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsdb.mjs';
+import { markTentative } from './lib/tentative.mjs';
+import { get, sleep } from './lib/http.mjs';
+import { merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
+import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
+
+const OUT = process.env.DATA_DIR ?? 'public/data';
+const now = new Date();
+const stamp = now.toISOString();
+const season = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+
+const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
+const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
+await mkdir(`${OUT}/news`, { recursive: true });
+
+const sportsDbRound = async (id, r, year) => {
+  const { events } = await get(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?id=${id}&r=${r}&s=${year}-${year + 1}`);
+  await sleep(3000); // höchstens 30 Anfragen pro Minute
+  return (events ?? []).map((e) => fromSportsDb(e));
+};
+
+/** Endstände der letzten Tage mit der zweiten Quelle abgleichen, beim ersten Mal der letzten zwei Wochen. */
+async function crosscheck(cfg, year, matches, previous) {
+  const known = previous?.season === year ? previous.corrections : null;
+  const recent = (m) => m.status === 'final' && Date.now() - Date.parse(m.utc) < (known ? 3 : 14) * 864e5;
+  const second = [];
+  for (const r of new Set(matches.filter(recent).map((m) => m.round))) {
+    const ms = await sportsDbRound(cfg.crosscheck, r, year).catch(() => []);
+    second.push(...ms.map((m) => ({ ...m, home: resolve(m.home.name).slug, away: resolve(m.away.name).slug })));
+  }
+  return { ...known, ...corrections(matches, second) };
+}
+
+async function load(cfg, year, previous) {
+  if (cfg.provider === 'openligadb') {
+    const raw = await get(`https://api.openligadb.de/getmatchdata/${cfg.id}/${year}`);
+    return { matches: raw.map((m) => fromOpenLiga(m)), fullAt: stamp };
+  }
+  const prev = previous?.season === year ? previous : null;
+  const rounds = roundsToFetch(prev, cfg.rounds);
+  const fresh = new Map();
+  for (const r of rounds) {
+    fresh.set(r, await sportsDbRound(cfg.id, r, year));
+  }
+  const kept = (prev?.matches ?? []).filter((m) => !fresh.get(m.round)?.length);
+  return { kept, matches: [...fresh.values()].flat(), fullAt: rounds.length === cfg.rounds ? stamp : prev?.fullAt };
+}
+
+const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
+const index = [];
+const failed = [];
+
+for (const cfg of leagues) {
+  const file = `league-${cfg.key}.json`;
+  let data = await read(file);
+  try {
+    let year = season;
+    let got = await load(cfg, year, data);
+    // Im Sommer ist die neue Saison oft noch leer.
+    if (!got.matches.length && !got.kept?.length) got = await load(cfg, --year, data);
+    if (!got.matches.length && !got.kept?.length) throw new Error('keine Spiele');
+
+    const teams = new Map();
+    const use = (t) => {
+      const team = resolve(t.name, t.short);
+      teams.set(team.slug, { slug: team.slug, name: team.name, short: team.short, nick: nickOf(team.slug), colors: team.colors, links: linksOf(team.slug) });
+      return team.slug;
+    };
+    for (const t of got.kept?.length ? data.teams : []) teams.set(t.slug, t);
+    let matches = got.matches.map((m) => ({ ...m, home: use(m.home), away: use(m.away) }));
+    const fixes = cfg.crosscheck ? await crosscheck(cfg, year, matches, data) : undefined;
+    if (fixes) matches = correct(matches, fixes);
+    data = {
+      key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
+      updatedAt: stamp, fullAt: got.fullAt, corrections: fixes,
+      zones: cfg.zones ?? [], adjustments: cfg.adjustments?.[year] ?? {},
+      teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
+      matches: markTentative(cfg, [...(got.kept ?? []), ...matches]).sort((a, b) => a.utc.localeCompare(b.utc)),
+    };
+    await write(file, data);
+    console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
+  } catch (e) {
+    failed.push(cfg.key);
+    console.warn(`${cfg.key}: ${e.message}`);
+  }
+  if (data) index.push({ key: data.key, name: data.name, sport: data.sport, teams: data.teams });
+}
+if (!index.length) throw new Error('Keine einzige Liga geladen');
+await write('index.json', { updatedAt: stamp, leagues: index });
+
+// Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.
+const entries = index.flatMap((l) => l.teams.map((team) => ({ team, league: leagues.find((c) => c.key === l.key) })));
+const rest = entries.filter((e) => !priority.includes(e.team.slug));
+const SLICES = 9;
+const slot = Math.floor(now.getTime() / (20 * 6e4)) % SLICES;
+const todo = [];
+for (const [i, e] of rest.entries()) if (i % SLICES === slot || process.env.ALL_NEWS) todo.push(e);
+todo.unshift(...entries.filter((e) => priority.includes(e.team.slug)));
+
+const cache = new Map();
+/** Bing antwortet unter Last mit einer leeren Seite statt mit einem Fehler. */
+async function bingText(url) {
+  for (let i = 0; i < 3; i++) {
+    const body = await get(url, { as: 'text', tries: 2 });
+    if (body.includes('<rss')) return body;
+    await sleep(4000 * (i + 1));
+  }
+  throw new Error('leere Antwort');
+}
+const fetchText = (url) => cache.get(url) ?? cache.set(url, get(url, { as: 'text', tries: 2 })).get(url);
+
+for (const { team, league } of todo) {
+  const cfg = newsConfig(team);
+  const bing = `https://www.bing.com/news/search?q=${encodeURIComponent(cfg.query)}&format=rss&setlang=de&cc=de&qft=${encodeURIComponent('sortbydate="1"')}`;
+  const sources = [
+    { url: bing, source: 'Bing News' },
+    ...cfg.feeds,
+    ...(league.feeds ?? []).map((f) => ({ ...f, match: cfg.match ?? team.short })),
+  ];
+  const fresh = [];
+  let ok = 0;
+  for (const s of sources) {
+    try {
+      const url = s.youtube ? `https://www.youtube.com/feeds/videos.xml?channel_id=${s.youtube}` : s.url;
+      const body = await (s.url === bing ? bingText(url) : fetchText(url));
+      const items = s.youtube ? parseYouTube(body, s.source) : parseRss(body, s.source);
+      fresh.push(...items.filter((i) => s.all || s.youtube || relevant(i, s.match ?? cfg.match, cfg.exclude)));
+      ok++;
+    } catch (e) {
+      console.warn(`News ${team.slug}, ${s.source}: ${e.message}`);
+    }
+  }
+  const file = `news/${team.slug}.json`;
+  const old = await read(file);
+  if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, items: merge(old?.items ?? [], fresh) });
+  await sleep(1500);
+}
+console.log(`Nachrichten für ${todo.length} Vereine aktualisiert`);
+if (failed.length === leagues.length) process.exitCode = 1;

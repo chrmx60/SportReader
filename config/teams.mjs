@@ -1,0 +1,168 @@
+/**
+ * Vereinskatalog. Jede Zeile: slug, Name, Kurzname, Farben, weitere Namen in den Quellen.
+ * Ein Verein behält seinen slug auch nach Auf- oder Abstieg.
+ * Fehlt ein Verein, läuft er trotzdem mit: Name aus der Quelle, neutrale Farben.
+ */
+const rows = [
+  // Regionalliga Bayern
+  ['1860', 'TSV 1860 München', '1860', '#5BA4DC #FFFFFF', '1860 Munich|1860 München'],
+  ['memmingen', 'FC Memmingen', 'Memmingen', '#D8232A #FFFFFF', 'Memmingen'],
+  ['buchbach', 'TSV Buchbach', 'Buchbach', '#D8232A #FFFFFF', 'Buchbach'],
+  ['nuernberg-ii', '1. FC Nürnberg II', 'Nürnberg II', '#8E1B34 #FFFFFF', 'Nürnberg II'],
+  ['illertissen', 'FV Illertissen', 'Illertissen', '#1F4E9E #FFFFFF', 'Illertissen'],
+  ['unterhaching', 'SpVgg Unterhaching', 'Unterhaching', '#D8232A #1F3F8F', 'Unterhaching'],
+  ['augsburg-ii', 'FC Augsburg II', 'Augsburg II', '#BA3733 #46714D', 'Augsburg II'],
+  ['bayreuth', 'SpVgg Bayreuth', 'Bayreuth', '#F5D21F #111111', 'Bayreuth|SpVgg Oberfranken Bayreuth'],
+  ['fc-bayern-ii', 'FC Bayern München II', 'Bayern II', '#DC052D #FFFFFF', 'Bayern Munich II|Bayern München II'],
+  ['schwaben-augsburg', 'TSV Schwaben Augsburg', 'Schwaben Augsburg', '#6A2C86 #FFFFFF', 'Schwaben Augsburg'],
+  ['eichstaett', 'VfB Eichstätt', 'Eichstätt', '#1E7A3C #FFFFFF', 'Eichstätt'],
+  ['schweinfurt', '1. FC Schweinfurt 05', 'Schweinfurt', '#1E7A3C #FFFFFF', 'Schweinfurt|1. FC Schweinfurt 1905'],
+  ['burghausen', 'SV Wacker Burghausen', 'Burghausen', '#111111 #FFFFFF', 'Wacker Burghausen'],
+  ['eltersdorf', 'SC Eltersdorf', 'Eltersdorf', '#1F4E9E #FFFFFF', 'Eltersdorf'],
+  ['vilzing', 'DJK Vilzing', 'Vilzing', '#F0C419 #111111', 'Vilzing'],
+  ['ansbach', 'SpVgg Ansbach', 'Ansbach', '#111111 #FFFFFF', 'Ansbach 09|Ansbach'],
+  ['aubstadt', 'TSV Aubstadt', 'Aubstadt', '#1F4E9E #FFFFFF', 'Aubstadt'],
+  ['landsberg', 'TSV 1882 Landsberg', 'Landsberg', '#D8232A #FFFFFF', 'Landsberg'],
+  ['fuerth-ii', 'SpVgg Greuther Fürth II', 'Fürth II', '#1E8A3C #FFFFFF', 'Greuther Fürth II'],
+  // PENNY DEL
+  ['aev', 'Augsburger Panther', 'Augsburg', '#C8102E #00714A', 'AEV'],
+  ['ehc-muenchen', 'EHC Red Bull München', 'München', '#14264B #D4003B', 'Red Bull München|EHC München'],
+  ['eisbaeren-berlin', 'Eisbären Berlin', 'Berlin', '#12284B #C8102E', ''],
+  ['nuernberg-ice-tigers', 'Nürnberg Ice Tigers', 'Nürnberg', '#0E2A47 #C8102E', ''],
+  ['adler-mannheim', 'Adler Mannheim', 'Mannheim', '#003A70 #D50032', ''],
+  ['straubing', 'Straubing Tigers', 'Straubing', '#1B5FAA #FFFFFF', ''],
+  ['erc-ingolstadt', 'ERC Ingolstadt', 'Ingolstadt', '#003C71 #D9A400', ''],
+  ['bremerhaven', 'Pinguins Bremerhaven', 'Bremerhaven', '#C8102E #111111', 'Fischtown Pinguins'],
+  ['koelner-haie', 'Kölner Haie', 'Köln', '#D5001C #111111', ''],
+  ['iserlohn', 'Iserlohn Roosters', 'Iserlohn', '#003E7E #FFD100', ''],
+  ['schwenningen', 'Schwenninger Wild Wings', 'Schwenningen', '#0056A4 #FFFFFF', ''],
+  ['krefeld', 'Krefeld Pinguine', 'Krefeld', '#111111 #FFD100', ''],
+  ['loewen-frankfurt', 'Löwen Frankfurt', 'Frankfurt', '#12284B #E87722', ''],
+  ['wolfsburg-grizzlys', 'Grizzlys Wolfsburg', 'Wolfsburg', '#F58220 #111111', ''],
+  // Bundesliga
+  ['leverkusen', 'Bayer 04 Leverkusen', 'Leverkusen', '#E32221 #111111', ''],
+  ['freiburg', 'SC Freiburg', 'Freiburg', '#D0021B #FFFFFF', ''],
+  ['dortmund', 'Borussia Dortmund', 'Dortmund', '#FDE100 #111111', ''],
+  ['fc-bayern', 'FC Bayern München', 'Bayern', '#DC052D #FFFFFF', ''],
+  ['leipzig', 'RB Leipzig', 'Leipzig', '#FFFFFF #DD0741', ''],
+  ['augsburg', 'FC Augsburg', 'Augsburg', '#BA3733 #46714D', ''],
+  ['elversberg', 'SV 07 Elversberg', 'Elversberg', '#111111 #FFFFFF', ''],
+  ['frankfurt', 'Eintracht Frankfurt', 'Frankfurt', '#E1000F #111111', ''],
+  ['bremen', 'SV Werder Bremen', 'Bremen', '#1D9053 #FFFFFF', ''],
+  ['hoffenheim', 'TSG Hoffenheim', 'Hoffenheim', '#1961B5 #FFFFFF', 'TSG 1899 Hoffenheim'],
+  ['koeln', '1. FC Köln', 'Köln', '#FFFFFF #ED1C24', ''],
+  ['mainz', '1. FSV Mainz 05', 'Mainz', '#C3141E #FFFFFF', ''],
+  ['stuttgart', 'VfB Stuttgart', 'Stuttgart', '#FFFFFF #E32219', ''],
+  ['hsv', 'Hamburger SV', 'HSV', '#0A3F86 #FFFFFF', ''],
+  ['paderborn', 'SC Paderborn 07', 'Paderborn', '#005CA9 #111111', ''],
+  ['schalke', 'FC Schalke 04', 'Schalke', '#004D9D #FFFFFF', ''],
+  ['union-berlin', '1. FC Union Berlin', 'Union Berlin', '#EB1923 #FFED00', ''],
+  ['gladbach', 'Borussia Mönchengladbach', 'Gladbach', '#FFFFFF #111111', ''],
+  // 2. Bundesliga
+  ['hertha', 'Hertha BSC', 'Hertha', '#005CA9 #FFFFFF', ''],
+  ['magdeburg', '1. FC Magdeburg', 'Magdeburg', '#0065B3 #FFFFFF', ''],
+  ['wolfsburg', 'VfL Wolfsburg', 'Wolfsburg', '#65B32E #FFFFFF', ''],
+  ['nuernberg', '1. FC Nürnberg', 'Nürnberg', '#8E1B34 #FFFFFF', ''],
+  ['kaiserslautern', '1. FC Kaiserslautern', 'Lautern', '#D0021B #FFFFFF', ''],
+  ['bochum', 'VfL Bochum', 'Bochum', '#005CA9 #FFFFFF', ''],
+  ['dresden', 'Dynamo Dresden', 'Dresden', '#FFD800 #111111', 'SG Dynamo Dresden'],
+  ['heidenheim', '1. FC Heidenheim', 'Heidenheim', '#E2001A #003B79', '1. FC Heidenheim 1846'],
+  ['hannover', 'Hannover 96', 'Hannover', '#C8102E #009A44', ''],
+  ['bielefeld', 'Arminia Bielefeld', 'Bielefeld', '#004E95 #FFFFFF', 'DSC Arminia Bielefeld'],
+  ['st-pauli', 'FC St. Pauli', 'St. Pauli', '#624839 #FFFFFF', ''],
+  ['darmstadt', 'SV Darmstadt 98', 'Darmstadt', '#004E9E #FFFFFF', ''],
+  ['braunschweig', 'Eintracht Braunschweig', 'Braunschweig', '#FFDD00 #0A3F86', ''],
+  ['kiel', 'Holstein Kiel', 'Kiel', '#005CA9 #E2001A', ''],
+  ['cottbus', 'Energie Cottbus', 'Cottbus', '#E2001A #FFFFFF', 'FC Energie Cottbus'],
+  ['osnabrueck', 'VfL Osnabrück', 'Osnabrück', '#5B2A86 #FFFFFF', ''],
+  ['fuerth', 'SpVgg Greuther Fürth', 'Fürth', '#1E8A3C #FFFFFF', ''],
+  ['karlsruhe', 'Karlsruher SC', 'Karlsruhe', '#0A56A4 #FFFFFF', ''],
+  // 3. Liga
+  ['viktoria-koeln', 'Viktoria Köln', 'Viktoria Köln', '#D0021B #111111', 'FC Viktoria Köln'],
+  ['duisburg', 'MSV Duisburg', 'Duisburg', '#0064B2 #FFFFFF', ''],
+  ['essen', 'Rot-Weiss Essen', 'Essen', '#E2001A #FFFFFF', ''],
+  ['aachen', 'Alemannia Aachen', 'Aachen', '#FFD800 #111111', ''],
+  ['saarbruecken', '1. FC Saarbrücken', 'Saarbrücken', '#0A3F86 #111111', ''],
+  ['hoffenheim-ii', 'TSG Hoffenheim II', 'Hoffenheim II', '#1961B5 #FFFFFF', 'TSG 1899 Hoffenheim II'],
+  ['ingolstadt', 'FC Ingolstadt 04', 'Ingolstadt', '#111111 #E2001A', ''],
+  ['wiesbaden', 'SV Wehen Wiesbaden', 'Wiesbaden', '#E2001A #111111', ''],
+  ['rostock', 'Hansa Rostock', 'Rostock', '#0A5CA8 #FFFFFF', 'F.C. Hansa Rostock'],
+  ['mannheim', 'SV Waldhof Mannheim', 'Waldhof', '#0A4DA2 #111111', ''],
+  ['duesseldorf', 'Fortuna Düsseldorf', 'Düsseldorf', '#DA251D #FFFFFF', ''],
+  ['muenster', 'Preußen Münster', 'Münster', '#00693E #111111', 'SC Preußen Münster'],
+  ['stuttgart-ii', 'VfB Stuttgart II', 'Stuttgart II', '#FFFFFF #E32219', ''],
+  ['verl', 'SC Verl', 'Verl', '#111111 #FFFFFF', ''],
+  ['meppen', 'SV Meppen', 'Meppen', '#0A4DA2 #FFFFFF', ''],
+  ['regensburg', 'Jahn Regensburg', 'Regensburg', '#E2001A #FFFFFF', 'SSV Jahn Regensburg'],
+  ['grossaspach', 'SG Sonnenhof Großaspach', 'Großaspach', '#E2001A #111111', ''],
+  ['wuerzburg', 'Würzburger Kickers', 'Würzburg', '#D0021B #FFFFFF', 'FC Würzburger Kickers'],
+  ['fortuna-koeln', 'Fortuna Köln', 'Fortuna Köln', '#D0021B #FFFFFF', 'SC Fortuna Köln'],
+  ['havelse', 'TSV Havelse', 'Havelse', '#D0021B #FFFFFF', ''],
+];
+
+/** Zusätzliche Nachrichtenquellen und offizielle Kanäle. Alles außer `query` ist optional. */
+const extras = {
+  1860: {
+    query: '"TSV 1860" OR "1860 München"',
+    match: 'TSV 1860|1860 München|1860 Munich|Löwen-TV|Sechzig|Giesing',
+    exclude: '1860 München II|U19|U17',
+    feeds: [
+      { url: 'https://sechzger.de/feed/', source: 'sechzger.de', all: true },
+      { url: 'https://newsfeed.kicker.de/team/1860-muenchen', source: 'kicker', all: true },
+      { youtube: 'UCKX6GeFLf7bsbQip-9EsCIA', source: 'Löwen-TV' },
+    ],
+    links: [
+      ['Instagram', 'https://www.instagram.com/tsv1860'],
+      ['Facebook', 'https://www.facebook.com/TSV1860'],
+      ['YouTube', 'https://www.youtube.com/tsv1860tv'],
+      ['X', 'https://x.com/TSV1860'],
+      ['Website', 'https://1860muenchen.com/'],
+    ],
+  },
+  aev: {
+    nick: 'AEV',
+    query: '"Augsburger Panther"',
+    match: 'Panther|AEV|Augsburg',
+    feeds: [
+      { url: 'https://presse-augsburg.de/feed/', source: 'Presse Augsburg', match: 'Augsburger Panther|AEV\\b' },
+      { youtube: 'UCDxx8cR8s-_qpt5PJW_ooow', source: 'Augsburger Panther' },
+    ],
+    links: [
+      ['Instagram', 'https://www.instagram.com/aevpanther'],
+      ['Facebook', 'https://www.facebook.com/aevpanther'],
+      ['YouTube', 'https://www.youtube.com/augsburgerpantherde'],
+      ['TikTok', 'https://www.tiktok.com/@aevpanther'],
+      ['Website', 'https://www.aev-panther.de/'],
+    ],
+  },
+};
+
+const norm = (s) => s.toLowerCase().trim();
+export const slugify = (s) =>
+  s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+const byName = new Map();
+export const teams = new Map();
+for (const [slug, name, short, colors, aliases] of rows) {
+  const team = { slug, name, short, colors: colors.split(' ') };
+  teams.set(slug, team);
+  for (const n of [name, ...aliases.split('|')]) if (n) byName.set(norm(n), team);
+}
+
+/** Findet den Verein zu einem Namen aus einer Datenquelle. */
+export function resolve(name, short) {
+  return byName.get(norm(name)) ?? { slug: slugify(name), name, short: short || name, colors: ['#8E8E93', '#C7C7CC'] };
+}
+
+export function newsConfig(team) {
+  const x = extras[team.slug] ?? {};
+  return { query: x.query ?? `"${team.name}"`, match: x.match ?? null, exclude: x.exclude ?? null, feeds: x.feeds ?? [] };
+}
+export const linksOf = (slug) => (extras[slug]?.links ?? []).map(([label, url]) => ({ label, url }));
+
+/** Rufname für den Vereinswechsel, falls er vom Kurznamen abweicht. */
+export const nickOf = (slug) => extras[slug]?.nick;
+
+/** Diese Vereine werden bei jedem Lauf aktualisiert, alle anderen reihum. */
+export const priority = ['1860', 'aev'];

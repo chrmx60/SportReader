@@ -1,0 +1,19 @@
+const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+
+/**
+ * Fußballspieltage werden erst einige Wochen vorher zeitgenau angesetzt. Bis dahin tragen die Quellen
+ * einen Platzhalter ein: TheSportsDB immer 14:00, OpenLigaDB für den ganzen Spieltag dieselbe Zeit.
+ * Solche Termine werden als vorläufig markiert, damit niemand mit der falschen Uhrzeit plant.
+ */
+export function markTentative(league, matches, now = Date.now()) {
+  if (league.sport !== 'football') return matches;
+  const last = Math.max(...matches.map((m) => m.round ?? 0));
+  return matches.map(({ tentative: _, ...m }) => {
+    if (m.status !== 'scheduled' || Date.parse(m.utc) < now + 14 * 864e5) return m;
+    const round = matches.filter((x) => x.round === m.round);
+    const open = league.provider === 'thesportsdb'
+      ? clock.format(new Date(m.utc)) === '14:00'
+      : m.round < last - 1 && round.length > 1 && round.every((x) => x.utc === m.utc);
+    return open ? { ...m, tentative: true } : m;
+  });
+}
