@@ -44,7 +44,7 @@ export function SportPage({ route }: { route: Route & { name: 'sport' } }) {
   const list = info.cup ? CUP_TABS : TABS;
   const { view: View } = list.find((t) => t.id === tab)!;
   return (
-    <Frame slug={slug} name={info.name} short={info.short} colors={info.colors} logo={(size) => <Logo slug={slug} size={size} />} sub={info.sport}
+    <Frame slug={slug} name={info.name} short={info.short} colors={info.colors} logo={(size) => <Logo slug={slug} size={size} />} sub={info.sport === info.name ? '' : info.sport}
       big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={list.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
       {series && (series.cup || !info.cup) ? (sub && id ? (series.cup ? <CupMatch key={id} id={id} slug={slug} cup={series.cup} /> : <EventPage key={id} id={id} slug={slug} series={series} />) : <View key={tab} slug={slug} info={info} series={series} />)
         : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}
@@ -76,7 +76,7 @@ function Now({ slug, info, series }: SportProps) {
         <section key={main.name}>
           <h2><a href={sportUrl(slug, 'wertung')}>{main.lead ? main.name : `Wertung ${main.season}`}<Icon name="chevron" size={16} /></a></h2>
           <ol class="list">{main.rows.slice(0, 3).map((r) => (
-            <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
+            <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.value ?? r.points.toLocaleString('de-DE')}</b></li>
           ))}</ol>
         </section>
       ))}

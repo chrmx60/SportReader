@@ -192,5 +192,44 @@
         { "youtube": "UCJntLh-ohrjRV-6KTCTR6NQ", "source": "Biathlonworld" }
       ]
     }
+  },
+  {
+    "key": "motogp", "name": "MotoGP", "short": "MotoGP", "sport": "Motorsport",
+    "colors": ["#17181C", "#FFFFFF"], "logo": "league/badge/gg3c201768486075.png",
+    "provider": "motogp", "event": "Rennen",
+    "source": { "name": "Wikipedia", "url": "https://de.wikipedia.org", "license": "CC BY-SA 4.0" },
+    "links": [
+      { "label": "Instagram", "url": "https://www.instagram.com/motogp/" },
+      { "label": "YouTube", "url": "https://www.youtube.com/@motogp" },
+      { "label": "X", "url": "https://x.com/MotoGP" },
+      { "label": "Website", "url": "https://www.motogp.com/de" }
+    ],
+    "news": {
+      "queries": [{ "q": "MotoGP" }, { "q": "MotoGP", "order": "best" }, { "q": "MotoGP Rennen Sprint Qualifying" }, { "q": "Moto2 Moto3 Rennen" }],
+      "strong": "Moto[ -]?(GP|2|3)\\b|Motorrad-(WM|Weltmeister)",
+      "feeds": [
+        { "url": "https://www.speedweek.com/rss/motogp.xml", "source": "Speedweek" },
+        { "youtube": "UC8pYaQzbBBXg9GIOHRvTmDQ", "source": "MotoGP" }
+      ]
+    }
+  },
+  {
+    "key": "radsport", "name": "Radsport", "short": "Radsport", "sport": "Radsport",
+    "colors": ["#F2C500", "#17181C"], "icon": "bike",
+    "provider": "radsport", "event": "Rennen", "extra": ["Q160696"],
+    "source": { "name": "Wikidata", "url": "https://www.wikidata.org", "license": "CC0" },
+    "links": [
+      { "label": "Instagram", "url": "https://www.instagram.com/uci_cycling/" },
+      { "label": "YouTube", "url": "https://www.youtube.com/@uci" },
+      { "label": "Website", "url": "https://www.uci.org/" }
+    ],
+    "news": {
+      "queries": [{ "q": "Radsport Straße Profis" }, { "q": "Radsport", "order": "best" }, { "q": "Tour de France Etappe" }, { "q": "Radprofi Team WorldTour" }, { "q": "Giro d'Italia Vuelta Radsport" }],
+      "strong": "Radsport|Radprofi|Radrenn|Tour de France|Giro d.Italia|Vuelta|WorldTour|Deutschland[ -]Tour|Paris[ –-]Roubaix|Mailand[ –-]Sanremo|Flandern-Rundfahrt",
+      "feeds": [
+        { "url": "https://www.sportschau.de/radsport/index~rss2.xml", "source": "Sportschau" },
+        { "url": "https://newsfeed.kicker.de/news/radsport", "source": "kicker" }
+      ]
+    }
   }
 ]

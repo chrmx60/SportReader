@@ -68,7 +68,8 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen, eingebaut. Das Halbfinale fehlt, bis es jemand einträgt |
 | Skispringen, Ski alpin, Biathlon | deutsche und englische Wikipedia | eingebaut, siehe unten |
-| MotoGP | deutsche Wikipedia, „Motorrad-Weltmeisterschaft 2027“ | Kalender, Podest |
+| MotoGP, Moto2, Moto3 | deutsche und englische Wikipedia | eingebaut, siehe unten |
+| Radsport | Wikidata (CC0), Weltmeisterschaft deutsche Wikipedia | eingebaut, siehe unten |
 
 ### Wintersport
 
@@ -79,13 +80,31 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 - **Wertungen**: Mehrere Artikel führen denselben Stand, der mit den meisten Punkten an der Spitze gilt. Den Gesamtweltcup der Skispringer gibt es nur englisch und nur die ersten zehn.
 - **Nicht benutzt**: Die Schnittstelle der IBU verlangt eine Anmeldung (401). Die FIS verbietet das Auslesen ihrer Website. Ihre [öffentliche Schnittstelle](https://www.fis-ski.com/inside-fis/document-library/fis-data-access-for-developers) ist für nichtkommerzielle Apps erlaubt und enthält den Kalender, aber keine Ergebnisse. Die Weitergabe der Daten ist nicht automatisch erlaubt, `robots.txt` sperrt alles. Vor einer Nutzung bei der FIS anfragen.
 
+### MotoGP
+
+`scripts/providers/motogp.mjs`, geprüft an 2026 und 2027.
+
+- **Kalender, Podest, Wertungen und alle Plätze** stehen im deutschen Artikel „Motorrad-Weltmeisterschaft 2027“, auch für Moto2 und Moto3. In der Fahrerwertung ist der Platz im Sprint hochgestellt.
+- **Zeiten** kommen aus den englischen Artikeln der einzelnen Rennen und gelten nur, wenn das Podest übereinstimmt. Für Rennen und Sprint der MotoGP waren 2026 alle da, bei Moto2 und Moto3 etwa die Hälfte. Danach wird zwei Wochen lang gesucht.
+- **Beginnzeiten** kommen von TheSportsDB (4407), ab drei Wochen vorher. Mitternacht heißt dort: noch offen. Für Moto2 und Moto3 gibt es keine.
+- **Nicht benutzt**: die Schnittstelle hinter motogp.com. Die Nutzungsbedingungen verbieten das Kopieren und Weitergeben der Inhalte. Livestände gibt es deshalb nicht.
+
+### Radsport
+
+`scripts/providers/radsport.mjs` fragt Wikidata mit SPARQL ab, das zählt nicht zu den 10 Anfragen der Wikipedia. Die Podestplätze aller 36 Rennen der WorldTour der Männer 2026 stimmen mit der englischen Wikipedia überein.
+
+- **Umfang**: WorldTour der Männer und Frauen, dazu die Rennreihen aus `extra` (Deutschland Tour) und die Weltmeisterschaft der Elite. Je Rennen und Etappe die ersten zehn, bei Rundfahrten alle Wertungen.
+- **Während einer Rundfahrt** gilt der Stand nach der letzten Etappe, er steht dann auch vorn unter Wertung.
+- **WorldTour-Siege** zählt die App selbst: Eintagesrennen, Etappen und Gesamtwertungen. Mannschaftszeitfahren zählen nicht.
+- **Was fehlt**: Uhrzeiten und Livestände. Ergebnisse trägt jemand von Hand ein, meist am selben Abend. Einzelne kleine Rennen der Frauen bleiben leer.
+- **Nicht benutzt**: ProCyclingStats (Inhalte vorbehalten) und die UCI-Weltrangliste, die in der Wikipedia seit August 2026 nicht mehr gepflegt ist.
+
 ### Mit Lücken
 
 | Sport | Quelle | Was fehlt |
 |---|---|---|
 | Tennis, ATP und WTA | deutsche Wikipedia, „ATP Tour 2027“ | Kalender, Sieger und Finale ja, einzelne Begegnungen und Uhrzeiten nein |
 | Golf | englische Wikipedia, „2027 PGA Tour“, „2027 European Tour“ | Kalender und Sieger ja, kein Leaderboard |
-| Radsport | deutsche Wikipedia, „UCI WorldTour 2027“ | Kalender und Sieger ja, Etappen nur in eigenen Artikeln |
 | NFL, NHL | TheSportsDB 4391, 4380, je Woche | Conferences und Divisions, sehr viele Spiele, drosselt |
 | Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | eingebaut, aber von Hand gepflegt: keine Livestände, Ergebnisse einige Minuten nach Schluss |
 

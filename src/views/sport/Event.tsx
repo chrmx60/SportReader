@@ -33,8 +33,9 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
   return (
     <>
       <h1 class="sub-title event-title">{e.name}</h1>
-      {e.top && <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>}
-      {e.cancelled ? <Empty title="Abgesagt" /> : part ? (
+      {(e.top || (part && !e.cancelled)) && <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>}
+      {e.cancelled && part && <p class="event-place">Rennen abgesagt</p>}
+      {e.cancelled && !part ? <Empty title="Abgesagt" /> : part ? (
         <section>
           {file!.parts.length > 1 && <div class="toolbar"><Menu label="Ergebnis" value={part.name} onChange={setWhich} options={file!.parts.map((p) => ({ value: p.name, label: p.name }))} /></div>}
           <ol class="list">{part.rows.map((r, i) => (
@@ -42,7 +43,7 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
           ))}</ol>
         </section>
       ) : file === null && <Program event={e} />}
-      {part && !e.top && <section><h2>Programm</h2><Program event={e} /></section>}
+      {part && !e.cancelled && (!e.top || e.sessions?.[0].allDay) && <section><h2>{e.sessions?.[0].allDay ? 'Etappen' : 'Programm'}</h2><Program event={e} bare /></section>}
     </>
   );
 }

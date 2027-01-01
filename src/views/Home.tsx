@@ -5,7 +5,7 @@ import { day, span, surname, time } from '../lib/format';
 import type { Cup, Match } from '../lib/types';
 import { fixtures, outcome, standings } from '../lib/table';
 import { coming, currentStage, ownTeam, results, stagesOf } from '../lib/cup';
-import { isOn, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
+import { isOn, isTimed, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
 import { sportUrl, teamUrl } from '../router';
 import { competitionsOf, leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
@@ -85,11 +85,11 @@ function SeriesCard({ slug, editing }: { slug: string; editing: boolean }) {
   const on = next?.sessions?.some((s) => isOn(s));
   return (
     <Slot slug={slug} name={info.name} colors={info.colors} url={sportUrl(slug)} editing={editing}>
-      <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{info.name}</strong><span class="club-sub">{data?.cup?.matches.length ? stageName(data.cup) : info.sport}</span></span></span>
+      <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{info.name}</strong><span class="club-sub">{data?.cup?.matches.length ? stageName(data.cup) : info.sport === info.name ? '' : info.sport}</span></span></span>
       <span class="club-games">
         {data?.cup && <CupLines cup={data.cup} />}
         {last && <span class="club-next"><span>{last.name}</span><span class="club-other"><b>{last.what ? surname(last.top![0]) : last.top![0]}</b></span></span>}
-        {next && <span class="club-next">{on ? <Live /> : <span>{next.sessions?.length && !next.minor ? `${day(moment(next))}, ${time(moment(next))}` : span(next.start, next.end)}</span>}<span class="club-other">{next.name}</span></span>}
+        {next && <span class="club-next">{on ? <Live /> : <span>{isTimed(next) && !next.minor ? `${day(moment(next))}, ${time(moment(next))}` : span(next.start, next.end)}</span>}<span class="club-other">{next.name}</span></span>}
       </span>
     </Slot>
   );
