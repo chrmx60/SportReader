@@ -3,16 +3,29 @@ import type { NewsItem } from '../lib/types';
 import { ago, day, time } from '../lib/format';
 import { teamOf, useStore } from '../store';
 import { Icon } from '../ui/icons';
-import { Empty, Segments } from '../ui/parts';
+import { Empty, Segments, Sheet } from '../ui/parts';
 import type { ViewProps } from './Team';
 import './news.css';
 
-export const NewsRow = ({ item: i, clock }: { item: NewsItem; clock?: boolean }) => (
-  <a class="row news-row" href={i.url} target="_blank" rel="noopener noreferrer">
-    <span class="headline">{i.title}</span>
-    <small>{i.source}, {clock ? time(i.date) : ago(i.date)}</small>
-  </a>
-);
+export function NewsRow({ item: i, clock }: { item: NewsItem; clock?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div class="row news-row">
+      <a href={i.url} target="_blank" rel="noopener noreferrer">
+        <span class="headline">{i.title}</span>
+        <small>{i.source}, {clock ? time(i.date) : ago(i.date)}</small>
+      </a>
+      {i.also && <button type="button" class="text-button" aria-label={`${i.also.length} weitere Medien`} onClick={() => setOpen(true)}>+{i.also.length}</button>}
+      {open && (
+        <Sheet title="Auch bei" fit onClose={() => setOpen(false)}>
+          <div class="list">{i.also!.map((a) => (
+            <a key={a.url} class="row" href={a.url} target="_blank" rel="noopener noreferrer">{a.source}<Icon name="chevron" size={14} /></a>
+          ))}</div>
+        </Sheet>
+      )}
+    </div>
+  );
+}
 
 const PAGE = 30;
 

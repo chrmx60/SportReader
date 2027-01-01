@@ -3,7 +3,9 @@ import { XMLParser } from 'fast-xml-parser';
 const xml = new XMLParser({ ignoreAttributes: false, htmlEntities: true, processEntities: { enabled: true, maxTotalExpansions: 1e6, maxExpandedLength: 1e7 } });
 /** Ticketbörsen, Wettseiten und automatisch umgeschriebene Artikel sind keine Nachrichten. */
 const BLOCKED = /(^|\.)(tixio|viagogo|stubhub|ticombo|seatpick|bwin|tipico|bet365|wettbasis|wettfreunde|sportwetten|lomazoma|loewenmagazin)\./i;
-const NOISE = /Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten/i;
+const NOISE = /^Nachrichten-Archiv|Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten|Prognose & Quoten/i;
+/** Ressortseiten wie /sport/ statt eines Artikels */
+const SECTION = /^(\/[a-z]+){0,2}\/?$/;
 /** Portale, die Artikel anderer Medien übernehmen. Das Original steht vorn. */
 const PORTAL = /(^|\.)(msn|yahoo|onefootball|newsbreak)\./i;
 
@@ -25,7 +27,10 @@ export function realUrl(link) {
   }
 }
 
-const blocked = (url, title) => BLOCKED.test(new URL(url).hostname) || NOISE.test(title);
+const blocked = (url, title) => {
+  const u = new URL(url);
+  return BLOCKED.test(u.hostname) || (SECTION.test(u.pathname) && !u.search) || NOISE.test(title);
+};
 
 export function parseRss(body, source) {
   return list(xml.parse(body)?.rss?.channel?.item).flatMap((i) => {

@@ -98,6 +98,7 @@ test('Nachrichten: Bing-Link auflösen, lesen, filtern, Dubletten entfernen', ()
   const feed = `<rss><channel><item><title>1860 &amp; L&#246;wen</title><link>https://a.de/1</link><pubDate>Thu, 31 Dec 2026 10:00:00 GMT</pubDate><description>TSV 1860</description><News:Source>AZ</News:Source></item></channel></rss>`;
   const [i] = parseRss(feed, 'x');
   assert.deepEqual([i.title, i.source], ['1860 & Löwen', 'AZ']);
+  assert.equal(parseRss(feed.replace('a.de/1', 'a.de/sport/'), 'x').length, 0);
   assert.ok(relevant(i, newsConfig(resolve('TSV 1860 München'))));
   assert.equal(merge([i], [{ ...i, url: 'https://b.de/2' }], { now }).length, 1);
 });

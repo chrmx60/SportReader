@@ -22,7 +22,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 |---|---|
 | PENNY DEL, 1. bis 3. Liga | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
 | Regionalliga Bayern, Bundesliga Österreich | [TheSportsDB](https://www.thesportsdb.com) |
-| Artikel | Bing News, kicker, sechzger.de, Presse Augsburg |
+| Artikel | Bing News mit mehreren Suchbegriffen je Verein, dazu Feeds von dieblaue24, sechzger.de, kicker, Süddeutsche, Augsburger Allgemeine, Presse Augsburg, DAZ, Radio Augsburg, Sportschau |
 | Videos | YouTube-Kanäle der Vereine |
 
 Instagram, Facebook, X und TikTok geben Beiträge nicht frei zugänglich heraus. Die App verlinkt dort die offiziellen Kanäle.

@@ -129,6 +129,11 @@ const extras = {
       { q: '"TSV 1860" Ismaik' },
       { q: '"Münchner Löwen" Fußball' },
       { q: '"1860 Munich"', lang: 'en' },
+      { q: '1860 site:tz.de' },
+      { q: '1860 site:merkur.de' },
+      { q: '1860 site:abendzeitung-muenchen.de' },
+      // Ohne die Vielschreiber: so kommen Medien nach vorn, die nur ab und zu berichten.
+      { q: '"TSV 1860" -site:tz.de -site:merkur.de -site:abendzeitung-muenchen.de -site:sechzger.de' },
     ],
     // Es gibt weitere Vereine namens TSV 1860, etwa in Rosenheim und Weißenburg.
     strong: /TSV 1860(?! (Rosenheim|Wei(ß|ss)enburg|Ansbach|Staffelstein|Hanau|Stralsund|Spandau))|1860 (München|Munich)|München(er)? 1860|\b1860-\p{Lu}|Münch(e)?ner Löwen|Sechzger|Grünwalder Stadion|Ismaik/u,
@@ -136,7 +141,9 @@ const extras = {
     context: /Giesing|Regionalliga Bayern|Löwen-?(fans?|trainer|coach|präsident|reporter|profi)|1860.*Löwen|Löwen.*1860/i,
     hosts: ['1860muenchen.com', 'tsv1860.de', 'sechzger.de', 'dieblaue24.de', 'dieblaue24.com'],
     feeds: [
+      { url: 'https://www.dieblaue24.com/feed', source: 'dieblaue24' },
       { url: 'https://sechzger.de/feed/', source: 'sechzger.de' },
+      { url: 'https://rss.sueddeutsche.de/rss/Sport', source: 'Süddeutsche Zeitung' },
       { url: 'https://newsfeed.kicker.de/team/1860-muenchen', source: 'kicker', all: true },
       { youtube: 'UCKX6GeFLf7bsbQip-9EsCIA', source: 'Löwen-TV' },
     ],
@@ -178,6 +185,7 @@ const extras = {
       { q: 'Augsburg Eishockey DEL' },
       { q: 'Curt-Frenzel-Stadion' },
       { q: '"Augsburg Panthers" hockey', lang: 'en' },
+      { q: '"Augsburger Panther" -site:augsburger-allgemeine.de -site:presse-augsburg.de -site:kicker.de' },
     ],
     strong: /Augsburger? Panther|Augsburger EV|AEV-Panther|Curt-Frenzel/,
     weak: /\bAEV\b|Augsburg/,
@@ -185,6 +193,9 @@ const extras = {
     hosts: ['aev-panther.de'],
     feeds: [
       { url: 'https://presse-augsburg.de/feed/', source: 'Presse Augsburg' },
+      { url: 'https://www.augsburger-allgemeine.de/rss', source: 'Augsburger Allgemeine' },
+      { url: 'https://www.daz-augsburg.de/feed/', source: 'Die Augsburger Zeitung' },
+      { url: 'https://www.radio-augsburg.de/feed/', source: 'Radio Augsburg' },
       { youtube: 'UCDxx8cR8s-_qpt5PJW_ooow', source: 'Augsburger Panther' },
     ],
     links: [
