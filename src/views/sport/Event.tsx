@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { span } from '../../lib/format';
-import type { EventFile, Series } from '../../lib/series';
+import { yearBefore, type EventFile, type Series } from '../../lib/series';
 import { Empty, Menu } from '../../ui/parts';
-import { Program } from './Calendar';
+import { EventRow, Program } from './Calendar';
+import { DrawView } from './Draw';
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
 /** Schon Geladenes steht beim Zurückkommen sofort da. */
@@ -30,20 +31,31 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
   const [which, setWhich] = useState<string | null>(null);
   if (!e) return <Empty title="Termin nicht gefunden" />;
   const part = file?.parts.find((p) => p.name === which) ?? file?.parts[0];
+  const before = yearBefore(series, e);
+  // Ohne Ergebnisliste steht wenigstens der Sieger da.
+  const winner = file !== undefined && !part && !file?.draw && !file?.finals && e.top?.[0];
   return (
     <>
       <h1 class="sub-title event-title">{e.name}</h1>
-      {(e.top || (part && !e.cancelled)) && <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>}
-      {e.cancelled && part && <p class="event-place">Rennen abgesagt</p>}
-      {e.cancelled && !part ? <Empty title="Abgesagt" /> : part ? (
+      {(e.top || (part && !e.cancelled)) && <p class="event-place">{[e.what, e.place, span(e.start, e.end) + (e.level ? ` ${e.end.slice(0, 4)}` : '')].filter(Boolean).join(', ')}</p>}
+      {!part && file !== undefined && !e.cancelled && (!e.top || !!e.sessions?.length) && <Program event={e} bare={!!e.top} />}
+      {e.note && <p class="event-place event-note">{e.note}</p>}
+      {e.cancelled && (part ? <p class="event-place">Rennen abgesagt</p> : <Empty title="Abgesagt" />)}
+      {part && (
         <section>
           {file!.parts.length > 1 && <div class="toolbar"><Menu label="Ergebnis" value={part.name} onChange={setWhich} options={file!.parts.map((p) => ({ value: p.name, label: p.name }))} /></div>}
           <ol class="list">{part.rows.map((r, i) => (
             <li key={i} class="row"><span class="pos">{r.pos ?? '–'}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span>{r.value && <span class="value">{r.value}</span>}</li>
           ))}</ol>
         </section>
-      ) : file === null && <Program event={e} />}
-      {part && !e.cancelled && (!e.top || e.sessions?.[0].allDay) && <section><h2>{e.sessions?.[0].allDay ? 'Etappen' : 'Programm'}</h2><Program event={e} bare /></section>}
+      )}
+      {winner && <section><h2>Sieger</h2><div class="list"><div class="row"><span class="name">{winner}</span></div></div></section>}
+      {file?.draw && <DrawView key={id} draw={file.draw} />}
+      {file?.finals?.map((f) => (
+        <section key={f.name}><h2>{f.name}</h2><div class="list"><div class="row final"><span class="what"><span class="name">{f.a.join(' und ')}</span><small>{[f.score, f.b.length && `gegen ${f.b.join(' und ')}`].filter(Boolean).join(' ')}</small></span></div></div></section>
+      ))}
+      {part && !e.cancelled && !!e.sessions?.length && (!e.top || e.sessions[0].allDay) && <section><h2>{e.sessions?.[0].allDay ? 'Etappen' : 'Programm'}</h2><Program event={e} bare /></section>}
+      {!e.top && before && <section><h2>Im Vorjahr</h2><div class="list"><EventRow event={before} slug={slug} /></div></section>}
     </>
   );
 }

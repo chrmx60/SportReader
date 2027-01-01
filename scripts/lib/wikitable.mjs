@@ -83,7 +83,7 @@ export function plain(s) {
   let t = s.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/'{2,}/g, '').replace(/&nbsp;/g, ' ');
   for (let i = 0; i < 4; i++) t = t.replace(/\{\{([^{}]*)\}\}/g, (_, x) => {
     const [name, ...args] = x.split(/\|(?![^[]*\]\])/).map((p) => p.trim());
-    if (!/^([A-Z]{3}(-\d+)?|nowrap|0|nobr|FlagIOC.*)$/i.test(name) || name === '0') return '';
+    if (!/^([A-Z]{3}(-\d+)?|NIX2|CN-HK|nowrap|0|nobr|FlagIOC.*)$/i.test(name) || name === '0') return '';
     return args.find((a) => /^(Ziel|1|Text)\s*=/.test(a))?.replace(/^[^=]*=\s*/, '') ?? args.findLast((a) => a && !a.includes('=') && !/^#?$/.test(a)) ?? '';
   });
   return t.replace(/\[\[(?:Datei|File|Bild):[^\]]*\]\]/gi, '').replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g, '$1').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();

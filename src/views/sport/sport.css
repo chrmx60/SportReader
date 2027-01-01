@@ -10,3 +10,13 @@
 .sub-title.event-title { margin-bottom: 0; }
 .pos + .what .name { white-space: normal; }
 .segments + .toolbar { margin: 8px 0 -20px; }
+.event-note { margin-top: -4px; }
+.sets { flex: none; display: flex; align-items: baseline; gap: 2px; margin-left: auto; }
+.sets > span { position: relative; width: 1.35rem; text-align: center; }
+.sets .on { color: var(--label); font-weight: 700; }
+.sets sup { position: absolute; top: -3px; margin-left: 1px; font-size: 11px; line-height: 1; }
+.sets small { margin-right: 6px; }
+.pairing .seed-no { color: var(--secondary); font-weight: 400; }
+.final .name, .final small { white-space: normal; }
+.draw-list { margin-top: 10px; }
+.draw-tree .tree-wide { grid-template-columns: repeat(var(--rounds), minmax(168px, 1fr)); }

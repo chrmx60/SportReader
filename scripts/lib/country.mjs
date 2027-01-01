@@ -19,3 +19,8 @@ export const countryOf = (name) => {
   const hit = SPECIAL[name.toLowerCase()] ?? byName.get(name.toLowerCase()) ?? byName.get(name);
   return hit && { flag: hit[0], code: hit[1], name: hit[0].includes('-') ? undefined : german.of(hit[0].toUpperCase()) };
 };
+
+/** Ländername, wie er in einer Zeile steht: USA statt Vereinigte Staaten */
+const SPOKEN = { us: 'USA', gb: 'Großbritannien', ba: 'Bosnien-Herzegowina', 'gb-eng': 'England', 'gb-sct': 'Schottland', 'gb-wls': 'Wales', 'gb-nir': 'Nordirland', hk: 'Hongkong', mo: 'Macau' };
+const UK = { ENG: 'england', SCO: 'scotland', WAL: 'wales', NIR: 'northern ireland' };
+export const landOf = (code) => { const c = code && countryOf(UK[code] ?? code); return c && (SPOKEN[c.flag] ?? c.name); };
