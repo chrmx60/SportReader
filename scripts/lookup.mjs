@@ -1,5 +1,5 @@
 /**
- * Kader und Karrieren für das Nachschlagen. Läuft einmal pro Woche.
+ * Kader und Karrieren für das Nachschlagen. Läuft alle drei Tage.
  *   lookup/players.json   alle Spieler der App, klein genug für die Suche
  *   lookup/profiles-<n>.json  Steckbrief, Stationen und frühere Mitspieler, Schlüssel ist die Wikidata-Nummer
  *   lookup/ids.json       ID aus der Statistik → Spieler-ID

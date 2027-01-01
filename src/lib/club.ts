@@ -3,9 +3,10 @@ import type { Team } from './types';
 
 const MEDIA = 'https://r2.thesportsdb.com/images/media/';
 const BASE = `${MEDIA}team/badge/`;
-export const logoUrl = (slug: string, size: 'tiny' | 'small' = 'tiny') => {
+export const logoUrl = (slug: string, size: 'tiny' | 'small' = 'tiny', own?: string) => {
   const file = (logos as Record<string, string>)[slug];
-  return file ? `${BASE}${file}/${size}` : null;
+  // Neue Vereine bringen ihr Logo aus dem Datenlauf mit.
+  return file ? `${BASE}${file}/${size}` : own?.startsWith(MEDIA) ? `${own}/${size}` : own ?? null;
 };
 
 /** Weiße Logos, die nur auf dunklem Grund zu sehen sind */
@@ -32,3 +33,5 @@ export function clubStyle(team?: Pick<Team, 'colors'>): Record<string, string> {
   while (onWhite(c) < 4.6) c = c.map((v) => Math.floor(v * 0.97));
   return { '--club': `rgb(${c})`, '--on-club': '#fff' };
 }
+
+export const NO_LEAGUE = 'Liga nicht in der App';

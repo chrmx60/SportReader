@@ -22,6 +22,7 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 8. TheSportsDB zählt Runden nach der Hauptrunde mit festen Nummern (125 Viertelfinale, 150 Halbfinale, 200 Finale, im Basketball 170 und 180 Play-in). Sie stehen als `finals` neben `rounds`. Spielt ein Wettbewerb in Gruppen, nennt `groups` die Abschnitte (`to`: letzter Spieltag). Heißen Runden anders, stehen sie in `named`, `regular` ersetzt das Wort „Spieltag“. Playoffs in Serien brauchen `series` (nötige Siege). Ligen mit Conferences bekommen `conferences` und `spots`, die Reihenfolge rechnet `src/lib/divisions.ts`.
 9. Eine Liga einzeln laden, samt News für alle ihre Vereine: `ONLY=bbl npm run data`.
 10. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
+11. `size` ist die Zahl der Vereine, für die `zones` und `goals` eingetragen sind. Ändert sie sich, rutschen die Plätze am Tabellenende mit. Frauenligen bekommen `women: true`, sonst landen gleichnamige Vereine bei den Männern. Wechselt das Kürzel bei OpenLigaDB jedes Jahr, steht `{season}` in `id`.
 
 ## Ohne Vereine
 
