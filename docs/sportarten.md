@@ -14,8 +14,10 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 
 1. Neue Sportart: in `Sport` (`src/lib/types.ts`), `SPORT_NAMES` und `MINUTES` (`src/lib/sports.ts`), `pointsFor` (`src/lib/table.ts`), `teamMetrics` (`src/lib/metrics.ts`) und `CONTEXT` (`config/teams.mjs`) ergänzen.
 2. Kürzel der Vereine sind über alle Sportarten eindeutig. Gibt es den Namen schon, endet das neue Kürzel auf die Sportart (`scm-handball`).
-3. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen brauchen eine eigene Ansicht.
-4. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
+3. Ligen aus dem Ausland bekommen `abroad`, dann laufen ihre News in einer eigenen, langsameren Runde. `duel` stellt bei Punktgleichheit den direkten Vergleich vor die Tordifferenz (Spanien, Italien).
+4. Namen, die für die News zu allgemein sind (Como, Brest, Nice), stehen in `config/teams.mjs` in der sechsten Spalte und dienen nur zum Zuordnen.
+5. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen brauchen eine eigene Ansicht.
+6. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
 
 ## Ohne Vereine
 
@@ -40,11 +42,12 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 
 | Sport | Quelle | Umfang |
 |---|---|---|
-| Premier League, Eredivisie, Frauen-Bundesliga, Regionalliga Nord und Nordost | OpenLigaDB `pl`, `ere`, `ffb1`, `rln`, `rlno` | Spielplan, Ergebnisse, Torschützen |
+| Premier League, Eredivisie, Frauen-Bundesliga (eingebaut) | OpenLigaDB `pl`, `ere`, `ffb1` | Spielplan, Ergebnisse, Torschützen |
+| Regionalliga Nord und Nordost | OpenLigaDB `rln`, `rlno` | Spielplan, Ergebnisse, Torschützen |
 | Champions, Europa und Conference League, Champions League der Frauen | OpenLigaDB `ucl`, `uel2026`, `uecl2026`, `WCL` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
 | DFB-Pokal, Nations League, WM 2026 | OpenLigaDB `dfb`, `nla`, `wm26` | vollständig, braucht Ansicht für Runden und Gruppen |
 | Champions Hockey League | OpenLigaDB `CHL` | vollständig |
-| La Liga, Serie A, Ligue 1 | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
+| La Liga, Serie A, Ligue 1 (eingebaut) | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
 | Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen |
 | Skispringen, Ski alpin, Biathlon | deutsche Wikipedia, „… 2026/27“ | Kalender, Sieger und Podest, Wertungen |

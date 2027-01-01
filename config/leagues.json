@@ -38,5 +38,36 @@
   {
     "key": "hbl", "name": "Handball-Bundesliga", "sport": "handball", "provider": "thesportsdb", "id": "4533", "rounds": 34,
     "zones": [{ "to": 2, "label": "Champions League" }, { "to": 5, "label": "European League" }, { "to": 16 }, { "to": 18, "label": "Abstiegsplätze" }]
+  },
+  {
+    "key": "pl", "name": "Premier League", "abroad": true, "sport": "football", "provider": "openligadb", "id": "pl",
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League", "to": 4 }, { "label": "Europapokal", "to": 5 }, { "label": "Abstieg", "from": 18, "to": 20 }],
+    "zones": [{ "to": 4, "label": "Champions League" }, { "to": 5, "label": "Europa League" }, { "to": 17 }, { "to": 20, "label": "Abstieg" }]
+  },
+  {
+    "key": "laliga", "name": "La Liga", "abroad": true, "sport": "football", "provider": "thesportsdb", "id": "4335", "rounds": 38, "duel": true,
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League", "to": 4 }, { "label": "Europapokal", "to": 6 }, { "label": "Abstieg", "from": 18, "to": 20 }],
+    "zones": [{ "to": 4, "label": "Champions League" }, { "to": 5, "label": "Europa League" }, { "to": 6, "label": "Conference League, Play-offs" }, { "to": 17 }, { "to": 20, "label": "Abstieg" }]
+  },
+  {
+    "key": "seriea", "name": "Serie A", "abroad": true, "sport": "football", "provider": "thesportsdb", "id": "4332", "rounds": 38, "duel": true,
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League", "to": 4 }, { "label": "Europapokal", "to": 6 }, { "label": "Abstieg", "from": 18, "to": 20 }],
+    "zones": [{ "to": 4, "label": "Champions League" }, { "to": 5, "label": "Europa League" }, { "to": 6, "label": "Conference League, Play-offs" }, { "to": 17 }, { "to": 20, "label": "Abstieg" }]
+  },
+  {
+    "key": "ligue1", "name": "Ligue 1", "abroad": true, "sport": "football", "provider": "thesportsdb", "id": "4334", "rounds": 34,
+    "adjustments": { "2026": { "marseille": -1 } },
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League", "to": 3 }, { "label": "Europapokal", "to": 6 }, { "label": "Relegation", "from": 16, "to": 16 }, { "label": "Abstieg", "from": 17, "to": 18 }],
+    "zones": [{ "to": 3, "label": "Champions League" }, { "to": 4, "label": "Champions League, Qualifikation" }, { "to": 5, "label": "Europa League" }, { "to": 6, "label": "Conference League, Play-offs" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "eredivisie", "name": "Eredivisie", "abroad": true, "sport": "football", "provider": "openligadb", "id": "ere",
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League mit Qualifikation", "to": 2 }, { "label": "Europapokal mit Play-offs", "to": 7 }, { "label": "Relegation", "from": 16, "to": 16 }, { "label": "Abstieg", "from": 17, "to": 18 }],
+    "zones": [{ "to": 1, "label": "Champions League" }, { "to": 2, "label": "Champions League, Qualifikation" }, { "to": 3, "label": "Europa League, Qualifikation" }, { "to": 7, "label": "Play-offs um die Conference League" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "bl1-frauen", "name": "Frauen-Bundesliga", "sport": "football", "provider": "openligadb", "id": "ffb1",
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Champions League mit Qualifikation", "to": 3 }, { "label": "Abstieg", "from": 13, "to": 14 }],
+    "zones": [{ "to": 1, "label": "Champions League" }, { "to": 3, "label": "Champions League, Qualifikation" }, { "to": 12 }, { "to": 14, "label": "Abstieg" }]
   }
 ]

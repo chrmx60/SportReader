@@ -1,5 +1,6 @@
 /**
- * Vereinskatalog. Jede Zeile: slug, Name, Kurzname, Farben, weitere Namen in den Quellen.
+ * Vereinskatalog. Jede Zeile: slug, Name, Kurzname, Farben, weitere Namen in den Quellen,
+ * dazu Namen nur zum Zuordnen.
  * Ein Verein behält seinen slug auch nach Auf- oder Abstieg.
  * Fehlt ein Verein, läuft er trotzdem mit: Name aus der Quelle, neutrale Farben.
  */
@@ -134,6 +135,122 @@ const rows = [
   ['wuerzburg', 'Würzburger Kickers', 'Würzburg', '#D0021B #FFFFFF', 'FC Würzburger Kickers'],
   ['fortuna-koeln', 'Fortuna Köln', 'Fortuna Köln', '#D0021B #FFFFFF', 'SC Fortuna Köln'],
   ['havelse', 'TSV Havelse', 'Havelse', '#D0021B #FFFFFF', ''],
+  // Premier League. Die sechste Spalte nennt Namen, die nur zum Zuordnen dienen und für die News zu ungenau sind.
+  ['arsenal', 'FC Arsenal', 'Arsenal', '#DB0007 #FFFFFF', 'Arsenal FC|Arsenal London', 'Arsenal'],
+  ['coventry', 'Coventry City', 'Coventry', '#59B4E5 #FFFFFF', ''],
+  ['hull', 'Hull City', 'Hull City', '#F18A01 #111111', ''],
+  ['man-united', 'Manchester United', 'Man United', '#DA291C #FBE122', 'Manchester United FC|ManUnited|ManU|Man United'],
+  ['everton', 'FC Everton', 'Everton', '#003399 #FFFFFF', 'Everton FC', 'Everton'],
+  ['crystal-palace', 'Crystal Palace', 'Crystal Palace', '#1B458F #C4122E', 'Crystal Palace FC'],
+  ['ipswich', 'Ipswich Town', 'Ipswich', '#3A64A3 #FFFFFF', ''],
+  ['sunderland', 'AFC Sunderland', 'Sunderland', '#EB172B #FFFFFF', 'Sunderland AFC', 'Sunderland'],
+  ['nottingham', 'Nottingham Forest', 'Nottingham', '#DD0000 #FFFFFF', ''],
+  ['leeds', 'Leeds United', 'Leeds', '#FFFFFF #1D428A', ''],
+  ['brentford', 'FC Brentford', 'Brentford', '#E30613 #FFFFFF', 'Brentford F.C.|Brentford FC', 'Brentford'],
+  ['tottenham', 'Tottenham Hotspur', 'Tottenham', '#FFFFFF #132257', 'Tottenham Hotspur FC|Spurs'],
+  ['brighton', 'Brighton & Hove Albion', 'Brighton', '#0057B8 #FFFFFF', 'Brighton & Hove Albion F.C.|Brighton and Hove Albion'],
+  ['aston-villa', 'Aston Villa', 'Aston Villa', '#670E36 #95BFE5', ''],
+  ['man-city', 'Manchester City', 'Man City', '#6CABDD #1C2C5B', 'ManCity|Man City'],
+  ['bournemouth', 'AFC Bournemouth', 'Bournemouth', '#DA291C #111111', '', 'Bournemouth'],
+  ['newcastle', 'Newcastle United', 'Newcastle', '#241F20 #FFFFFF', 'Newcastle United FC'],
+  ['liverpool', 'FC Liverpool', 'Liverpool', '#C8102E #FFFFFF', 'Liverpool FC', 'Liverpool'],
+  ['fulham', 'FC Fulham', 'Fulham', '#FFFFFF #111111', 'Fulham FC', 'Fulham'],
+  ['chelsea', 'FC Chelsea', 'Chelsea', '#034694 #FFFFFF', 'Chelsea FC|Chelsea London', 'Chelsea'],
+  // La Liga
+  ['sevilla', 'FC Sevilla', 'Sevilla', '#FFFFFF #D8061B', 'Sevilla FC', 'Sevilla'],
+  ['rayo', 'Rayo Vallecano', 'Rayo', '#FFFFFF #E53027', ''],
+  ['alaves', 'Deportivo Alavés', 'Alavés', '#0761AF #FFFFFF', 'Deportivo Alaves'],
+  ['getafe', 'FC Getafe', 'Getafe', '#005999 #FFFFFF', 'Getafe CF', 'Getafe'],
+  ['espanyol', 'Espanyol Barcelona', 'Espanyol', '#007FC8 #FFFFFF', 'RCD Espanyol', 'Espanyol'],
+  ['levante', 'UD Levante', 'Levante', '#B4053F #005CA5', 'Levante UD', 'Levante'],
+  ['racing-santander', 'Racing Santander', 'Santander', '#00803C #FFFFFF', 'Racing de Santander'],
+  ['villarreal', 'FC Villarreal', 'Villarreal', '#FFE667 #005187', 'Villarreal CF', 'Villarreal'],
+  ['la-coruna', 'Deportivo La Coruña', 'La Coruña', '#0068B4 #FFFFFF', 'Deportivo de A Coruña|Deportivo La Coruna'],
+  ['elche', 'FC Elche', 'Elche', '#FFFFFF #05642C', 'Elche CF', 'Elche'],
+  ['atletico', 'Atlético Madrid', 'Atlético', '#CB3524 #272E61', 'Atletico Madrid'],
+  ['malaga', 'FC Málaga', 'Málaga', '#0A77C4 #FFFFFF', 'Málaga CF|FC Malaga', 'Málaga'],
+  ['valencia', 'FC Valencia', 'Valencia', '#FFFFFF #EE3524', 'Valencia CF', 'Valencia'],
+  ['betis', 'Real Betis Sevilla', 'Betis', '#00954C #FFFFFF', 'Real Betis|Betis Sevilla'],
+  ['real-madrid', 'Real Madrid', 'Real Madrid', '#FFFFFF #00529F', ''],
+  ['real-sociedad', 'Real Sociedad', 'Real Sociedad', '#0067B1 #FFFFFF', 'Real Sociedad San Sebastián'],
+  ['barcelona', 'FC Barcelona', 'Barcelona', '#A50044 #004D98', 'Barça', 'Barcelona'],
+  ['athletic-bilbao', 'Athletic Bilbao', 'Bilbao', '#EE2523 #FFFFFF', 'Athletic Club'],
+  ['celta-vigo', 'Celta Vigo', 'Celta Vigo', '#8AC3EE #E5254E', ''],
+  ['osasuna', 'CA Osasuna', 'Osasuna', '#D91A21 #0A346F', 'Osasuna Pamplona', 'Osasuna'],
+  // Serie A
+  ['udinese', 'Udinese Calcio', 'Udinese', '#111111 #FFFFFF', 'Udinese'],
+  ['como', 'Como 1907', 'Como', '#1D5DA8 #FFFFFF', '', 'Como'],
+  ['genoa', 'CFC Genua', 'Genua', '#AD1919 #002147', 'Genoa CFC|Genua 1893|FC Genua', 'Genoa'],
+  ['napoli', 'SSC Neapel', 'Neapel', '#12A0D7 #FFFFFF', 'SSC Napoli', 'Napoli'],
+  ['inter', 'Inter Mailand', 'Inter', '#010E80 #111111', 'Inter Milan'],
+  ['monza', 'AC Monza', 'Monza', '#E4022E #FFFFFF', '', 'Monza'],
+  ['parma', 'Parma Calcio', 'Parma', '#FFFFFF #1B4094', 'Parma Calcio 1913', 'Parma'],
+  ['cagliari', 'Cagliari Calcio', 'Cagliari', '#A4123F #002350', '', 'Cagliari'],
+  ['atalanta', 'Atalanta Bergamo', 'Atalanta', '#1E71B8 #111111', '', 'Atalanta'],
+  ['sassuolo', 'US Sassuolo Calcio', 'Sassuolo', '#00A752 #111111', 'US Sassuolo|Sassuolo Calcio', 'Sassuolo'],
+  ['torino', 'FC Turin', 'FC Turin', '#8A1E03 #FFFFFF', 'FC Torino|Torino FC', 'Torino'],
+  ['milan', 'AC Mailand', 'Milan', '#FB090B #111111', 'AC Milan'],
+  ['frosinone', 'Frosinone Calcio', 'Frosinone', '#FFD700 #004A99', '', 'Frosinone'],
+  ['juventus', 'Juventus Turin', 'Juventus', '#111111 #FFFFFF', 'Juve', 'Juventus'],
+  ['venezia', 'FC Venedig', 'Venedig', '#111111 #F47B20', 'Venezia FC', 'Venezia'],
+  ['lecce', 'US Lecce', 'Lecce', '#FFED00 #D5001C', '', 'Lecce'],
+  ['roma', 'AS Rom', 'Rom', '#8E1F2F #F0BC42', 'AS Roma', 'Roma'],
+  ['fiorentina', 'AC Florenz', 'Florenz', '#50318F #FFFFFF', 'ACF Fiorentina|Fiorentina'],
+  ['bologna', 'FC Bologna', 'Bologna', '#A21C26 #1A2F48', 'Bologna FC', 'Bologna'],
+  ['lazio', 'Lazio Rom', 'Lazio', '#87D8F7 #15366F', '', 'Lazio'],
+  // Ligue 1
+  ['marseille', 'Olympique Marseille', 'Marseille', '#FFFFFF #2FAEE0', '', 'Marseille'],
+  ['strasbourg', 'Racing Straßburg', 'Straßburg', '#009FE3 #FFFFFF', 'RC Straßburg|RC Strasbourg|Racing Strasbourg', 'Strasbourg'],
+  ['nizza', 'OGC Nizza', 'Nizza', '#C8102E #111111', 'OGC Nice', 'Nice'],
+  ['lorient', 'FC Lorient', 'Lorient', '#F58113 #111111', '', 'Lorient'],
+  ['toulouse', 'FC Toulouse', 'Toulouse', '#5C2D91 #FFFFFF', '', 'Toulouse'],
+  ['lyon', 'Olympique Lyon', 'Lyon', '#FFFFFF #14387F', 'Olympique Lyonnais', 'Lyon'],
+  ['troyes', 'ES Troyes AC', 'Troyes', '#00529F #FFFFFF', 'ESTAC Troyes', 'Troyes'],
+  ['paris-fc', 'Paris FC', 'Paris FC', '#1B2B4B #FFFFFF', ''],
+  ['lens', 'RC Lens', 'Lens', '#E4002B #FFD100', '', 'Lens'],
+  ['auxerre', 'AJ Auxerre', 'Auxerre', '#FFFFFF #0A3F86', '', 'Auxerre'],
+  ['le-mans', 'Le Mans FC', 'Le Mans', '#D5001C #FFD100', '', 'Le Mans'],
+  ['brest', 'Stade Brest', 'Brest', '#E30613 #FFFFFF', 'Stade Brestois', 'Brest'],
+  ['angers', 'SCO Angers', 'Angers', '#111111 #FFFFFF', 'Angers SCO', 'Angers'],
+  ['lille', 'OSC Lille', 'Lille', '#E01E13 #1B2B4B', 'Lille OSC', 'Lille'],
+  ['rennes', 'Stade Rennes', 'Rennes', '#E13327 #111111', 'Stade Rennais', 'Rennes'],
+  ['psg', 'Paris Saint-Germain', 'PSG', '#004170 #DA291C', 'Paris St. Germain|Paris St.-Germain|PSG'],
+  ['le-havre', 'AC Le Havre', 'Le Havre', '#7BB2DD #14213D', 'Le Havre AC', 'Le Havre'],
+  ['monaco', 'AS Monaco', 'Monaco', '#E63031 #FFFFFF', '', 'Monaco'],
+  // Eredivisie
+  ['cambuur', 'SC Cambuur', 'Cambuur', '#FFD800 #0A3F86', 'Cambuur Leeuwarden', 'Cambuur'],
+  ['excelsior', 'Excelsior Rotterdam', 'Excelsior', '#111111 #D5001C', 'SBV Excelsior', 'Excelsior'],
+  ['nijmegen', 'NEC Nijmegen', 'Nijmegen', '#00843D #D5001C', 'N.E.C. Nijmegen'],
+  ['telstar', 'SC Telstar', 'Telstar', '#FFFFFF #0A3F86', 'Telstar Velsen', 'Telstar'],
+  ['go-ahead-eagles', 'Go Ahead Eagles', 'GA Eagles', '#D5001C #FFD800', 'Go Ahead Eagles Deventer'],
+  ['willem-ii', 'Willem II Tilburg', 'Willem II', '#13337C #D5001C', '', 'Willem II'],
+  ['psv', 'PSV Eindhoven', 'PSV', '#ED1C24 #FFFFFF', 'PSV'],
+  ['sittard', 'Fortuna Sittard', 'Sittard', '#FFD800 #00843D', ''],
+  ['alkmaar', 'AZ Alkmaar', 'Alkmaar', '#E2001A #FFFFFF', ''],
+  ['den-haag', 'ADO Den Haag', 'Den Haag', '#00843D #FFD800', ''],
+  ['sparta-rotterdam', 'Sparta Rotterdam', 'Sparta', '#D5001C #FFFFFF', ''],
+  ['feyenoord', 'Feyenoord Rotterdam', 'Feyenoord', '#E2001A #111111', 'Feyenoord'],
+  ['groningen', 'FC Groningen', 'Groningen', '#00843D #FFFFFF', '', 'Groningen'],
+  ['utrecht', 'FC Utrecht', 'Utrecht', '#D5001C #FFFFFF', '', 'Utrecht'],
+  ['zwolle', 'PEC Zwolle', 'Zwolle', '#005CA9 #FFFFFF', 'FC Zwolle'],
+  ['ajax', 'Ajax Amsterdam', 'Ajax', '#FFFFFF #D2122E', 'AFC Ajax', 'Ajax'],
+  ['heerenveen', 'SC Heerenveen', 'Heerenveen', '#0057A8 #FFFFFF', '', 'Heerenveen'],
+  ['twente', 'FC Twente Enschede', 'Twente', '#E2001A #FFFFFF', 'FC Twente|Twente Enschede', 'Twente'],
+  // Frauen-Bundesliga. Das Kürzel endet auf -frauen.
+  ['union-berlin-frauen', '1. FC Union Berlin Frauen', 'Union Berlin', '#EB1923 #FFED00', '1. FC Union Berlin-Frauen|Union Frauen|Union-Frauen'],
+  ['fc-bayern-frauen', 'FC Bayern München Frauen', 'Bayern', '#DC052D #FFFFFF', 'FC Bayern Frauen|FC Bayern-Frauen|Bayern Frauen|Bayern-Frauen'],
+  ['frankfurt-frauen', 'Eintracht Frankfurt Frauen', 'Frankfurt', '#E1000F #111111', 'Eintracht Frankfurt-Frauen|Eintracht Frauen|Eintracht-Frauen'],
+  ['koeln-frauen', '1. FC Köln Frauen', 'Köln', '#FFFFFF #ED1C24', '1. FC Köln-Frauen|Köln Frauen|Köln-Frauen'],
+  ['nuernberg-frauen', '1. FC Nürnberg Frauen', 'Nürnberg', '#8E1B34 #FFFFFF', '1. FC Nürnberg-Frauen|Nürnberg Frauen|Nürnberg-Frauen|Club Frauen|Club-Frauen'],
+  ['wolfsburg-frauen', 'VfL Wolfsburg Frauen', 'Wolfsburg', '#65B32E #FFFFFF', 'VfL Wolfsburg-Frauen|Wolfsburg Frauen|Wolfsburg-Frauen'],
+  ['hoffenheim-frauen', 'TSG Hoffenheim Frauen', 'Hoffenheim', '#1961B5 #FFFFFF', 'TSG 1899 Hoffenheim Frauen|TSG 1899 Hoffenheim-Frauen|Hoffenheim Frauen|Hoffenheim-Frauen'],
+  ['stuttgart-frauen', 'VfB Stuttgart Frauen', 'Stuttgart', '#FFFFFF #E32219', 'VfB Stuttgart-Frauen|VfB Frauen|VfB-Frauen'],
+  ['leipzig-frauen', 'RB Leipzig Frauen', 'Leipzig', '#FFFFFF #DD0741', 'RB Leipzig-Frauen|Leipzig Frauen|Leipzig-Frauen'],
+  ['leverkusen-frauen', 'Bayer 04 Leverkusen Frauen', 'Leverkusen', '#E32221 #111111', 'Bayer 04 Leverkusen-Frauen|Bayer Leverkusen Frauen|Bayer Leverkusen-Frauen|Leverkusen Frauen|Leverkusen-Frauen'],
+  ['hsv-frauen', 'Hamburger SV Frauen', 'HSV', '#0A3F86 #FFFFFF', 'Hamburger SV-Frauen|HSV Frauen|HSV-Frauen'],
+  ['freiburg-frauen', 'SC Freiburg Frauen', 'Freiburg', '#D0021B #FFFFFF', 'SC Freiburg-Frauen|Freiburg Frauen|Freiburg-Frauen'],
+  ['mainz-frauen', '1. FSV Mainz 05 Frauen', 'Mainz', '#C3141E #FFFFFF', '1. FSV Mainz 05-Frauen|Mainz 05 Frauen|Mainz 05-Frauen'],
+  ['bremen-frauen', 'SV Werder Bremen Frauen', 'Bremen', '#1D9053 #FFFFFF', 'SV Werder Bremen-Frauen|Werder Bremen Frauen|Werder Bremen-Frauen|Werder Frauen|Werder-Frauen'],
 ];
 
 /**
@@ -238,10 +355,10 @@ export const slugify = (s) =>
 
 const byName = new Map();
 export const teams = new Map();
-for (const [slug, name, short, colors, aliases] of rows) {
+for (const [slug, name, short, colors, aliases, only = ''] of rows) {
   const team = { slug, name, short, colors: colors.split(' ') };
   teams.set(slug, team);
-  for (const n of [name, ...aliases.split('|')]) if (n) byName.set(norm(n), team);
+  for (const n of [name, ...aliases.split('|'), ...only.split('|')]) if (n) byName.set(norm(n), team);
 }
 
 /** Findet den Verein zu einem Namen aus einer Datenquelle. */
@@ -259,12 +376,13 @@ const CONTEXT = {
 export function newsConfig(team, sport = 'football') {
   const x = extras[team.slug] ?? {};
   const names = [team.name, ...(rows.find((r) => r[0] === team.slug)?.[4].split('|') ?? [])].filter(Boolean);
-  const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}`;
+  const women = team.slug.endsWith('-frauen');
+  const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}${women ? '' : '(?![ -]Frauen)'}`;
   return {
     queries: x.queries ?? [{ q: `"${team.name}"` }],
     strong: x.strong ?? new RegExp(any(names), 'iu'),
     weak: x.queries ? x.weak : new RegExp(any([team.short]), 'u'),
-    context: x.queries ? x.context : CONTEXT[sport],
+    context: x.queries ? x.context : women ? /Frauen|Spielerin|Trainerin|Stürmerin|Torhüterin/ : CONTEXT[sport],
     hosts: x.hosts ?? [],
     feeds: x.feeds ?? [],
   };

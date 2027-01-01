@@ -40,6 +40,8 @@ export interface League {
   zones: Zone[];
   /** Teilung nach dem Grunddurchgang: die ersten `size` Vereine spielen unter sich weiter */
   split?: { after: number; size: number };
+  /** Bei Punktgleichheit zählt zuerst der direkte Vergleich */
+  duel?: boolean;
   adjustments: Record<string, number>;
   goals?: Target[];
   /** je Verein, fehlt zu Saisonbeginn und nach dem letzten Spieltag */

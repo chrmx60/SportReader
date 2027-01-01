@@ -12,7 +12,7 @@ import './search.css';
 
 /** Ligen ohne Spielplan in der App, zum Nachschlagen. Nummern aus Wikidata. */
 const MORE: [string, [string, string][]][] = [
-  ['Fußball', [['Q9448', 'Premier League'], ['Q324867', 'La Liga'], ['Q15804', 'Serie A'], ['Q13394', 'Ligue 1'], ['Q202699', 'Super League Schweiz'], ['Q609757', 'Frauen-Bundesliga'], ['Q150880', 'DFB-Pokal'], ['Q18756', 'Champions League'], ['Q18760', 'Europa League'], ['Q43310', 'Deutsche Nationalmannschaft']]],
+  ['Fußball', [['Q202699', 'Super League Schweiz'], ['Q150880', 'DFB-Pokal'], ['Q18756', 'Champions League'], ['Q18760', 'Europa League'], ['Q43310', 'Deutsche Nationalmannschaft']]],
   ['Eishockey', [['Q1215892', 'NHL'], ['Q14919807', 'DEL2'], ['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q15388803', 'Champions Hockey League'], ['Q318305', 'Deutsche Nationalmannschaft']]],
   ['Weitere', [['Q540636', 'Basketball-Bundesliga'], ['Q155223', 'NBA'], ['Q185982', 'EuroLeague'], ['Q1215884', 'NFL']]],
 ];
