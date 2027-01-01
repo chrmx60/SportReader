@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
-import { day, month, span, time, weekday } from '../../lib/format';
+import { day, month, span, surname, time, weekday } from '../../lib/format';
 import { isDone, isOn, moment, type SeriesEvent } from '../../lib/series';
 import { calendarUrl } from '../../lib/subscribe';
 import { eventUrl } from '../../router';
-import { Empty, Live, Segments } from '../../ui/parts';
+import { Empty, Live, Menu, Segments } from '../../ui/parts';
 import type { SportProps } from './Sport';
 
 /** Das Datum steht schon darüber, hier reicht der Wochentag. */
@@ -11,7 +11,7 @@ const shortDay = (iso: string) => { const d = day(iso); return /^(Heute|Morgen|G
 
 /** Programm eines Termins: Trainings, Qualifying, Rennen. */
 export function Program({ event: e }: { event: SeriesEvent }) {
-  const where = <p class="event-place">{[e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>;
+  const where = <p class="event-place">{[e.what, e.place, span(e.start, e.end)].filter(Boolean).join(', ')}</p>;
   if (!e.sessions?.length) return where;
   return (
     <>
@@ -23,14 +23,12 @@ export function Program({ event: e }: { event: SeriesEvent }) {
   );
 }
 
-const surname = (name: string) => name.split(' ').slice(1).join(' ') || name;
-
 /** Termin als Zeile. Entschiedenes nennt den Sieger, Kommendes die Uhrzeit. */
 export function EventRow({ event: e, slug }: { event: SeriesEvent; slug: string }) {
   const when = e.sessions?.length && !e.minor ? day(moment(e)) : span(e.start, e.end);
   return (
     <a class="row match" href={eventUrl(slug, e.id)}>
-      <span class="what"><span class="name">{e.name}</span><small>{[when, e.place].filter(Boolean).join(', ')}</small></span>
+      <span class="what"><span class="name">{e.name}</span><small>{[when, e.what ?? e.place].filter(Boolean).join(', ')}</small></span>
       <span class="state">
         {e.cancelled ? <small>abgesagt</small> : e.top ? <b class="winner">{surname(e.top[0])}</b>
           : e.sessions?.some((s) => isOn(s)) ? <Live /> : !isDone(e) && e.sessions?.length && !e.minor ? <span>{time(moment(e))}</span> : null}
@@ -40,9 +38,12 @@ export function EventRow({ event: e, slug }: { event: SeriesEvent; slug: string 
 }
 
 const chosen = new Map<string, 'next' | 'done'>();
+const picked = new Map<string, string>();
 export function Calendar({ slug, series }: SportProps) {
-  const next = series.events.filter((e) => !isDone(e));
-  const done = series.events.filter((e) => isDone(e) && !e.minor).reverse();
+  const [group, setGroup] = useState(picked.get(slug) ?? 'Alle');
+  const events = series.events.filter((e) => group === 'Alle' || !e.group || e.group === 'Mixed' || e.group === group);
+  const next = events.filter((e) => !isDone(e));
+  const done = events.filter((e) => isDone(e) && !e.minor).reverse();
   const [which, setWhich] = useState(chosen.get(slug) ?? (next.length ? 'next' : 'done'));
   if (!series.events.length) return <Empty title="Noch kein Kalender" />;
   const groups = new Map<string, SeriesEvent[]>();
@@ -50,6 +51,7 @@ export function Calendar({ slug, series }: SportProps) {
   return (
     <>
       <Segments label="Kalender" value={which} onChange={(w) => { chosen.set(slug, w); setWhich(w); }} options={[{ value: 'next', label: 'Kommend' }, { value: 'done', label: 'Ergebnisse' }]} />
+      {series.events.some((e) => e.group) && <div class="toolbar"><Menu label="Wettbewerbe" value={group} onChange={(g) => { picked.set(slug, g); setGroup(g); }} options={['Alle', 'Frauen', 'Männer'].map((g) => ({ value: g, label: g }))} /></div>}
       {!groups.size && <Empty title={which === 'next' ? 'Saison beendet' : 'Noch keine Ergebnisse'} />}
       {[...groups].map(([name, list], i) => (
         <section key={name}>

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { lastEvent, nextEvent, seriesOf, type Series, type SeriesInfo } from '../../lib/series';
+import { isDone, lastEvent, nextEvent, seriesOf, type Series, type SeriesInfo } from '../../lib/series';
 import { eventUrl, sportUrl, type Route, type SportTab } from '../../router';
 import { refresh, useStore, visit } from '../../store';
 import { Frame, Missing } from '../../ui/Frame';
@@ -56,24 +56,30 @@ function Now({ slug, info, series }: SportProps) {
   const s = useStore();
   const next = nextEvent(series), last = lastEvent(series);
   const news = (s.news[slug]?.items ?? []).filter((i) => i.kind === 'article').slice(0, 3);
-  const main = series.rankings[0];
+  const leads = series.rankings.some((r) => r.lead) ? series.rankings.filter((r) => r.lead) : series.rankings.slice(0, 1);
+  // Wo ein Termin genau ein Wettbewerb ist, stehen mehrere an: an einem Tag fahren oft Männer und Frauen.
+  const single = series.events.some((e) => e.what);
+  const coming = series.events.filter((e) => !isDone(e) && !e.minor).slice(0, 4);
+  const recent = series.events.filter((e) => e.top).slice(-4).reverse();
   return (
     <>
-      {next && (
+      {single && coming.length > 0 && <section><h2><a href={sportUrl(slug, 'kalender')}>Als Nächstes<Icon name="chevron" size={16} /></a></h2><div class="list">{coming.map((e) => <EventRow key={e.id} event={e} slug={slug} />)}</div></section>}
+      {single && recent.length > 0 && <section><h2>Letzte Ergebnisse</h2><div class="list">{recent.map((e) => <EventRow key={e.id} event={e} slug={slug} />)}</div></section>}
+      {!single && next && (
         <section>
           <h2><a href={eventUrl(slug, next.id)}>{next.name}<Icon name="chevron" size={16} /></a></h2>
           <Program event={next} />
         </section>
       )}
-      {last && <section><h2>{`Letztes ${info.event}`}</h2><div class="list"><EventRow event={last} slug={slug} /></div></section>}
-      {main && (
-        <section>
-          <h2><a href={sportUrl(slug, 'wertung')}>{`Wertung ${main.season}`}<Icon name="chevron" size={16} /></a></h2>
+      {!single && last && <section><h2>{`Letztes ${info.event}`}</h2><div class="list"><EventRow event={last} slug={slug} /></div></section>}
+      {leads.map((main) => (
+        <section key={main.name}>
+          <h2><a href={sportUrl(slug, 'wertung')}>{main.lead ? main.name : `Wertung ${main.season}`}<Icon name="chevron" size={16} /></a></h2>
           <ol class="list">{main.rows.slice(0, 3).map((r) => (
             <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
           ))}</ol>
         </section>
-      )}
+      ))}
       {news.length > 0 && <section><h2><a href={sportUrl(slug, 'news')}>News<Icon name="chevron" size={16} /></a></h2><div class="list">{news.map((i) => <NewsRow key={i.url} item={i} />)}</div></section>}
     </>
   );

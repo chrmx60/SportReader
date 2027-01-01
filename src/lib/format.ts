@@ -42,3 +42,6 @@ export function ago(iso: string, now = Date.now()): string {
 }
 
 export const suffix = (m: Match) => (m.decided === 'OT' ? 'n. V.' : m.decided === 'SO' ? 'n. P.' : '');
+
+/** Nachname, samt von und van. Ein geteilter Sieg enthält nur geschützte Leerzeichen und bleibt ganz. */
+export const surname = (name: string) => /(?:(?<= )\p{Ll}+ )*[^ ]+$/u.exec(name)?.[0] ?? name;
