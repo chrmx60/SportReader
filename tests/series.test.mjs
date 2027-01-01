@@ -6,6 +6,8 @@ import { seriesCalendar } from '../scripts/lib/calendar.mjs';
 import { clock, due, eventName, rows, sessionName, toEvents } from '../scripts/providers/openf1.mjs';
 import { nation, tables } from '../scripts/lib/wikitable.mjs';
 import { date, newest, parse, results, wait } from '../scripts/providers/wintersport.mjs';
+import { seriesForecast } from '../scripts/lib/seriescast.mjs';
+import { polish } from '../scripts/providers/wintersport.mjs';
 import { surname } from '../src/lib/format.ts';
 import { standings } from '../src/lib/table.ts';
 
@@ -166,4 +168,34 @@ test('Wintersport: häufiger nachsehen, solange ein Ergebnis fehlt', () => {
 
 test('Nachname mit Zusatz und geteilter Sieg', () => {
   assert.deepEqual(['Max Verstappen', 'Franjo von Allmen', 'Anna Odine Strøm', 'Isaac Del Toro', 'USA', 'Hörl\u00a0/\u00a0Sundal'].map(surname), ['Verstappen', 'von Allmen', 'Strøm', 'Del Toro', 'USA', 'Hörl\u00a0/\u00a0Sundal']);
+});
+
+test('Skispringer: alle Plätze aus dem polnischen Artikel', () => {
+  const names = ['A Eins', 'B Zwei', 'C Drei', 'D Vier'];
+  const text = `== Statystyki indywidualne ==
+{| class="wikitable"
+! Zawodnik !! [[Plik:Flag of Norway.svg|15px|Lillehammer 21.11]] !! [[Plik:Flag of Finland.svg|15px|Ruka 28.11]]
+|-
+| colspan="3" | <big>{{reprezentacja|AUT|sn}}</big>
+${[...names, ...Array.from({ length: 40 }, (_, i) => `X ${i}`)].map((n, i) => `|-\n| [[${n}]] || ${i < 4 ? (i ? i + 1 : "'''1'''") : 'q'} || –`).join('\n')}
+|}`;
+  const { lists } = polish(tables(text));
+  assert.equal(lists.length, 1);
+  assert.deepEqual(lists[0].map((r) => [r.pos, r.name, r.sub]), names.map((n, i) => [i + 1, n, 'Österreich']));
+});
+
+test('Weltcup-Prognose: Chancen ergeben zusammen eins und drei, der Beste liegt vorn, gleicher Stand gleiche Zahlen', () => {
+  const names = Array.from({ length: 30 }, (_, i) => `Fahrer ${i}`);
+  const events = Array.from({ length: 20 }, (_, i) => ({ id: `e${i}`, season: 2026, name: 'Ort', what: `${i % 2 ? 'Slalom' : 'Abfahrt'} Männer`, group: 'Männer', top: i < 10 ? names.slice(0, 3) : undefined }));
+  const details = new Map(events.slice(0, 10).map((e) => [e.id, { parts: [{ rows: names.map((name, i) => ({ pos: i + 1, name })) }] }]));
+  const rankings = ['Gesamtweltcup', 'Abfahrt', 'Slalom'].map((n) => ({ name: `${n} Männer`, rows: names.map((name, i) => ({ name, points: 300 - i * 10 })) }));
+  const list = seriesForecast('skialpin', { events, rankings }, details, { runs: 300 });
+  assert.deepEqual(list.map((f) => [f.name, f.left]), [['Gesamtweltcup Männer', 10], ['Abfahrt Männer', 5], ['Slalom Männer', 5]]);
+  const sum = (i) => list[0].rows.reduce((s, r) => s + r.chances[i], 0);
+  assert.ok(Math.abs(sum(0) - 1) < 0.02 && sum(1) > 2.9 && sum(1) < 3.01);
+  assert.equal(list[0].rows[0].name, 'Fahrer 0');
+  assert.deepEqual(seriesForecast('skialpin', { events, rankings }, details, { runs: 300 }), list);
+  // Zu Saisonbeginn und nach dem letzten Rennen gibt es nichts zu schätzen.
+  assert.deepEqual(seriesForecast('skialpin', { events: events.map((e, i) => (i < 4 ? e : { ...e, top: undefined })), rankings }, details), []);
+  assert.deepEqual(seriesForecast('skialpin', { events: events.filter((e) => e.top), rankings }, details), []);
 });
