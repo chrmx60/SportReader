@@ -11,7 +11,7 @@ const MORE: Record<string, [string, string][]> = {
   Basketball: [['Q155223', 'NBA']],
 };
 /** Was die meisten zuerst suchen. Alles andere folgt in der Reihenfolge der Konfiguration. */
-const FIRST = ['bl1', 'bl2', 'bl3', 'regio-bayern', 'bl1-frauen', 'at1'];
+const FIRST = ['bl1', 'bl2', 'bl3', 'regio-bayern', 'regio-nord', 'regio-nordost', 'regio-west', 'regio-suedwest', 'bl1-frauen', 'at1'];
 const place = (key: string) => (FIRST.indexOf(key) + 1 || FIRST.length + 1);
 
 export const fold = (s: string) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

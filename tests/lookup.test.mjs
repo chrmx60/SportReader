@@ -45,6 +45,13 @@ test('Kader der zweiten Mannschaft steht in Spalten', () => {
   assert.equal(s[13].article, 'Nils N');
 });
 
+test('Kader in Spalten mit Nummer, Nation und Geburtstag', () => {
+  const block = (names) => `|\n{|\n|-\n| '''Nr.''' || '''Nat.''' || '''Spieler''' || '''Geburtstag'''\n|-\n${names.map((n, i) => `| ${i + 1} || {{DEU|#}} || style="text-align:left" | {{nowrap|${n}{{FN|1}}}} || 07.01.2000`).join('\n|-\n')}\n|}`;
+  const s = squadTable(`=== Kader 2026/27 ===\n{| class="wikitable"\n! Tor !! Abwehr  !! Mittelfeld !! Angriff\n|-\n${[['Anna A', 'Bea B'], ['Cem C', 'Dan D', 'Eva E', 'Fin F'], ['Gil G', 'Hal H', 'Ida I', 'Jan J'], ['Kai K', 'Leo L', 'Mia M', 'Nils N']].map(block).join('\n')}\n|}`);
+  assert.equal(s.length, 14);
+  assert.deepEqual(s[0], { name: 'Anna A', pos: 'G', no: '1', born: '2000-01-07', nation: 'DEU' });
+});
+
 test('Eishockey-Vorlage und Navigationsleiste', () => {
   const [p] = hockeyTemplate(`{{Eishockeykader/Spieler|Format={{{Format}}}\n| Vorname      = Peyton\n| Nachname     = Jones\n| Link         = Peyton Jones (Eishockeyspieler)\n| Position     = G\n| Nummer       = 41\n| Ländercode   = USA\n| Seit         = 2025\n| Geburtsdatum = {{DatumZelle|1996-02-14|kurz=0}}\n| Geburtsort   = [[Langhorne (Pennsylvania)|Langhorne]], [[Pennsylvania]]\n}}`);
   assert.deepEqual(p, { name: 'Peyton Jones', article: 'Peyton Jones (Eishockeyspieler)', pos: 'G', no: '41', born: '1996-02-14', nation: 'USA', since: '2025', place: 'Langhorne, Pennsylvania' });

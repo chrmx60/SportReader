@@ -23,6 +23,8 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 9. Eine Liga einzeln laden, samt News für alle ihre Vereine: `ONLY=bbl npm run data`.
 10. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen. Je Liga mit Playoffs steht das Format in `playoffs`: `byes` und `wins` mit Neusetzung (DEL), `playin` mit festem Baum (Basketball), bei `conferences` die Regeln von NFL oder NHL. Die NFL ist an 2022 bis 2025 geprüft (Division und Playoffs, Fehler 0,100 statt 0,158).
 11. `size` ist die Zahl der Vereine, für die `zones` und `goals` eingetragen sind. Ändert sie sich, rutschen die Plätze am Tabellenende mit. Frauenligen bekommen `women: true`, sonst landen gleichnamige Vereine bei den Männern. Wechselt das Kürzel bei OpenLigaDB jedes Jahr, steht `{season}` in `id`.
+12. `placeholder` ist die Uhrzeit, die TheSportsDB vor der genauen Ansetzung einträgt (Regionalligen). Solche Spiele erscheinen ohne Uhrzeit. `scorers` ist ein Kürzel bei OpenLigaDB: Torschützen und Livestand kommen von dort, Termin und Ergebnis von TheSportsDB (`scripts/lib/scorers.mjs`).
+13. Zweite Mannschaften für den Kader in `second` (`config/lookup.mjs`) eintragen, sonst bekommen sie den Kader der ersten.
 
 ## Ohne Vereine
 
@@ -62,7 +64,7 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Sport | Quelle | Umfang |
 |---|---|---|
 | Premier League, Eredivisie, Frauen-Bundesliga (eingebaut) | OpenLigaDB `pl`, `ere`, `ffb1` | Spielplan, Ergebnisse, Torschützen |
-| Regionalliga Nord und Nordost | OpenLigaDB `rln`, `rlno` | Spielplan, Ergebnisse, Torschützen |
+| Regionalligen Nord, Nordost, West, Südwest (eingebaut) | TheSportsDB 4695, 4749, 4746, 4747, Torschützen OpenLigaDB `rln`, `rlno` | Spielplan, Ergebnisse und genaue Zeiten. OpenLigaDB führt Nord und Nordost auch, aber seit November 2026 mit einer Uhrzeit je Spieltag und einzelnen falschen Ergebnissen. West und Südwest gibt es dort nicht, also ohne Torschützen. Tabellen gleich wie Wikipedia, drei Abweichungen liegen dort |
 | Champions, Europa und Conference League (eingebaut) | OpenLigaDB `ucl`, `uel2026`, `uecl2026` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
 | Champions League der Frauen | OpenLigaDB `WCL` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
 | DFB-Pokal, Nations League, WM 2026 | OpenLigaDB `dfb`, `nla`, `wm26` | vollständig, `dfb` und `nla` eingebaut |

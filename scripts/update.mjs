@@ -12,6 +12,7 @@ import { correct, corrections, fromSportsDb, groupStages, inGroups, nameRounds, 
 import { readBoxes, withBoxes } from './lib/boxes.mjs';
 import { covered, gameLogs, missing } from './lib/gamelog.mjs';
 import { markTentative } from './lib/tentative.mjs';
+import { addScorers, keepScorers } from './lib/scorers.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
@@ -91,13 +92,20 @@ async function fillBoxes(cfg, data, last, before) {
   data.matches = withBoxes(data.matches, boxes).sort((a, b) => a.utc.localeCompare(b.utc));
 }
 
-/** Alle Spiele einer Saison bei OpenLigaDB. Manche Wettbewerbe bekommen dort jedes Jahr ein neues Kürzel. */
-async function openLiga(cfg, year) {
-  for (const id of idsOf(cfg.id, year)) {
+/** Alle Spiele einer Saison bei OpenLigaDB, wie sie dort stehen. Manche Wettbewerbe bekommen jedes Jahr ein neues Kürzel. */
+async function openLigaRaw(name, year) {
+  for (const id of idsOf(name, year)) {
     const raw = await get(`https://api.openligadb.de/getmatchdata/${id}/${year}`);
-    if (raw.length) return raw.map((m) => fromOpenLiga(m));
+    if (raw.length) return raw;
   }
   return [];
+}
+const openLiga = async (cfg, year) => (await openLigaRaw(cfg.id, year)).map((m) => fromOpenLiga(m));
+
+/** Torschützen und Zwischenstände von OpenLigaDB für eine Liga, deren Spielplan von TheSportsDB kommt. */
+async function withScorers(cfg, year, matches, before) {
+  const raw = await openLigaRaw(cfg.scorers, year).catch((e) => console.warn(`${cfg.key}, Torschützen: ${e.message}`));
+  return raw?.length ? addScorers(matches, raw, (t) => resolve(t.teamName, t.shortName, kindOf(cfg)).slug) : keepScorers(matches, before);
 }
 
 /**
@@ -202,6 +210,8 @@ for (const cfg of leagues) {
     // Verlegte Spielorte, die die Quelle nicht kennt
     const place = (m) => ({ ...m, venue: cfg.venues?.[`${m.home}/${m.away}`] ?? m.venue });
     if (fixes) matches = correct(matches, fixes);
+    matches = [...(got.kept ?? []), ...matches];
+    if (cfg.scorers) matches = await withScorers(cfg, year, matches, before);
     const { zones, goals } = fitZones(cfg, teams.size);
     const directory = new Map(clubs.map((c) => [c.slug, c]));
     data = {
@@ -209,7 +219,7 @@ for (const cfg of leagues) {
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
       zones, cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, series: cfg.series, regulation: cfg.regulation, conferences: cfg.conferences, spots: cfg.spots, adjustments: cfg.adjustments?.[year] ?? {}, goals,
       teams: [...teams.values()].map((t) => shown(t, directory)).sort((a, b) => a.name.localeCompare(b.name, 'de')),
-      matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
+      matches: markTentative(cfg, matches.map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
     if (cfg.gamelog) await fillGaps(cfg, data, got.logAt);
     if (cfg.boxes) await fillBoxes(cfg, data, got.logAt, before);

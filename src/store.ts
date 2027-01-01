@@ -174,13 +174,18 @@ export function toggle(slug: string) {
 }
 export const shareUrl = () => `${location.origin}${location.pathname}?teams=${state.followed.join(',')}`;
 
+/** Stand eines Spiels. Der Termin aus dem Datenlauf gilt, bei OpenLigaDB fehlt in den Regionalligen oft die genaue Zeit. */
+const ask = async (m: Match) => {
+  const raw = await (await fetch(`https://api.openligadb.de/getmatchdata/${m.id.slice(1)}`)).json();
+  return fromOpenLiga({ ...raw, matchDateTimeUTC: m.utc });
+};
 /** Neuer Stand der laufenden Spiele, höchstens zehn auf einmal. */
 async function pollMatches(matches: Match[] = []): Promise<Map<string, Match>> {
   const running = matches.filter(inWindow).slice(0, 10);
   const fresh = new Map<string, Match>();
   await Promise.all(running.map(async (m) => {
     try {
-      const raw = fromOpenLiga(await (await fetch(`https://api.openligadb.de/getmatchdata/${m.id.slice(1)}`)).json());
+      const raw = await ask(m);
       fresh.set(m.id, { ...raw, home: m.home, away: m.away });
     } catch { /* nächster Versuch in einer Minute */ }
   }));
@@ -210,9 +215,7 @@ async function pollLive() {
     const { league, match } = fixtures(competitionsOf(state, slug), slug).find((f) => f.league.key in state.leagues && inWindow(f.match)) ?? {};
     if (!league || !match) continue;
     try {
-      const res = await fetch(`https://api.openligadb.de/getmatchdata/${match.id.slice(1)}`);
-      const raw = fromOpenLiga(await res.json());
-      const next: Match = { ...raw, home: match.home, away: match.away };
+      const next: Match = { ...await ask(match), home: match.home, away: match.away };
       const current = state.leagues[league.key];
       set({ leagues: { ...state.leagues, [league.key]: { ...current, matches: current.matches.map((m) => (m.id === match.id ? next : m)) } } });
     } catch { /* nächster Versuch in einer Minute */ }

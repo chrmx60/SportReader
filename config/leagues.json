@@ -1,11 +1,35 @@
 [
   {
     "key": "regio-bayern", "name": "Regionalliga Bayern", "size": 19, "sport": "football",
-    "provider": "thesportsdb", "id": "4748", "rounds": 38,
+    "provider": "thesportsdb", "id": "4748", "rounds": 38, "placeholder": "14:00",
     "adjustments": { "2026": { "fc-bayern-ii": -1 } },
     "venues": { "augsburg-ii/1860": "WWK ARENA" },
     "goals": [{ "label": "Meister", "to": 1 }, { "label": "Relegation", "from": 16, "to": 17 }, { "label": "Abstieg", "from": 18, "to": 19 }],
     "zones": [{ "to": 1, "label": "Aufstiegsspiele gegen den Meister der Regionalliga Nord" }, { "to": 15 }, { "to": 17, "label": "Relegation" }, { "to": 19, "label": "Abstiegsplätze" }]
+  },
+  {
+    "key": "regio-nord", "name": "Regionalliga Nord", "size": 18, "sport": "football",
+    "provider": "thesportsdb", "id": "4695", "rounds": 34, "placeholder": "15:30", "scorers": "rln",
+    "goals": [{ "label": "Meister", "to": 1 }, { "label": "Möglicher Abstieg", "from": 14, "to": 16 }, { "label": "Abstieg", "from": 17, "to": 18 }],
+    "zones": [{ "to": 1, "label": "Aufstiegsspiele gegen den Meister der Regionalliga Bayern" }, { "to": 13 }, { "to": 16, "label": "Möglicher Abstieg, je nach 3. Liga und Aufstiegsspielen" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "regio-nordost", "name": "Regionalliga Nordost", "size": 18, "sport": "football",
+    "provider": "thesportsdb", "id": "4749", "rounds": 34, "placeholder": "14:00", "scorers": "rlno",
+    "goals": [{ "label": "Aufstieg", "to": 1 }, { "label": "Möglicher Abstieg", "from": 17, "to": 17 }, { "label": "Abstieg", "from": 18, "to": 18 }],
+    "zones": [{ "to": 1, "label": "Aufstieg" }, { "to": 16 }, { "to": 17, "label": "Möglicher Abstieg, je nach 3. Liga" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "regio-west", "name": "Regionalliga West", "size": 18, "sport": "football",
+    "provider": "thesportsdb", "id": "4746", "rounds": 34, "placeholder": "14:00",
+    "goals": [{ "label": "Aufstieg", "to": 1 }, { "label": "Möglicher Abstieg", "from": 15, "to": 15 }, { "label": "Abstieg", "from": 16, "to": 18 }],
+    "zones": [{ "to": 1, "label": "Aufstieg" }, { "to": 14 }, { "to": 15, "label": "Möglicher Abstieg, je nach 3. Liga" }, { "to": 18, "label": "Abstieg" }]
+  },
+  {
+    "key": "regio-suedwest", "name": "Regionalliga Südwest", "size": 18, "sport": "football",
+    "provider": "thesportsdb", "id": "4747", "rounds": 34, "placeholder": "14:00",
+    "goals": [{ "label": "Aufstieg", "to": 1 }, { "label": "Möglicher Abstieg", "from": 14, "to": 15 }, { "label": "Abstieg", "from": 16, "to": 18 }],
+    "zones": [{ "to": 1, "label": "Aufstieg" }, { "to": 13 }, { "to": 15, "label": "Möglicher Abstieg, je nach 3. Liga" }, { "to": 18, "label": "Abstieg" }]
   },
   {
     "key": "del", "name": "PENNY DEL", "size": 14, "sport": "hockey", "provider": "openligadb", "id": "del", "crosscheck": "4925",

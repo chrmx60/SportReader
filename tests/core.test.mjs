@@ -10,7 +10,8 @@ import { correct, corrections, fromSportsDb, groupStages, inGroups, nameRounds, 
 import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
 import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
 import { markTentative } from '../scripts/lib/tentative.mjs';
-import { resolve, newsConfig, teams } from '../config/teams.mjs';
+import { addScorers, keepScorers } from '../scripts/lib/scorers.mjs';
+import { learn, resolve, newsConfig, teams } from '../config/teams.mjs';
 
 const now = Date.parse('2027-01-01T16:00:00Z');
 const raw = (over = {}) => ({
@@ -183,11 +184,36 @@ test('Vereinskatalog ist eindeutig', () => {
 });
 test('Platzhalterzeiten werden als vorläufig markiert', () => {
   const s = (utc, round = 22) => ({ utc, round, status: 'scheduled' });
-  const cfg = { sport: 'football', key: 'regio-bayern' };
+  const cfg = { sport: 'football', key: 'regio-bayern', placeholder: '14:00' };
   const out = markTentative(cfg, [s('2027-02-16T13:00:00Z'), s('2027-02-16T18:00:00Z'), s('2027-04-10T12:00:00Z'), s('2027-01-09T13:00:00Z')], now);
   assert.deepEqual(out.map((m) => !!m.tentative), [true, false, true, false]);
   const t = '2027-03-06T14:30:00Z';
   assert.deepEqual(markTentative({ sport: 'football', provider: 'openligadb' }, [s(t, 25), s(t, 25), s(t, 34)], now).map((m) => !!m.tentative), [true, true, false]);
+  const soon = '2027-01-09T14:30:00Z';
+  assert.deepEqual(markTentative({ ...cfg, placeholder: '15:30' }, [s(soon, 20), s(soon, 20), s('2027-05-22T16:00:00Z', 34)], now).map((m) => !!m.tentative), [true, true, true]);
+});
+test('Torschützen von OpenLigaDB ergänzen, Termin und Ergebnis von TheSportsDB behalten', () => {
+  const name = (slug) => ({ teamName: slug });
+  const raw = (id, home, away, round, utc, hs, as) => ({ matchID: id, team1: name(home), team2: name(away), group: { groupOrderID: round, groupName: `${round}. Spieltag` }, matchDateTimeUTC: utc, matchIsFinished: hs != null,
+    matchResults: hs != null ? [{ resultTypeID: 2, resultName: 'Endergebnis', pointsTeam1: hs, pointsTeam2: as }] : [], goals: hs ? [{ scoreTeam1: 1, scoreTeam2: 0, matchMinute: 7, goalGetterName: 'A' }] : [] });
+  const own = (home, away, round, utc, status, hs = null, as = null) => ({ id: `s${home}`, home, away, round, utc, status, hs, as, decided: null, goals: [] });
+  const at = Date.parse('2027-02-12T19:00:00Z');
+  const out = addScorers([
+    own('a', 'b', 20, '2026-12-11T18:30:00Z', 'final', 1, 0), own('c', 'd', 20, '2026-12-11T18:30:00Z', 'final', 3, 0), own('e', 'f', 21, '2027-02-12T18:00:00Z', 'live'),
+    own('g', 'h', 12, '2026-10-02T17:30:00Z', 'postponed'), own('i', 'k', 12, '2026-09-25T17:30:00Z', 'final', 3, 2), own('l', 'm', 1, '2026-08-01T12:00:00Z', 'final', 0, 0),
+  ], [
+    raw(1, 'a', 'b', 20, '2026-12-12T12:00:00Z', 1, 0), raw(2, 'c', 'd', 20, '2026-12-12T12:00:00Z', 1, 0), raw(3, 'e', 'f', 21, '2027-02-13T12:00:00Z'),
+    raw(4, 'g', 'h', 12, '2027-02-24T18:00:00Z'), raw(5, 'i', 'k', 29, '2027-04-10T13:00:00Z'), raw(6, 'i', 'k', 12, '2026-09-25T17:30:00Z', 3, 2),
+  ], (t) => t.teamName, at);
+  assert.deepEqual(out.map((m) => [m.id, m.utc, m.status, m.hs, m.goals.length]), [
+    ['o1', '2026-12-11T18:30:00Z', 'final', 1, 1], ['o2', '2026-12-11T18:30:00Z', 'final', 3, 0], ['o3', '2027-02-12T18:00:00Z', 'live', 0, 0],
+    ['o4', '2027-02-24T18:00:00Z', 'scheduled', null, 0], ['o6', '2026-09-25T17:30:00Z', 'final', 3, 1], ['sl', '2026-08-01T12:00:00Z', 'final', 0, 0]]);
+  assert.deepEqual(keepScorers([own('a', 'b', 20, '', 'final', 1, 0)], out).map((m) => [m.id, m.goals.length]), [['o1', 1]]);
+});
+test('Gleicher Ortsname in zwei Sportarten', () => {
+  learn([{ slug: 'ratiopharm-ulm', kind: 'basketball', names: ['Ulm'] }]);
+  assert.equal(resolve('Ulm', '', 'football').slug, 'ssv-ulm');
+  assert.equal(resolve('Ulm', '', 'basketball').slug, 'ratiopharm-ulm');
 });
 
 test('Nachrichten: Bing-Zeiten liegen sieben Stunden zurück, aber nie in der Zukunft', () => {

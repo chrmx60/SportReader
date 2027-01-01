@@ -25,6 +25,82 @@ const rows = [
   ['aubstadt', 'TSV Aubstadt', 'Aubstadt', '#1F4E9E #FFFFFF', 'Aubstadt'],
   ['landsberg', 'TSV 1882 Landsberg', 'Landsberg', '#D8232A #FFFFFF', 'Landsberg'],
   ['fuerth-ii', 'SpVgg Greuther Fürth II', 'Fürth II', '#1E8A3C #FFFFFF', 'Greuther Fürth II'],
+  // Regionalliga Nord
+  ['bremen-ii', 'SV Werder Bremen II', 'Bremen II', '#1D9053 #FFFFFF', 'Werder Bremen II|Werder II|Werder U23'],
+  ['oldenburg', 'VfB Oldenburg', 'Oldenburg', '#1F4E9E #FFFFFF', 'VfB Oldenburg', 'Oldenburg'],
+  ['drochtersen', 'SV Drochtersen/Assel', 'Drochtersen', '#D8232A #FFFFFF', 'Drochtersen/Assel|Drochtersen-Assel|SpVgg Drochtersen/Assel|SV Drochtersen-Assel', 'Drochtersen Assel'],
+  ['phoenix-luebeck', '1. FC Phönix Lübeck', 'Phönix Lübeck', '#1F4E9E #D8232A', 'Phönix Lübeck'],
+  ['hsc-hannover', 'HSC Hannover', 'HSC Hannover', '#0B6B45 #D8232A', 'Hannoverscher SC'],
+  ['emden', 'Kickers Emden', 'Emden', '#1F4E9E #FFFFFF', 'BSV Kickers Emden'],
+  ['vfb-luebeck', 'VfB Lübeck', 'VfB Lübeck', '#00843D #FFFFFF', '', 'Lübeck'],
+  ['weiche-flensburg', 'SC Weiche Flensburg 08', 'Flensburg', '#A5192E #1F4E9E', 'Weiche Flensburg|Weiche Flensburg 08|SC Weiche'],
+  ['jeddeloh', 'SSV Jeddeloh', 'Jeddeloh', '#1F6FB5 #FFFFFF', 'SSV Jeddeloh II', 'Jeddeloh II'],
+  ['schoeningen', 'FSV Schöningen', 'Schöningen', '#D8232A #F5D21F', 'FSV Schöningen 2011', 'Schöningen'],
+  ['bremer-sv', 'Bremer SV', 'Bremer SV', '#1F4E9E #FFFFFF', ''],
+  ['hannover-ii', 'Hannover 96 II', 'Hannover II', '#C8102E #009A44', 'Hannover II|Hannover 96 U23'],
+  ['norderstedt', 'Eintracht Norderstedt', 'Norderstedt', '#1F4E9E #D8232A', 'Eintracht Norderstedt 03', 'Norderstedt'],
+  ['delmenhorst', 'SV Atlas Delmenhorst', 'Delmenhorst', '#1F4E9E #F5D21F', 'Atlas Delmenhorst'],
+  ['todesfelde', 'SV Todesfelde', 'Todesfelde', '#F5D21F #1F4E9E', '', 'Todesfelde'],
+  ['st-pauli-ii', 'FC St. Pauli II', 'St. Pauli II', '#624839 #FFFFFF', 'St. Pauli II|St. Pauli U23', 'St Pauli II'],
+  ['hsv-ii', 'Hamburger SV II', 'HSV II', '#0A3F86 #FFFFFF', 'HSV II|HSV U21|HSV U23', 'Hamburg II'],
+  ['eimsbuettel', 'Eimsbütteler TV', 'ETV', '#D8232A #FFFFFF', '', 'Eimsbüttel'],
+  // Regionalliga Nordost
+  ['erfurt', 'FC Rot-Weiß Erfurt', 'Erfurt', '#E2001A #FFFFFF', 'Rot-Weiß Erfurt|RW Erfurt|Rot-Weiss Erfurt'],
+  ['bfc-dynamo', 'BFC Dynamo', 'BFC Dynamo', '#7A1F2B #FFFFFF', 'Berliner FC Dynamo'],
+  ['luckenwalde', 'FSV 63 Luckenwalde', 'Luckenwalde', '#1F4E9E #F5D21F', 'FSV Luckenwalde', 'Luckenwalde'],
+  ['lok-leipzig', '1. FC Lokomotive Leipzig', 'Lok Leipzig', '#004C97 #F5D21F', 'Lok Leipzig|Lokomotive Leipzig|1. FC Lok Leipzig'],
+  ['hertha-ii', 'Hertha BSC II', 'Hertha II', '#005CA9 #FFFFFF', 'Hertha II|Hertha BSC U23', 'Hertha Berlin II'],
+  ['chemnitz', 'Chemnitzer FC', 'Chemnitz', '#4FA3DD #FFFFFF', '', 'Chemnitzer|Chemnitz'],
+  ['bfc-preussen', 'BFC Preussen', 'BFC Preussen', '#111111 #FFFFFF', 'BFC Preußen|Berliner FC Preussen|Berliner FC Preußen', 'Preussen Berlin'],
+  ['stahnsdorf', 'RSV Eintracht Stahnsdorf', 'Stahnsdorf', '#1F4E9E #FFFFFF', 'RSV Eintracht 1949|RSV Eintracht|Eintracht Stahnsdorf', 'Stahnsdorf'],
+  ['magdeburg-ii', '1. FC Magdeburg II', 'Magdeburg II', '#0065B3 #FFFFFF', 'Magdeburg II|FCM II|FCM U23'],
+  ['tasmania-berlin', 'SV Tasmania Berlin', 'Tasmania', '#1F4E9E #FFFFFF', 'Tasmania Berlin'],
+  ['aue', 'FC Erzgebirge Aue', 'Aue', '#5A2D81 #FFFFFF', 'Erzgebirge Aue'],
+  ['altglienicke', 'VSG Altglienicke', 'Altglienicke', '#1F4E9E #FFFFFF', 'VSG Altglienicke Berlin', 'Altglienicke'],
+  ['carl-zeiss-jena', 'FC Carl Zeiss Jena', 'Jena', '#004C97 #F5D21F', 'Carl Zeiss Jena'],
+  ['zwickau', 'FSV Zwickau', 'Zwickau', '#D8232A #FFFFFF', '', 'Zwickau'],
+  ['chemie-leipzig', 'BSG Chemie Leipzig', 'Chemie Leipzig', '#00703C #FFFFFF', 'Chemie Leipzig'],
+  ['babelsberg', 'SV Babelsberg 03', 'Babelsberg', '#1F4E9E #FFFFFF', 'Babelsberg 03', 'Babelsberg'],
+  ['greifswald', 'Greifswalder FC', 'Greifswald', '#D8232A #FFFFFF', '', 'Greifswalder|Greifswald'],
+  ['halle', 'Hallescher FC', 'Halle', '#D8232A #FFFFFF', '', 'Hallescher|Halle'],
+  // Regionalliga West
+  ['oberhausen', 'Rot-Weiß Oberhausen', 'Oberhausen', '#D8232A #FFFFFF', 'RW Oberhausen|Rot-Weiss Oberhausen'],
+  ['dortmund-ii', 'Borussia Dortmund II', 'Dortmund II', '#FDE100 #111111', 'BVB II|BVB U23|Dortmund II'],
+  ['siegen', 'Sportfreunde Siegen', 'Siegen', '#D8232A #FFFFFF', ''],
+  ['gladbach-ii', 'Borussia Mönchengladbach II', 'Gladbach II', '#FFFFFF #111111', 'Gladbach II|Gladbach U23'],
+  ['guetersloh', 'FC Gütersloh', 'Gütersloh', '#1F4E9E #1E7A3C', '', 'Gütersloh|FC Gütersloh 2000'],
+  ['paderborn-ii', 'SC Paderborn 07 II', 'Paderborn II', '#005CA9 #111111', 'SC Paderborn II|Paderborn II|SCP07 U21|Paderborn U21'],
+  ['bonn', 'Bonner SC', 'Bonn', '#1F4E9E #D8232A', '', 'Bonner'],
+  ['koeln-ii', '1. FC Köln II', 'Köln II', '#FFFFFF #ED1C24', 'Köln II|FC Köln U21'],
+  ['hilden', 'VfB 03 Hilden', 'Hilden', '#111111 #FFFFFF', 'VfB Hilden', 'Hilden'],
+  ['bocholt', '1. FC Bocholt', 'Bocholt', '#111111 #FFFFFF', 'FC Bocholt', 'Bocholt'],
+  ['rhynern', 'SV Westfalia Rhynern', 'Rhynern', '#1F4E9E #D8232A', 'Westfalia Rhynern'],
+  ['bochum-ii', 'VfL Bochum II', 'Bochum II', '#005CA9 #FFFFFF', 'Bochum II|Bochum U21'],
+  ['schalke-ii', 'FC Schalke 04 II', 'Schalke II', '#004D9D #FFFFFF', 'Schalke 04 II|Schalke II|Schalke U23'],
+  ['bergisch-gladbach', 'SV Bergisch Gladbach 09', 'Berg. Gladbach', '#111111 #D8232A', 'Bergisch Gladbach 09'],
+  ['roedinghausen', 'SV Rödinghausen', 'Rödinghausen', '#1E7A3C #111111', '', 'Rödinghausen'],
+  ['wattenscheid', 'SG Wattenscheid 09', 'Wattenscheid', '#111111 #FFFFFF', 'Wattenscheid 09'],
+  ['wiedenbrueck', 'SC Wiedenbrück', 'Wiedenbrück', '#111111 #1F4E9E', '', 'Wiedenbrück'],
+  ['lotte', 'Sportfreunde Lotte', 'Lotte', '#1F4E9E #FFFFFF', 'SF Lotte|VfL Sportfreunde Lotte'],
+  // Regionalliga Südwest
+  ['vfr-mannheim', 'VfR Mannheim', 'VfR Mannheim', '#1F3F8F #D8232A', '', 'Mannheim'],
+  ['stuttgarter-kickers', 'Stuttgarter Kickers', 'Kickers', '#0057A8 #FFFFFF', 'SV Stuttgarter Kickers'],
+  ['heilbronn-freiberg', 'SGV Heilbronn-Freiberg', 'Freiberg', '#1F6FB5 #FFFFFF', 'SGV Freiberg|Heilbronn-Freiberg|SGV Heilbronn'],
+  ['aalen', 'VfR Aalen', 'Aalen', '#111111 #FFFFFF', '', 'Aalen'],
+  ['homburg', 'FC 08 Homburg', 'Homburg', '#1E7A3C #FFFFFF', 'FC Homburg', 'Homburg'],
+  ['trier', 'SV Eintracht Trier 05', 'Trier', '#1F4E9E #111111', 'Eintracht Trier|SV Eintracht Trier'],
+  ['offenbach', 'Kickers Offenbach', 'Offenbach', '#D8232A #FFFFFF', 'OFC Kickers|Offenbacher Kickers'],
+  ['steinbach-haiger', 'TSV Steinbach Haiger', 'Steinbach', '#D8232A #1F4E9E', 'Steinbach Haiger', 'TSV Steinbach|Steinbach'],
+  ['fsv-frankfurt', 'FSV Frankfurt', 'FSV Frankfurt', '#1F4E9E #111111', 'FSV Frankfurt 1899'],
+  ['freiburg-ii', 'SC Freiburg II', 'Freiburg II', '#111111 #E2001A', 'Freiburg II|SC Freiburg U23'],
+  ['sandhausen', 'SV Sandhausen', 'Sandhausen', '#111111 #FFFFFF', '', 'Sandhausen'],
+  ['walldorf', 'FC-Astoria Walldorf', 'Walldorf', '#1F4E9E #FFFFFF', 'FC Astoria Walldorf|Astoria Walldorf', 'Walldorf'],
+  ['frankfurt-ii', 'Eintracht Frankfurt II', 'Frankfurt II', '#E1000F #111111', 'Eintracht Frankfurt U21|Eintracht II'],
+  ['ssv-ulm', 'SSV Ulm 1846', 'Ulm', '#111111 #FFFFFF', 'SSV Ulm|SSV Ulm 1846 Fußball|Ulm 1846', 'Ulm'],
+  ['hessen-kassel', 'KSV Hessen Kassel', 'Kassel', '#D8232A #FFFFFF', 'Hessen Kassel'],
+  ['kaiserslautern-ii', '1. FC Kaiserslautern II', 'Lautern II', '#D0021B #FFFFFF', 'Kaiserslautern II|FCK II|Kaiserslautern U21|FCK U21'],
+  ['barockstadt', 'SG Barockstadt Fulda-Lehnerz', 'Barockstadt', '#D8232A #1F4E9E', 'SG Barockstadt|Barockstadt Fulda|Barockstadt Fulda-Lehnerz'],
+  ['mainz-ii', '1. FSV Mainz 05 II', 'Mainz II', '#C3141E #FFFFFF', 'Mainz 05 II|Mainz II|Mainz 05 U23'],
   // PENNY DEL
   ['aev', 'Augsburger Panther', 'Augsburg', '#C8102E #00714A', 'AEV'],
   ['ehc-muenchen', 'EHC Red Bull München', 'München', '#14264B #D4003B', 'Red Bull München|EHC München'],
@@ -586,7 +662,7 @@ export const teams = new Map();
 for (const [slug, name, short, colors, aliases, only = ''] of rows) {
   const team = { slug, name, short, colors: colors.split(' ') };
   teams.set(slug, team);
-  for (const n of [name, ...aliases.split('|'), ...only.split('|')]) if (n) byName.set(norm(n), team);
+  for (const n of [name, ...aliases.split('|'), ...only.split('|')]) if (n) byName.set(norm(n), [team, ...(byName.get(norm(n)) ?? [])]);
 }
 
 export const catalog = new Set(teams.keys());
@@ -609,7 +685,7 @@ export function learn(clubs) {
 const SUFFIX = { football: 'fussball', women: 'frauen', hockey: 'eishockey', handball: 'handball', basketball: 'basketball', american: 'football' };
 /** Alle bekannten Namen einer Sportart, je [Name, Kürzel] */
 export const namesOf = (kind) => [
-  ...[...byName].filter(([, t]) => kinds.get(t.slug) === kind).map(([n, t]) => [n, t.slug]),
+  ...[...byName].flatMap(([n, list]) => list.filter((t) => kinds.get(t.slug) === kind).map((t) => [n, t.slug])),
   ...[...learnedNames].filter(([k]) => k.startsWith(`${kind}|`)).map(([k, t]) => [k.slice(kind.length + 1), t.slug]),
 ];
 /** Sportart eines Vereins, sobald er in einer Liga stand */
@@ -619,8 +695,10 @@ export const isKnown = (slug) => catalog.has(slug) || learned.has(slug);
 /** Findet den Verein zu einem Namen aus einer Datenquelle. Mit `kind` bleiben gleichnamige Vereine verschiedener Sportarten getrennt. */
 export function resolve(name, short, kind) {
   const fits = (slug) => !kind || !kinds.has(slug) || kinds.get(slug) === kind;
-  const known = byName.get(norm(name));
-  if (known && fits(known.slug)) return known;
+  // Städte gibt es oft mehrfach (Ulm im Fußball und im Basketball), dann zählt, wer sicher zur Sportart gehört.
+  const same = (byName.get(norm(name)) ?? []).filter((t) => fits(t.slug));
+  const known = same.find((t) => kind && kinds.get(t.slug) === kind) ?? same[0];
+  if (known) return known;
   const seen = learnedNames.get(`${kind}|${norm(name)}`);
   if (seen) return { slug: seen.slug, name: seen.name, short: seen.short, colors: seen.colors };
   let slug = slugify(name);
