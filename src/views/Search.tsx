@@ -2,7 +2,7 @@ import { useDeferredValue } from 'preact/compat';
 import { useEffect, useState } from 'preact/hooks';
 import { players, searchWorld, useLoad } from '../lib/lookup';
 import type { Team } from '../lib/types';
-import { back, teamUrl } from '../router';
+import { back, playerUrl, teamUrl } from '../router';
 import { teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { Empty, Logo } from '../ui/parts';
@@ -85,7 +85,7 @@ function Results({ q }: { q: string }) {
       {people.length > 0 && (
         <section>
           <h2>Spieler</h2>
-          <ul class="list">{people.slice(0, 8).map((p) => <li key={p.id}><a class="row" href={`#/spieler/${p.id}`}><Logo team={teamOf(s, p.team)} size={36} /><span class="what"><span class="name">{p.name}</span><small>{teamOf(s, p.team)?.name}</small></span><Icon name="chevron" size={14} /></a></li>)}</ul>
+          <ul class="list">{people.slice(0, 8).map((p) => <li key={p.id}><a class="row" href={playerUrl(p.team, p.id)}><Logo team={teamOf(s, p.team)} size={36} /><span class="what"><span class="name">{p.name}</span><small>{teamOf(s, p.team)?.name}</small></span><Icon name="chevron" size={14} /></a></li>)}</ul>
         </section>
       )}
       {rest.length > 0 && <section><h2>Weltweit</h2><div class="list">{rest.map((h) => <Row key={h.id} href={`#/fakten/${h.id}`} name={h.name} what={h.what} />)}</div></section>}

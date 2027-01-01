@@ -16,17 +16,23 @@ const BASE: string = import.meta.env.VITE_DATA_URL || './data';
 /* Ausführliche Werte gibt es bisher nur für die DEL. */
 const RICH = new Set(['del']);
 
+/** Schon Geladenes steht beim Zurückkommen sofort da, sonst stimmt die Scrollposition nicht. */
+const seen = new Map<string, GameFile>();
+
 /** undefined: lädt noch, null: gibt es nicht */
 function useGame(league: League, m?: Match): GameFile | null | undefined {
   const path = m?.status === 'final' && RICH.has(league.key) ? gamePath(league, m) : null;
   const [got, setGot] = useState<{ path: string; file: GameFile | null } | null>(null);
   useEffect(() => {
-    if (!path) return;
+    if (!path || seen.has(path)) return;
     let on = true;
-    fetch(`${BASE}/${path}.json?t=${Math.floor(Date.now() / 6e5)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((file) => on && setGot({ path, file }));
+    fetch(`${BASE}/${path}.json?t=${Math.floor(Date.now() / 6e5)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((file: GameFile | null) => {
+      if (file) seen.set(path, file);
+      if (on) setGot({ path, file });
+    });
     return () => { on = false; };
   }, [path]);
-  return !path ? null : got?.path === path ? got.file : undefined;
+  return !path ? null : seen.get(path) ?? (got?.path === path ? got.file : undefined);
 }
 
 export function Game({ slug, league, id }: { slug: string; league: League; id: string }) {

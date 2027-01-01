@@ -40,10 +40,6 @@
 .ranks .chosen .name::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--mine); }
 .ranks .chosen .rank { color: var(--label); font-weight: 700; }
 .ranks .own .name, .ranks .own .rank { color: var(--accent); font-weight: 700; }
-.player-id { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.player-id > span:nth-child(2) { white-space: nowrap; }
-.player-actions { margin-left: auto; display: flex; gap: 16px; }
-.player-actions .text-button { display: inline-flex; align-items: center; font-weight: 600; }
 
 /* Lage in der Liga */
 .strip { position: relative; width: calc(100% - 12px); height: 12px; margin: 0 6px; }
@@ -105,5 +101,8 @@
 .bar-box .now { background: var(--accent); opacity: 1; }
 .pick-name small { display: block; font-weight: 400; }
 .waiting { opacity: 0.4; transition: opacity 0.2s; }
-.stats .metric-bar { min-height: 44px; }
 .sheet .toolbar:empty { display: none; }
+.strong { font-weight: 600; }
+.filter-button { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; justify-content: flex-end; color: var(--accent); font-weight: 600; text-align: right; }
+.filters .row { justify-content: space-between; }
+.stats .segments + .toolbar { margin: 8px 0 4px; }

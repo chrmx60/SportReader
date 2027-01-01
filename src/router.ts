@@ -6,36 +6,55 @@ import { flushSync } from 'preact/compat';
  * #/suche, #/suche/del   Nachschlagen
  * #/spieler/<id>         Spielerprofil
  * #/fakten/<id>          Kader und Steckbrief, id = unser Kürzel oder Wikidata-Nummer
+ * #/<verein>/kader         Unterseiten im Verein: Kopf und Tabs bleiben stehen
+ * #/<verein>/spieler/<id>  optional mit Jahr einer früheren Saison dahinter
+ * #/<verein>/spiel/<id>
  * #/<verein>/<bereich>   Verein
  */
 export const TAB_IDS = ['aktuell', 'spiele', 'tabelle', 'news', 'statistik'] as const;
 export type Tab = (typeof TAB_IDS)[number];
+export const SUB_IDS = ['kader', 'spieler', 'spiel'] as const;
+export type Sub = (typeof SUB_IDS)[number];
 export type Route =
   | { name: 'home' }
   | { name: 'search'; league?: string }
   | { name: 'player'; id: string }
   | { name: 'facts'; id: string }
-  | { name: 'game'; slug: string; id: string }
-  | { name: 'team'; slug: string; tab: Tab };
+  | { name: 'team'; slug: string; tab?: Tab; sub?: Sub; id?: string; more?: string };
 
 export function parse(hash: string): Route {
-  const [a, b, c] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const [a, b, c, d] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (!a) return { name: 'home' };
   if (a === 'suche') return { name: 'search', league: b || undefined };
   if (a === 'spieler' && b) return { name: 'player', id: b };
   if (a === 'fakten' && b) return { name: 'facts', id: b };
   // Adressen der ersten Fassung (#tabelle) führen zur Startseite.
   if (!hash.startsWith('#/')) return { name: 'home' };
-  if (b === 'spiel' && c) return { name: 'game', slug: a, id: c };
+  if (SUB_IDS.includes(b as Sub)) return { name: 'team', slug: a, sub: b as Sub, id: c, more: d };
   return { name: 'team', slug: a, tab: TAB_IDS.includes(b as Tab) ? (b as Tab) : 'aktuell' };
 }
+export const teamUrl = (slug: string, tab: Tab | 'kader' = 'aktuell') => `#/${slug}/${tab}`;
 export const gameUrl = (slug: string, id: string) => `#/${slug}/spiel/${id}`;
-export const teamUrl = (slug: string, tab: Tab = 'aktuell') => `#/${slug}/${tab}`;
+export const playerUrl = (slug: string, id: string, year?: string | number) => `#/${slug}/spieler/${encodeURIComponent(id)}${year ? `/${year}` : ''}`;
 
 const scroll = new Map<string, number>();
 let here = location.hash;
 let depth = 0; // Schritte innerhalb der App, damit „Zurück“ nie aus ihr herausführt
 let pops = false;
+let root = 0; // Schritt, in dem der aktuelle Verein geöffnet wurde. Unterseiten liegen darüber.
+let then: string | null = null;
+
+/** Adresse ohne neuen Verlaufsschritt wechseln, etwa für Tabs und Umleitungen. */
+export function replace(url: string) {
+  history.replaceState(history.state, '', url);
+  dispatchEvent(new PopStateEvent('popstate'));
+}
+/** Tabs ersetzen den Verlaufseintrag: „Zurück“ führt aus dem Verein, nicht durch alle Tabs. */
+export function switchTab(slug: string, tab: Tab) {
+  if (depth === root) return replace(teamUrl(slug, tab));
+  then = teamUrl(slug, tab);
+  history.go(root - depth);
+}
 
 /** Zur vorigen Ansicht. Wer über einen Link direkt hier gelandet ist, kommt zur Startseite. */
 export function back() {
@@ -51,30 +70,41 @@ export function useRoute(): Route {
   useEffect(() => {
     const remember = () => scroll.set(here, scrollY);
     const index = () => (history.state?.i as number | undefined);
-    if (index() == null) history.replaceState({ i: 0 }, '');
+    if (index() == null) history.replaceState({ i: 0, root: 0 }, '');
+    else { depth = index()!; root = history.state.root ?? depth; }
 
     const go = (e: PopStateEvent) => {
+      if (then) { history.replaceState(history.state, '', then); then = null; }
       const from = parse(here);
       const to = parse(location.hash);
       const known = index();
+      const replaced = known != null && known === depth;
       const backwards = pops || (known != null && known < depth);
-      if (known == null) { depth = pops ? 0 : depth + 1; history.replaceState({ i: depth }, ''); } else depth = known;
+      const sameTeam = from.name === 'team' && to.name === 'team' && from.slug === to.slug;
+      if (known == null) depth = pops ? 0 : depth + 1;
+      else depth = known;
+      root = known != null && !replaced ? (history.state.root ?? depth) : sameTeam ? root : depth;
+      history.replaceState({ i: depth, root }, '');
       pops = false;
       here = location.hash;
-      const sameTeam = from.name === 'team' && to.name === 'team' && from.slug === to.slug;
-      const apply = () => {
+      const y = backwards ? (scroll.get(here) ?? 0) : 0;
+      const apply = async () => {
         flushSync(() => setRoute(to));
-        scrollTo(0, backwards || sameTeam ? (scroll.get(here) ?? 0) : 0);
+        scrollTo(0, y);
+        // Inhalte aus dem Zwischenspeicher brauchen einen Moment, bis die alte Stelle wieder da ist.
+        for (let n = 0; n < 15 && y > document.documentElement.scrollHeight - innerHeight; n++) await new Promise((r) => setTimeout(r, 16));
+        if (y) scrollTo(0, y);
       };
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (e as any).hasUAVisualTransition;
-      if (!document.startViewTransition || still) return apply();
+      if (!document.startViewTransition || still) { apply(); return; }
 
-      document.documentElement.dataset.nav = sameTeam ? 'tab' : backwards ? 'pop' : 'push';
       const opening = from.name === 'home' && to.name === 'team' ? to.slug : null;
       const closing = from.name === 'team' && to.name === 'home' ? from.slug : null;
+      const tabs = sameTeam && !(from.name === 'team' && from.sub) && !(to.name === 'team' && to.sub);
+      document.documentElement.dataset.nav = opening ? 'open' : closing ? 'close' : tabs ? 'tab' : replaced ? 'swap' : backwards ? 'pop' : 'push';
       if (opening) morph(opening, true);
-      const t = document.startViewTransition(() => {
-        apply();
+      const t = document.startViewTransition(async () => {
+        await apply();
         if (closing) morph(closing, true);
       });
       t.ready.catch(() => {}); // abgebrochen, z. B. beim Drehen des Geräts

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import './stats.css';
+import { switchTab } from '../router';
 import { counts, matchesOf } from '../lib/table';
 import { Empty, Segments } from '../ui/parts';
 import type { ViewProps } from './Team';
@@ -12,6 +13,13 @@ type Part = 'team' | 'players' | 'compare';
 /* Bleibt beim Wechsel der Tabs stehen. */
 const memory = new Map<string, Part>();
 
+/** Vergleich im Verein öffnen, auch von der Spielerseite aus. */
+export function openCompare(slug: string, league: string, kind: 'skaters' | 'goalies' | 'scorers', ids: string[]) {
+  prepare(league, kind, ids);
+  memory.set(slug, 'compare');
+  switchTab(slug, 'statistik');
+}
+
 export function Stats({ slug, league }: ViewProps) {
   const rich = useRich(league);
   const scorers = useMemo(() => (rich === null ? scorerPool(league) : null), [league, rich]);
@@ -21,13 +29,12 @@ export function Stats({ slug, league }: ViewProps) {
   if (rich === undefined) return null;
   const players = !!rich || !!scorers?.list.length;
   const at = part === 'players' && !players ? 'team' : part;
-  const compare = (kind: 'skaters' | 'goalies' | 'scorers', ids: string[]) => { prepare(league.key, kind, ids); go('compare'); scrollTo(0, 0); };
   return (
     <div class="stats">
       <Segments label="Ansicht" value={at} onChange={go}
         options={[{ value: 'team', label: 'Team' }, ...(players ? [{ value: 'players' as const, label: 'Spieler' }] : []), { value: 'compare', label: 'Vergleich' }]} />
       {at === 'team' && <TeamStats slug={slug} league={league} rich={rich} />}
-      {at === 'players' && <PlayerStats slug={slug} league={league} rich={rich} scorers={scorers} onCompare={compare} />}
+      {at === 'players' && <PlayerStats slug={slug} league={league} rich={rich} scorers={scorers} />}
       {at === 'compare' && <Compare slug={slug} league={league} rich={rich} scorers={scorers} />}
     </div>
   );

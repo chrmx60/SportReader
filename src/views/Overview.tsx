@@ -3,7 +3,6 @@ import { gameUrl, teamUrl } from '../router';
 import { useStore } from '../store';
 import { Duel, isLive, MatchRow } from '../ui/parts';
 import { Icon } from '../ui/icons';
-import { factsReady } from './Facts';
 import { NewsRow } from './News';
 import type { ViewProps } from './Team';
 
@@ -16,9 +15,9 @@ export function Overview({ slug, league }: ViewProps) {
   return (
     <>
       {main && <a class="duel-button" href={gameUrl(slug, main.id)}><Duel match={main} league={league} /></a>}
+      <a class="row squad-link" href={teamUrl(slug, 'kader')}>Kader<Icon name="chevron" size={14} /></a>
       {last.length > 0 && <section><h2>Zuletzt</h2><div class="list">{last.map((m) => <MatchRow key={m.id} match={m} league={league} own={slug} />)}</div></section>}
       {news.length > 0 && <section><h2><a href={teamUrl(slug, 'news')}>News</a></h2><div class="list">{news.map((i) => <NewsRow key={i.url} item={i} />)}</div></section>}
-      {factsReady && <section><a class="row" href={`#/fakten/${slug}`}>Kader<Icon name="chevron" size={14} /></a></section>}
     </>
   );
 }

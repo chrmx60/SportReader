@@ -13,7 +13,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
-- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
+- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
 - **Logos**: Dateinamen in `config/logos.json`, geladen von TheSportsDB. Sie gehören den Vereinen.
 - **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
 

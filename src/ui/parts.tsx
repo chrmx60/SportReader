@@ -56,6 +56,9 @@ export function Info({ title, children }: { title: string; children: ComponentCh
 const WORD: Record<Outcome, string> = { S: 'Sieg', U: 'Unentschieden', N: 'Niederlage' };
 export const Result = ({ o }: { o: Outcome }) => <span class={`result r-${o}`} aria-label={WORD[o]}>{o}</span>;
 
+/** Umgekehrte Farben heben es von Ergebnis, Link und Vereinsfarbe ab. */
+export const Live = () => <span class="live">Live</span>;
+
 export const isLive = (m: Match) => m.status === 'live';
 const find = (league: League, slug: string) => league.teams.find((t) => t.slug === slug);
 
@@ -68,7 +71,7 @@ export function MatchRow({ match: m, league, own }: { match: Match; league: Leag
       <Logo team={other} size={36} />
       <span class="what"><span class="name">{other?.short}</span><small>{day(m.utc)}, {home ? 'Heim' : 'Auswärts'}</small></span>
       <span class="state">
-        {isLive(m) ? <><b>{m.hs}:{m.as}</b><small class="live">Live</small></>
+        {isLive(m) ? <><b>{m.hs}:{m.as}</b><Live /></>
           : m.status === 'postponed' ? <small>verlegt</small>
           : m.status === 'scheduled' ? !m.tentative && <span>{time(m.utc)}</span>
           : <><b>{m.hs}:{m.as}</b>{m.decided && <small>{suffix(m)}</small>}</>}
@@ -89,7 +92,7 @@ export function Duel({ match: m, league }: { match: Match; league: League }) {
       {side(m.home)}
       <span class="duel-mid">
         {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.status === 'scheduled' && !m.tentative ? <strong class="clock">{time(m.utc)}</strong> : null}
-        <span>{isLive(m) ? <span class="live">Live</span> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
+        <span>{isLive(m) ? <Live /> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
         {m.decided && <span>{suffix(m)}</span>}
       </span>
       {side(m.away)}

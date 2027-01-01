@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { num, signed } from '../../lib/format';
 import type { GameFile, GameRow } from '../../lib/game';
 import type { League, Match, Side } from '../../lib/types';
+import { playerUrl } from '../../router';
 import { Segments } from '../../ui/parts';
 
 type Values = Record<string, number>;
@@ -42,7 +43,7 @@ export function Players({ game, match, league, own }: { game: GameFile; match: M
           </th>
         ))}</tr></thead>
         <tbody>{(all ? skaters : skaters.slice(0, SHORT)).map((p) => (
-          <tr key={p.id}><th scope="row"><a class="name" href={`#/spieler/${p.id}`}>{brief(p.name, game[side].p)}</a></th>
+          <tr key={p.id}><th scope="row"><a class="name" href={playerUrl(match[side], p.id)}>{brief(p.name, game[side].p)}</a></th>
             {COLS.map((c) => { const n = c.value(p.v); return <td key={c.id} class={`${c.wide ? 'wide' : ''}${n === 0 ? ' nil' : ''}`}>{(c.show ?? String)(n)}</td>; })}
           </tr>
         ))}</tbody>
@@ -51,7 +52,7 @@ export function Players({ game, match, league, own }: { game: GameFile; match: M
       <table class="lineup keepers">
         <thead><tr><th scope="col"><span class="sr">Torhüter</span></th><th scope="col">Paraden</th><th scope="col">Quote</th><th scope="col" title="Verhinderte Tore">Verhindert</th></tr></thead>
         <tbody>{goalies.map((k) => (
-          <tr key={k.id}><th scope="row"><a class="name" href={`#/spieler/${k.id}`}>{brief(k.name, game[side].k)}</a></th>
+          <tr key={k.id}><th scope="row"><a class="name" href={playerUrl(match[side], k.id)}>{brief(k.name, game[side].k)}</a></th>
             <td>{k.v.sa - k.v.ga}</td><td>{k.v.sa ? `${num(((k.v.sa - k.v.ga) / k.v.sa) * 100, 1)} %` : '–'}</td><td>{signed(Math.round((k.v.xga - k.v.ga) * 10) / 10).replace('.', ',')}</td>
           </tr>
         ))}</tbody>
