@@ -1,6 +1,7 @@
 import type { League } from '../../lib/types';
 import { ranking, show, type Entity, type Metric } from '../../lib/metrics';
 import { teamUrl } from '../../router';
+import { teamIn } from './data';
 import { Info, Logo, Sheet } from '../../ui/parts';
 
 const LIMIT = 50;
@@ -25,7 +26,7 @@ export function RankList({ rows, metric, league, own, plain, onPick }: { rows: R
         const body = (
           <>
             <span class="rank">{rank}</span>
-            {!plain && <Logo team={league.teams.find((t) => t.slug === e.team)} size={28} />}
+            {!plain && <Logo team={teamIn(league, e.team)} size={28} />}
             <span class="name">{e.name}</span>
             <span class="value">{show(metric, value)}</span>
           </>

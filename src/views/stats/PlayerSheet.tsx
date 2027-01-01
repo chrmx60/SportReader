@@ -2,7 +2,8 @@ import { useState } from 'preact/hooks';
 import type { League } from '../../lib/types';
 import { ranking, show, type Entity, type Metric } from '../../lib/metrics';
 import { Logo, Menu, Sheet } from '../../ui/parts';
-import { groupsOf, type Pool, type Rich } from './data';
+import { Career } from './Career';
+import { groupsOf, teamIn, type Pool, type Rich } from './data';
 import { MetricSheet } from './MetricSheet';
 import { ShotMap } from './ShotMap';
 import { Strip } from './Strip';
@@ -11,17 +12,17 @@ import type { CompareKind } from './PlayerStats';
 const POS = { G: 'Tor', D: 'Abwehr', F: 'Sturm' };
 const age = (born: string) => { const b = new Date(born), n = new Date(); return n.getFullYear() - b.getFullYear() - (n < new Date(n.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0); };
 
-export function PlayerSheet({ entity: e, kind, league, rich, pool, onClose, onCompare }: { entity: Entity; kind: CompareKind; league: League; rich: Rich | null; pool: Pool; onClose: () => void; onCompare: () => void }) {
+export function PlayerSheet({ entity: e, kind, league, rich, pool, year, onClose, onCompare }: { entity: Entity; kind: CompareKind; league: League; rich: Rich | null; pool: Pool; year: number | null; onClose: () => void; onCompare: (ids: string[]) => void }) {
   const groups = groupsOf(pool.metrics);
   const [group, setGroup] = useState(groups[0]);
   const [metric, setMetric] = useState<Metric | null>(null);
   const p = rich?.players.find((x) => x.id === e.id);
-  const team = league.teams.find((t) => t.slug === e.team);
+  const team = teamIn(league, e.team);
   const cells = kind === 'skaters' ? rich?.shots.p[e.id] : undefined;
   const facts = p ? [POS[p.pos], p.no != null && `Nr. ${p.no}`, p.born && `${age(p.born)} Jahre`].filter(Boolean).join(', ') : team?.name;
   return (
     <Sheet title={e.name} onClose={onClose}>
-      <div class="player-id"><Logo team={team} size={44} /><span>{facts}</span><button type="button" class="text-button" onClick={onCompare}>Vergleichen</button></div>
+      <div class="player-id"><Logo team={team} size={44} /><span>{facts}</span><button type="button" class="text-button" onClick={() => onCompare([year ? `${e.id}@${year}` : e.id])}>Vergleichen</button></div>
       <div>
         {groups.length > 1 && <Menu label="Bereich" value={group} onChange={setGroup} options={groups.map((g) => ({ value: g, label: g }))} />}
         <div class="list values">
@@ -36,6 +37,7 @@ export function PlayerSheet({ entity: e, kind, league, rich, pool, onClose, onCo
           })}
         </div>
       </div>
+      {kind !== 'scorers' && <Career id={e.id} league={league} pool={pool} onCompare={onCompare} />}
       {cells && <section><h2>Schusskarte</h2><ShotMap cells={cells} label={e.name} /></section>}
       {metric && <MetricSheet metric={metric} list={pool.list} league={league} own={e.team} onClose={() => setMetric(null)} />}
     </Sheet>
