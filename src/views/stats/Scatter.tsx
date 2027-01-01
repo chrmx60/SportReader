@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { League } from '../../lib/types';
-import { ranking, show, type Entity, type Metric } from '../../lib/metrics';
+import { ranking, show, type Metric } from '../../lib/metrics';
 import { Icon } from '../../ui/icons';
-import { teamIn, type Pool } from './data';
+import { seasonName, teamIn, type Pool } from './data';
+import type { Picked } from './MetricSheet';
 import { MetricSelect } from './PlayerStats';
 
 const START: Record<string, [string, string]> = { p: ['ixg', 'g'], k: ['xga60', 'svp'], t: ['gf', 'ga'], scorer: ['games', 'g'] };
 const PAD = { top: 12, right: 12, bottom: 24, left: 12 };
 
 /** Die ganze Liga nach zwei frei gewählten Werten. Besser ist immer rechts und oben. */
-export function Scatter({ pool, league, picked, full, onAdd }: { pool: Pool; league: League; picked: { entity: Entity; color: string }[]; full: boolean; onAdd: (id: string) => void }) {
+export function Scatter({ pool, league, picked, full, onAdd }: { pool: Pool; league: League; picked: Picked[]; full: boolean; onAdd: (id: string) => void }) {
   const start = START[pool.metrics.some((m) => m.id === 'multi') ? 'scorer' : pool.kind];
   const [ids, setIds] = useState(start);
   const [at, setAt] = useState<string | null>(null);
@@ -37,6 +38,9 @@ export function Scatter({ pool, league, picked, full, onAdd }: { pool: Pool; lea
   };
   const sx = scale(mx, dots.map((d) => d.a), PAD.left, width - PAD.right), sy = scale(my, dots.map((d) => d.b), H - PAD.bottom, PAD.top);
   const place = dots.map((d) => ({ ...d, x: sx.map(d.a), y: sy.map(d.b), color: picked.find((p) => p.entity.id === d.entity.id)?.color }));
+  /* Namen an die Auswahl, liegen zwei fast gleichauf, rückt der untere nach. */
+  const names = place.filter((d) => d.color).sort((a, b) => a.y - b.y).map((d) => ({ ...d, left: d.x > width * 0.55, ty: d.y + 5, year: picked.find((p) => p.entity.id === d.entity.id)?.year }));
+  names.forEach((d, i) => { if (i && d.ty - names[i - 1].ty < 17) d.ty = names[i - 1].ty + 17; });
   const now = place.find((d) => d.entity.id === at) ?? place.find((d) => d.color);
   const pick = (e: PointerEvent) => {
     const r = box.current!.querySelector('svg')!.getBoundingClientRect();
@@ -63,6 +67,7 @@ export function Scatter({ pool, league, picked, full, onAdd }: { pool: Pool; lea
             {place.filter((d) => !d.color).map((d) => <circle key={d.entity.id} class="other" cx={d.x} cy={d.y} r={pool.kind === 'p' && dots.length > 40 ? 3.5 : 5} />)}
             {now && <circle class="ring" cx={now.x} cy={now.y} r={10} />}
             {place.filter((d) => d.color).map((d) => <circle key={d.entity.id} class="mine" cx={d.x} cy={d.y} r={6.5} style={{ fill: d.color }} />)}
+            {names.map((d) => <text key={d.entity.id} class="who" x={d.x + (d.left ? -15 : 15)} y={d.ty} text-anchor={d.left ? 'end' : 'start'}>{d.entity.name}{d.year ? ` ${seasonName(d.year)}` : ''}</text>)}
             <text class="tick" x={PAD.left} y={H - 4}>{show(mx, sx.ends[0])}</text>
             <text class="tick" x={width - PAD.right} y={H - 4} text-anchor="end">{show(mx, sx.ends[1])}</text>
             <text class="tick" x={PAD.left} y={PAD.top}>{show(my, sy.ends[1])}</text>
