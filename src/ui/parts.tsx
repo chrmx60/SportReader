@@ -108,6 +108,7 @@ export function Sheet({ title, onClose, fit, children }: { title: string; onClos
   };
   useEffect(() => {
     ref.current!.showModal();
+    ref.current!.focus({ preventScroll: true }); // sonst umrandet Safari „Fertig“
     document.documentElement.classList.add('locked');
     return () => document.documentElement.classList.remove('locked');
   }, []);
@@ -125,7 +126,7 @@ export function Sheet({ title, onClose, fit, children }: { title: string; onClos
     else ref.current!.style.translate = '';
   };
   return (
-    <dialog ref={ref} class={`sheet${fit ? ' fit' : ''}`} aria-label={title} onClose={onClose}
+    <dialog ref={ref} tabIndex={-1} class={`sheet${fit ? ' fit' : ''}`} aria-label={title} onClose={onClose}
       onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === ref.current && close()}>
       <div class="sheet-body">
         <header onPointerDown={(e) => { if ((e.target as Element).closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { y: e.clientY, dy: 0 }; }}

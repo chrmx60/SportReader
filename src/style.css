@@ -197,6 +197,7 @@ th, td { font-weight: 400; text-align: right; padding: 0; white-space: nowrap; }
 
 /* Sheet */
 .sheet { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 560px; height: calc(100dvh - env(safe-area-inset-top) - 40px); max-height: none; background: var(--raised); color: var(--label); border-radius: 30px 30px 0 0; overflow: hidden; transition: translate 0.3s var(--spring); }
+.sheet:focus-visible { outline: 0; }
 .sheet.fit { height: fit-content; max-height: 80dvh; }
 .sheet[open] { animation: up 0.42s var(--spring); }
 .sheet.closing { translate: 0 100% !important; }
