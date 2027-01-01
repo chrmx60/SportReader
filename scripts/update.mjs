@@ -82,13 +82,15 @@ for (const cfg of leagues) {
     for (const t of got.kept?.length ? data.teams : []) teams.set(t.slug, t);
     let matches = got.matches.map((m) => ({ ...m, home: use(m.home), away: use(m.away) }));
     const fixes = cfg.crosscheck ? await crosscheck(cfg, year, matches, data) : undefined;
+    // Verlegte Spielorte, die die Quelle nicht kennt
+    const place = (m) => ({ ...m, venue: cfg.venues?.[`${m.home}/${m.away}`] ?? m.venue });
     if (fixes) matches = correct(matches, fixes);
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
       zones: cfg.zones ?? [], split: cfg.split, adjustments: cfg.adjustments?.[year] ?? {},
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
-      matches: markTentative(cfg, [...(got.kept ?? []), ...matches]).sort((a, b) => a.utc.localeCompare(b.utc)),
+      matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);

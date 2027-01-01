@@ -101,6 +101,7 @@ a.club-card:active { scale: 0.965; transition-duration: 0.12s; }
 .club-sub { font-size: 0.882rem; }
 .club-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 0.941rem; font-variant-numeric: tabular-nums; }
 .club-other { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.club-card.waiting { background: var(--fill); }
 .remove { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .remove::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
 .remove .icon { position: relative; color: #d70015; }
@@ -180,7 +181,8 @@ th, td { font-weight: 400; text-align: right; padding: 0; white-space: nowrap; }
 .standings tbody tr { height: 52px; }
 .standings tbody tr + tr { border-top: 0.5px solid var(--line); }
 .standings tbody tr.zone + tr { border-top: 1px solid var(--secondary); }
-.standings td + td { padding-left: 14px; min-width: 2.6rem; }
+.standings th + td { padding-left: 10px; }
+.standings td + td { padding-left: 10px; min-width: 2.35rem; }
 .standings .rank { min-width: 2rem; padding-right: 8px; text-align: left; color: var(--secondary); }
 .standings tbody th { width: 99%; max-width: 0; }
 .club { display: flex; align-items: center; gap: 12px; min-height: 52px; color: inherit; }
@@ -223,14 +225,22 @@ th, td { font-weight: 400; text-align: right; padding: 0; white-space: nowrap; }
 /* Übergänge zwischen den Seiten */
 .club-card.morph { view-transition-name: club; }
 .morph .logo:first-child { view-transition-name: club-logo; }
+.morph .club-name { view-transition-name: club-name; }
+.morph .club-sub { view-transition-name: club-sub; }
 .club-next .logo { view-transition-name: none !important; }
 .team .club-hero { view-transition-name: club; }
 .team .club-hero .logo { view-transition-name: club-logo; }
+.team .club-hero .club-name { view-transition-name: club-name; }
+.team .club-hero .club-sub { view-transition-name: club-sub; }
 .team .club-bar { view-transition-name: club-bar; }
 .team .tabs { view-transition-name: tabs; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--spring); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
 ::view-transition-old(club), ::view-transition-new(club) { height: 100%; width: 100%; object-fit: cover; object-position: top; }
+/* Nur die neue Fassung zeigen, sonst steht der Text während der Bewegung doppelt da. */
+::view-transition-old(club), ::view-transition-old(club-name), ::view-transition-old(club-sub), ::view-transition-old(club-logo) { display: none; }
+::view-transition-new(club), ::view-transition-new(club-name), ::view-transition-new(club-sub), ::view-transition-new(club-logo) { animation: none; }
+::view-transition-new(club-name), ::view-transition-new(club-sub) { height: 100%; width: auto; }
 html[data-nav='tab']::view-transition-group(*), html[data-nav='tab']::view-transition-old(*), html[data-nav='tab']::view-transition-new(*) { animation-duration: 0.18s; }
 
 @media (min-width: 820px) { .sheet, .sheet.fit { margin: auto; max-height: min(780px, 88dvh); border-radius: 30px; } }

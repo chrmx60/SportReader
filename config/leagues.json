@@ -2,7 +2,9 @@
   {
     "key": "regio-bayern", "name": "Regionalliga Bayern", "sport": "football",
     "provider": "thesportsdb", "id": "4748", "rounds": 38,
-    "adjustments": { "2026": { "fc-bayern-ii": -1 } }
+    "adjustments": { "2026": { "fc-bayern-ii": -1 } },
+    "venues": { "augsburg-ii/1860": "WWK ARENA" },
+    "zones": [{ "to": 1, "label": "Aufstiegsspiele gegen den Meister der Regionalliga Nord" }, { "to": 15 }, { "to": 17, "label": "Relegation" }, { "to": 19, "label": "Abstiegsplätze" }]
   },
   {
     "key": "del", "name": "PENNY DEL", "sport": "hockey", "provider": "openligadb", "id": "del", "crosscheck": "4925",

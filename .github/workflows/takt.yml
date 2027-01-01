@@ -1,0 +1,27 @@
+name: Takt
+# GitHub startet geplante Läufe unzuverlässig, bei neuen Repositorys oft gar nicht.
+# Deshalb stößt jeder Datenlauf diesen Ablauf an. Er wartet über die Umgebung "takt"
+# (Settings > Environments > takt > Wait timer: 20 Minuten) und startet dann den nächsten Datenlauf.
+# Die Wartezeit belegt keinen Server.
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: takt
+  cancel-in-progress: true
+jobs:
+  weiter:
+    runs-on: ubuntu-latest
+    environment: takt
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          start=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          waited=$(( $(date +%s) - $(date -d "$start" +%s) ))
+          # Ohne Wartezeit entstünde eine Endlosschleife.
+          if [ "$waited" -lt 600 ]; then echo "::warning::In der Umgebung takt ist keine Wartezeit eingestellt."; exit 0; fi
+          gh workflow run data.yml

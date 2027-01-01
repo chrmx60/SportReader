@@ -26,6 +26,11 @@ function persist(list: string[]) {
   try { localStorage.setItem('teams', JSON.stringify(list)); } catch { /* privater Modus */ }
 }
 
+/** Letzte bekannte Vereinsliste, damit die Karten beim Öffnen sofort dastehen. */
+function cachedIndex(): Index | null {
+  try { return JSON.parse(localStorage.getItem('index') ?? 'null'); } catch { return null; }
+}
+
 interface State {
   followed: string[];
   /** Vereine, die gerade angesehen, aber nicht verfolgt werden */
@@ -36,7 +41,7 @@ interface State {
   error: boolean;
 }
 const followed = initial();
-let state: State = { followed, visited: [], index: null, leagues: {}, news: {}, error: false };
+let state: State = { followed, visited: [], index: cachedIndex(), leagues: {}, news: {}, error: false };
 const listeners = new Set<() => void>();
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -81,7 +86,9 @@ async function load(slugs: string[], force: boolean) {
 
 export async function refresh() {
   try {
-    set({ index: await json<Index>('index.json') });
+    const index = await json<Index>('index.json');
+    set({ index });
+    try { localStorage.setItem('index', JSON.stringify(index)); } catch { /* privater Modus */ }
     const known = state.followed.filter((s) => teamOf(state, s));
     if (known.length !== state.followed.length) follow(known);
     await load([...state.followed, ...state.visited], true);

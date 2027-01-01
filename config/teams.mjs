@@ -14,7 +14,7 @@ const rows = [
   ['augsburg-ii', 'FC Augsburg II', 'Augsburg II', '#BA3733 #46714D', 'Augsburg II'],
   ['bayreuth', 'SpVgg Bayreuth', 'Bayreuth', '#F5D21F #111111', 'Bayreuth|SpVgg Oberfranken Bayreuth'],
   ['fc-bayern-ii', 'FC Bayern München II', 'Bayern II', '#DC052D #FFFFFF', 'Bayern Munich II|Bayern München II'],
-  ['schwaben-augsburg', 'TSV Schwaben Augsburg', 'Schwaben Augsburg', '#6A2C86 #FFFFFF', 'Schwaben Augsburg'],
+  ['schwaben-augsburg', 'TSV Schwaben Augsburg', 'Schwaben', '#6A2C86 #FFFFFF', 'Schwaben Augsburg'],
   ['eichstaett', 'VfB Eichstätt', 'Eichstätt', '#1E7A3C #FFFFFF', 'Eichstätt'],
   ['schweinfurt', '1. FC Schweinfurt 05', 'Schweinfurt', '#1E7A3C #FFFFFF', 'Schweinfurt|1. FC Schweinfurt 1905'],
   ['burghausen', 'SV Wacker Burghausen', 'Burghausen', '#111111 #FFFFFF', 'Wacker Burghausen'],

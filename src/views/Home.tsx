@@ -11,7 +11,7 @@ function Card({ slug, editing }: { slug: string; editing: boolean }) {
   const s = useStore();
   const team = teamOf(s, slug);
   const league = leagueOf(s, slug);
-  if (!team) return null;
+  if (!team) return s.index ? null : <li class="club-card waiting" aria-hidden="true" />;
   const list = league ? matchesOf(league, slug) : [];
   const m = list.find(isLive) ?? list.find((x) => x.status === 'scheduled') ?? list.findLast((x) => x.status === 'final');
   const rank = league && standings(league).find((r) => r.slug === slug);
