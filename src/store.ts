@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
 import { fixtures } from './lib/table';
 import { seriesOf, type Series } from './lib/series';
+import { searchNews, withLive } from './lib/live-news';
 import { update } from './lib/version';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
 
@@ -111,9 +112,15 @@ async function load(slugs: string[], force: boolean, news = true) {
     }),
     ...(news ? slugs : []).filter((s) => force || !(s in state.news)).map(async (s) => {
       const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
-      set({ news: { ...state.news, [s]: n } });
+      set({ news: { ...state.news, [s]: withLive(s, n) } });
     }),
   ]);
+}
+
+/** Jetzt nach neuen News suchen statt auf den nächsten Datenlauf zu warten. */
+export async function pullNews(slug: string) {
+  await searchNews(slug, () => json(`sources/${slug}.json`));
+  set({ news: { ...state.news, [slug]: withLive(slug, state.news[slug] ?? null) } });
 }
 
 /** Lädt alles neu, was gerade gebraucht wird. Gibt zurück, ob es geklappt hat. */
