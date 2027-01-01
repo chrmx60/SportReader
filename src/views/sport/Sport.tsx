@@ -2,7 +2,7 @@ import type { ComponentType } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { isDone, isRunning, lastEvent, nextEvent, seriesOf, type Series, type SeriesInfo } from '../../lib/series';
 import { eventUrl, sportUrl, type Route, type SportTab } from '../../router';
-import { refresh, useStore, visit } from '../../store';
+import { pullNews, refresh, useStore, visit } from '../../store';
 import { Frame, Missing } from '../../ui/Frame';
 import { Icon, type IconName } from '../../ui/icons';
 import { Empty, Logo } from '../../ui/parts';
@@ -45,7 +45,7 @@ export function SportPage({ route }: { route: Route & { name: 'sport' } }) {
   const { view: View } = list.find((t) => t.id === tab)!;
   return (
     <Frame slug={slug} name={info.name} short={info.short} colors={info.colors} logo={(size) => <Logo slug={slug} size={size} />} sub={info.sport === info.name ? '' : info.sport}
-      at={series?.updatedAt} big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={list.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
+      at={series?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={list.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
       {series && (series.cup || !info.cup) ? (sub && id ? (series.cup ? <CupMatch key={id} id={id} slug={slug} cup={series.cup} /> : <EventPage key={id} id={id} slug={slug} series={series} />) : <View key={tab} slug={slug} info={info} series={series} />)
         : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}
     </Frame>

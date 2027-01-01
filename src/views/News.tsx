@@ -1,8 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { NewsItem } from '../lib/types';
 import { seriesOf } from '../lib/series';
 import { ago, day, time } from '../lib/format';
-import { teamOf, useStore } from '../store';
+import { pullNews, teamOf, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { Empty, Segments, Sheet } from '../ui/parts';
 import './news.css';
@@ -34,6 +34,9 @@ export function News({ slug }: { slug: string }) {
   const [kind, setKind] = useState<'article' | 'video'>('article');
   const [count, setCount] = useState(PAGE);
   const all = s.news[slug]?.items ?? [];
+  const stand = s.news[slug]?.updatedAt;
+  // Beim Öffnen gleich nachsehen, wenn der letzte Datenlauf länger her ist.
+  useEffect(() => { if (stand && Date.now() - Date.parse(stand) > 5 * 6e4) pullNews(slug); }, [slug, stand]);
   const items = all.filter((i) => i.kind === kind);
   const links = teamOf(s, slug)?.links ?? seriesOf(slug)?.links ?? [];
   const groups = new Map<string, NewsItem[]>();

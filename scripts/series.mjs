@@ -11,6 +11,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { cupCalendar, seriesCalendar } from './lib/calendar.mjs';
 import { get, sleep } from './lib/http.mjs';
+import { sourceList } from './lib/sources.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -40,11 +41,12 @@ async function results(cfg) {
 }
 
 const RULES = 1; // hochzählen, wenn `strong` oder `weak` strenger wird
+const ruleOf = ({ news: { strong, weak, context } }) => ({ strong: new RegExp(strong, 'iu'), weak: weak && new RegExp(weak, 'u'), context: context && new RegExp(context, 'iu') });
 async function news(cfg, turn) {
   await mkdir(`${OUT}/news`, { recursive: true });
   const old = await read(`news/${cfg.key}.json`);
-  const { queries, feeds = [], strong, weak, context } = cfg.news;
-  const rule = { strong: new RegExp(strong, 'iu'), weak: weak && new RegExp(weak, 'u'), context: context && new RegExp(context, 'iu') };
+  const { queries, feeds = [] } = cfg.news;
+  const rule = ruleOf(cfg);
   const [first, ...others] = queries;
   const now2 = old ? [first, ...(others.length ? [others[turn % others.length]] : [])] : queries;
   const fresh = [];
@@ -69,7 +71,9 @@ async function news(cfg, turn) {
 }
 
 const turn = Math.floor(now / (15 * 6e4));
+await mkdir(`${OUT}/sources`, { recursive: true });
 for (const [i, cfg] of all.entries()) {
+  await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, ...ruleOf(cfg) }, [], true));
   await results(cfg).catch((e) => console.warn(`${cfg.key}: ${e.message}`));
   // Nachrichten höchstens für drei Sportarten pro Lauf, reihum.
   if (all.length <= 3 || Math.floor(i / 3) === turn % Math.ceil(all.length / 3)) await news(cfg, turn);
