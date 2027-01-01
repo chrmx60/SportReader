@@ -32,6 +32,17 @@ export function random(seed) {
   };
 }
 
+/** Normalverteilte Zahlen (Box-Muller) */
+const normals = (rand) => {
+  let spare = null;
+  return () => {
+    if (spare != null) { const x = spare; spare = null; return x; }
+    const r = Math.sqrt(-2 * Math.log(1 - rand())), t = 2 * Math.PI * rand();
+    spare = r * Math.sin(t);
+    return r * Math.cos(t);
+  };
+};
+
 /** Tore nach regulärer Spielzeit: Der Siegtreffer der Verlängerung zählt nicht zur Stärke. */
 const regular = (m, hockey) => {
   const level = Math.min(m.hs, m.as);
@@ -110,13 +121,7 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
     for (const g of groups) for (const h of g) for (const a of g) if (h !== a && !played.has(`${h}/${a}`)) left.push([h, a]);
   }
 
-  let spare = null;
-  const normal = () => {
-    if (spare != null) { const x = spare; spare = null; return x; }
-    const r = Math.sqrt(-2 * Math.log(1 - rand())), t = 2 * Math.PI * rand();
-    spare = r * Math.sin(t);
-    return r * Math.cos(t);
-  };
+  const normal = normals(rand);
   const poisson = (mean) => { const stop = Math.exp(-mean); let k = 0, p = rand(); while (p > stop) { k++; p *= rand(); } return k; };
 
   const attack = new Float64Array(n), defence = new Float64Array(n);
@@ -236,4 +241,51 @@ export function forecast(league, options) {
     points: Math.round(t.points), ranks: t.ranks.map(short),
     ...(t.stages && Object.fromEntries(Object.entries(t.stages).map(([k, x]) => [k, short(x)]))),
   }]));
+}
+
+/** Chance des Heimteams bei `eh` und `ea` erwarteten Toren, Verlängerung eingerechnet. Dieselben Regeln wie play() oben, nur gerechnet. */
+function homeWins(eh, ea, tie) {
+  const top = 16;
+  const row = (mean) => { const p = [Math.exp(-mean)]; for (let k = 1; k < top; k++) p.push((p[k - 1] * mean) / k); return p; };
+  const h = row(eh), a = row(ea);
+  let win = 0, level = 0;
+  for (let x = 0; x < top; x++) for (let y = 0; y < top; y++) {
+    const p = h[x] * a[y];
+    const moved = Math.abs(x - y) === 1 ? tie : 0;
+    if (x === y) level += p;
+    else { level += p * moved; if (x > y) win += p * (1 - moved); }
+  }
+  return win + (level * eh) / (eh + ea);
+}
+
+/** Chance auf `need` Siege vor dem Gegner. Spiel 1, 3, 5 ... zu Hause. */
+export function seriesWin(atHome, away, need) {
+  const at = (x, y) => {
+    if (x === need) return 1;
+    if (y === need) return 0;
+    const p = (x + y) % 2 ? away : atHome;
+    return p * at(x + 1, y) + (1 - p) * at(x, y + 1);
+  };
+  return at(0, 0);
+}
+
+/** Grundlage für den Playoffbaum in der App: geschätzte Setzliste und Seriensieg-Chancen aller Paarungen. */
+export function bracketOdds(league, chances, { draws = 150, model = MODEL[league.sport] } = {}) {
+  const mean = (slug) => chances[slug].ranks.reduce((s, p, i) => s + p * i, 0);
+  const order = league.teams.map((t) => t.slug).sort((a, b) => mean(a) - mean(b));
+  const at = new Map(league.teams.map((t, i) => [t.slug, i]));
+  const fit = strengths(league, league.matches.filter(counts), model);
+  const normal = normals(random(league.season));
+  const { byes, wins } = league.playoffs;
+  const needs = [...new Set(wins)];
+  const n = order.length;
+  const odds = Object.fromEntries(needs.map((k) => [k, order.map(() => new Array(n).fill(0))]));
+  for (let d = 0; d < draws; d++) {
+    const [attack, defence] = ['attack', 'defence'].map((k) => order.map((s) => fit[k][at.get(s)] + normal() * fit.error[k][at.get(s)]));
+    const home = (i, j) => homeWins(Math.exp(fit.home + attack[i] - defence[j]), Math.exp(fit.away + attack[j] - defence[i]), model.tie);
+    const win = order.map((_, i) => order.map((_, j) => (i === j ? 0.5 : home(i, j))));
+    for (const k of needs) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) odds[k][i][j] += seriesWin(win[i][j], 1 - win[j][i], k) / draws;
+  }
+  for (const k of needs) odds[k] = odds[k].map((r) => r.map((p) => Math.round(p * 1e3) / 1e3));
+  return { order, byes, wins, odds };
 }

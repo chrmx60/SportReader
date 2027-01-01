@@ -8,7 +8,7 @@ import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsd
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
-import { forecast } from './lib/forecast.mjs';
+import { bracketOdds, forecast } from './lib/forecast.mjs';
 import { calendar } from './lib/calendar.mjs';
 import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
 
@@ -106,7 +106,9 @@ for (const cfg of leagues) {
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
-    data.forecast = forecast({ ...(await withXg(data)), playoffs: cfg.playoffs });
+    const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
+    data.forecast = forecast(full);
+    data.bracket = data.forecast && cfg.playoffs ? bracketOdds(full, data.forecast) : undefined;
     for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
