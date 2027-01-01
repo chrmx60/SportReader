@@ -35,16 +35,16 @@ for (const cfg of leagues.filter((l) => (key ? l.key === key : l.provider === 'o
     const teams = [...new Set(matches.flatMap((m) => [m.home, m.away]))].map((slug) => ({ slug, name: slug }));
     const played = teams.map((t) => matches.filter((m) => m.home === t.slug || m.away === t.slug).length);
     if (!teams.length || Math.max(...played) - Math.min(...played) > 2) { console.warn(`${cfg.key} ${season}: unvollständig, übersprungen`); continue; }
-    const league = { ...cfg, season, teams, adjustments: {}, matches, playoffs: false };
+    const league = { ...cfg, season, teams, adjustments: {}, matches, playoffs: undefined };
     const end = standings(league).map((r) => r.slug);
     const first = cfg.split ? matches.filter((m) => m.round <= cfg.split.after) : matches;
     for (const part of [0.25, 0.5, 0.75]) {
       const cut = Math.round(first.length * part);
       const open = { ...league, matches: first.map((m, i) => (i < cut ? m : { ...m, status: 'scheduled', hs: null, as: null })) };
       const table = standings({ ...open, split: undefined }).map((r) => r.slug);
-      for (const f of simulate(open, { runs: 3000 })) for (const g of cfg.goals) {
+      for (const f of simulate(open, { runs: 3000 })) for (const g of cfg.goals.filter((x) => !x.stage)) {
         const from = (g.from ?? 1) - 1;
-        const to = g.title ? 1 : g.to;
+        const to = g.to;
         const hit = (list) => { const i = list.indexOf(f.slug); return i >= from && i < to ? 1 : 0; };
         results.push({ key: cfg.key, p: f.ranks.slice(from, to).reduce((a, b) => a + b, 0), y: hit(end), naive: hit(table) });
       }

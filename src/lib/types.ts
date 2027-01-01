@@ -23,10 +23,11 @@ export interface Match {
 /** Sportarten mit Vereinen und Tabelle */
 export type Sport = 'football' | 'hockey' | 'handball';
 export interface Zone { to: number; label?: string }
-/** Ziel der Saisonprognose: Plätze `from` bis `to`, oder der Titel nach den Playoffs */
-export interface Target { label: string; from?: number; to?: number; title?: boolean; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
+export type Stage = 'quarter' | 'semi' | 'final' | 'title';
+/** Ziel der Saisonprognose: Plätze `from` bis `to`, oder eine Runde der Playoffs */
+export interface Target { label: string; from?: number; to?: number; stage?: Stage; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
 /** Häufigkeit jedes Platzes am Saisonende, erster Platz zuerst */
-export interface Forecast { points: number; ranks: number[]; title?: number }
+export interface Forecast { points: number; ranks: number[]; quarter?: number; semi?: number; final?: number; title?: number }
 export interface League {
   key: string;
   name: string;

@@ -1,5 +1,5 @@
 /**
- * Saisonprognose: Aus den Ergebnissen wird je Verein eine Stärke in Angriff und Abwehr geschätzt,
+ * Saisonprognose: Aus den Ergebnissen der laufenden Saison wird je Verein eine Stärke in Angriff und Abwehr geschätzt,
  * danach wird der Rest der Saison oft durchgespielt. Ausgegeben wird, wie oft ein Ziel erreicht wurde.
  *
  * Das Verfahren (Tore als Poisson-Verteilung mit Angriff, Abwehr und Heimvorteil, Maher 1982) ist üblich.
@@ -10,12 +10,15 @@ import { counts, standings } from '../../src/lib/table.ts';
 
 /**
  * spread: wie weit Vereine einer Liga auseinanderliegen (logarithmisch).
- * drift: wie stark sich ein Verein bis zum Saisonende noch verändert.
+ * drift: wie stark er sich bis zum Saisonende noch verändert.
  * tie: Anteil der knappen Siege, die in Wahrheit unentschieden nach regulärer Spielzeit stehen.
+ * half: nach so vielen Tagen zählt ein Spiel nur noch halb.
+ * xg: Gewicht der erwarteten Tore, wo es sie gibt. single: eine Stärke statt Angriff und Abwehr.
+ * Gemeinsame Werte je Sportart, nicht je Liga: Sonst wären sie nur auf wenige Saisons abgestimmt.
  */
 export const MODEL = {
-  football: { spread: 0.25, drift: 0.1, tie: 0.07 },
-  hockey: { spread: 0.2, drift: 0.02, tie: 0.15 },
+  football: { spread: 0.25, drift: 0.1, tie: 0.07, half: 240, single: true },
+  hockey: { spread: 0.2, drift: 0.02, tie: 0.15, xg: 0.5 },
 };
 
 /** Kleiner Zufallsgenerator mit festem Startwert: Ohne neues Ergebnis ändert sich keine Zahl. */
@@ -36,30 +39,41 @@ const regular = (m, hockey) => {
 };
 
 /** Wahrscheinlichste Stärken, zur Mitte der Liga gezogen, solange wenige Spiele vorliegen. */
-export function strengths(league, matches, { spread, drift }) {
+export function strengths(league, matches, { spread, drift, half, xg = 0, single }) {
+  const hockey = league.sport === 'hockey';
   const at = new Map(league.teams.map((t, i) => [t.slug, i]));
   const n = at.size;
-  const games = matches.map((m) => [at.get(m.home), at.get(m.away), ...regular(m, league.sport === 'hockey')]);
-  const attack = new Float64Array(n);
-  const defence = new Float64Array(n);
+  const last = Math.max(...matches.map((m) => Date.parse(m.utc)));
+  // Erwartete Tore auf das Niveau der echten Tore bringen
+  const known = matches.filter((m) => m.xg);
+  const scale = known.reduce((s, m) => s + regular(m, hockey)[0] + regular(m, hockey)[1], 0) / (known.reduce((s, m) => s + m.xg[0] + m.xg[1], 0) || 1);
+  const games = matches.map((m) => {
+    const goals = regular(m, hockey).map((g, i) => (xg && m.xg ? (1 - xg) * g + xg * scale * m.xg[i] : g));
+    return [at.get(m.home), at.get(m.away), ...goals, half ? 0.5 ** ((last - Date.parse(m.utc)) / 864e5 / half) : 1];
+  });
+  const attack = new Float64Array(n), defence = new Float64Array(n);
   const prior = 1 / spread ** 2;
-  let home = Math.log((games.reduce((s, g) => s + g[2], 0) + 1) / (games.length + 1));
-  let away = Math.log((games.reduce((s, g) => s + g[3], 0) + 1) / (games.length + 1));
+  const weight = games.reduce((s, g) => s + g[4], 0);
+  let home = Math.log((games.reduce((s, g) => s + g[2] * g[4], 0) + 1) / (weight + 1));
+  let away = Math.log((games.reduce((s, g) => s + g[3] * g[4], 0) + 1) / (weight + 1));
   const error = { attack: new Float64Array(n), defence: new Float64Array(n) };
   for (let step = 0; step < 60; step++) {
     const sum = { h: 0, a: 0, gh: 0, ga: 0 };
     const scored = new Float64Array(n), toScore = new Float64Array(n), conceded = new Float64Array(n), toConcede = new Float64Array(n);
-    for (const [h, a, x, y] of games) {
-      const eh = Math.exp(home + attack[h] - defence[a]);
-      const ea = Math.exp(away + attack[a] - defence[h]);
-      sum.h += eh; sum.a += ea; sum.gh += x; sum.ga += y;
-      scored[h] += x; toScore[h] += eh; conceded[a] += x; toConcede[a] += eh;
-      scored[a] += y; toScore[a] += ea; conceded[h] += y; toConcede[h] += ea;
+    for (const [h, a, x, y, w] of games) {
+      const eh = w * Math.exp(home + attack[h] - defence[a]);
+      const ea = w * Math.exp(away + attack[a] - defence[h]);
+      sum.h += eh; sum.a += ea; sum.gh += w * x; sum.ga += w * y;
+      scored[h] += w * x; toScore[h] += eh; conceded[a] += w * x; toConcede[a] += eh;
+      scored[a] += w * y; toScore[a] += ea; conceded[h] += w * y; toConcede[h] += ea;
     }
     if (games.length) { home += Math.log((sum.gh + 1) / (sum.h + 1)); away += Math.log((sum.ga + 1) / (sum.a + 1)); }
     for (let i = 0; i < n; i++) {
-      attack[i] += 0.5 * (scored[i] - toScore[i] - attack[i] * prior) / (toScore[i] + prior);
-      defence[i] += 0.5 * (toConcede[i] - conceded[i] - defence[i] * prior) / (toConcede[i] + prior);
+      const up = scored[i] - toScore[i] - attack[i] * prior;
+      const down = toConcede[i] - conceded[i] - defence[i] * prior;
+      const both = (up + down) / (toScore[i] + toConcede[i] + 2 * prior);
+      attack[i] += 0.5 * (single ? both : up / (toScore[i] + prior));
+      defence[i] += 0.5 * (single ? both : down / (toConcede[i] + prior));
       error.attack[i] = Math.sqrt(1 / (toScore[i] + prior) + drift ** 2);
       error.defence[i] = Math.sqrt(1 / (toConcede[i] + prior) + drift ** 2);
     }
@@ -69,7 +83,7 @@ export function strengths(league, matches, { spread, drift }) {
 
 /**
  * Spielt die Saison `runs`-mal zu Ende. Ergebnis je Verein: Häufigkeit jedes Platzes,
- * mittlere Punktzahl und, in der DEL, Häufigkeit des Titels nach den Playoffs.
+ * mittlere Punktzahl und, in Ligen mit Playoffs, wie oft er Viertelfinale, Halbfinale, Finale und Titel erreicht.
  */
 export function simulate(league, { runs = 10000, model = MODEL[league.sport], seed = league.season } = {}) {
   const hockey = league.sport === 'hockey';
@@ -127,7 +141,9 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
 
   const ranks = teams.map(() => new Int32Array(n));
   const total = new Float64Array(n);
-  const titles = new Int32Array(n);
+  const stages = league.playoffs ? teams.map(() => ({ quarter: 0, semi: 0, final: 0, title: 0 })) : null;
+  const real = seriesScore(league);
+  const live = { score: (a, b) => real(teams[a], teams[b]), reach: (i, stage) => stages[i][stage]++ };
   for (let run = 0; run < runs; run++) {
     pts.set(base.pts); gf.set(base.gf); ga.set(base.ga);
     for (let i = 0; i < n; i++) {
@@ -146,33 +162,56 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
       });
     } else final = order([...all]);
     final.forEach((i, r) => { ranks[i][r]++; total[i] += pts[i]; });
-    if (league.playoffs) titles[playoffs(final, play)]++;
+    if (stages) playoffs(final, play, league.playoffs, live);
   }
   return teams.map((slug, i) => ({
-    slug, points: total[i] / runs, ranks: [...ranks[i]].map((x) => x / runs), title: (league.playoffs ? titles[i] : ranks[i][0]) / runs,
+    slug, points: total[i] / runs, ranks: [...ranks[i]].map((x) => x / runs),
+    stages: stages ? Object.fromEntries(Object.entries(stages[i]).map(([k, x]) => [k, x / runs])) : undefined,
   }));
 }
 
+const stageOf = { 8: 'quarter', 4: 'semi', 2: 'final', 1: 'title' };
+
 /**
- * Playoffs der DEL: 7 gegen 10 und 8 gegen 9 auf zwei Siege, ab dem Viertelfinale auf vier.
+ * Playoffs im Ligasystem: { byes, wins } aus config/leagues.json. Die ersten `byes` Plätze steigen eine Runde später ein,
+ * `wins` nennt je Runde die nötigen Siege, daraus ergibt sich auch die Zahl der Teilnehmer.
+ * DEL: 7 gegen 10 und 8 gegen 9 auf zwei Siege, ab dem Viertelfinale auf vier.
  * In jeder Runde trifft der Beste auf den Schlechtesten. Der Bessere beginnt zu Hause, dann im Wechsel.
+ * score: schon gespielte Partien einer Serie, [Siege des ersten, Siege des zweiten]. reach(verein, runde) meldet, wer weiterkommt.
  */
-export function playoffs(table, play) {
-  const series = (a, b, wins) => {
-    let x = 0, y = 0;
-    for (let g = 0; x < wins && y < wins; g++) {
-      const [h, w] = g % 2 ? play(b, a) : play(a, b);
-      if (g % 2 ? w > h : h > w) x++; else y++;
-    }
-    return x === wins ? a : b;
-  };
+export function playoffs(table, play, { byes, wins }, { score = () => [0, 0], reach = () => {} } = {}) {
   const seed = new Map(table.map((t, i) => [t, i]));
-  let field = [...table.slice(0, 6), series(table[6], table[9], 2), series(table[7], table[8], 2)];
-  while (field.length > 1) {
+  const series = (a, b, need) => {
+    let [x, y] = score(a, b);
+    while (x < need && y < need) {
+      const away = (x + y) % 2;
+      const [h, w] = away ? play(b, a) : play(a, b);
+      if (away ? w > h : h > w) x++; else y++;
+    }
+    return x === need ? a : b;
+  };
+  const round = (field, need) => {
     field.sort((a, b) => seed.get(a) - seed.get(b));
-    field = field.slice(0, field.length / 2).map((t, i) => series(t, field[field.length - 1 - i], 4));
-  }
+    return field.slice(0, field.length / 2).map((t, i) => series(t, field[field.length - 1 - i], need));
+  };
+  const size = 2 ** (wins.length - (byes ? 1 : 0));
+  const first = byes ? [...table.slice(0, byes), ...round(table.slice(byes, 2 * size - byes), wins[0])] : table.slice(0, size);
+  let field = first;
+  const note = () => field.forEach((t) => stageOf[field.length] && reach(t, stageOf[field.length]));
+  note();
+  for (const need of wins.slice(byes ? 1 : 0)) { field = round(field, need); note(); }
   return field[0];
+}
+
+/** Siege je Serie aus den schon gespielten Playoffs. Zwei Vereine treffen sich je Saison höchstens in einer Serie. */
+function seriesScore(league) {
+  const won = new Map();
+  for (const m of league.matches) {
+    if (m.status !== 'final' || counts(m)) continue;
+    const [w, l] = m.hs > m.as ? [m.home, m.away] : [m.away, m.home];
+    won.set(`${w}/${l}`, (won.get(`${w}/${l}`) ?? 0) + 1);
+  }
+  return (a, b) => [won.get(`${a}/${b}`) ?? 0, won.get(`${b}/${a}`) ?? 0];
 }
 
 const EARLY = 5; // Spiele je Verein, vorher sagen die Ergebnisse zu wenig
@@ -182,9 +221,19 @@ export function forecast(league, options) {
   const open = league.matches.some((m) => m.status !== 'final' && /spieltag/i.test(m.roundName ?? 'Spieltag'));
   const played = standings({ ...league, split: undefined }).map((r) => r.played);
   const rounds = league.split ? league.split.after + 2 * (league.split.size - 1) : 0;
-  if ((!open && Math.min(...played) >= rounds) || Math.min(...played) < EARLY) return undefined;
+  const least = Math.min(...played);
+  if (least < EARLY) return undefined;
+  if (!open && least >= rounds) {
+    // Nach der Hauptrunde geht es nur weiter, bis ein Verein das Finale gewonnen hat.
+    if (!league.playoffs) return undefined;
+    const need = league.playoffs.wins.at(-1);
+    const real = seriesScore(league);
+    const finals = league.matches.filter((m) => /^finale/i.test(m.roundName ?? '') && m.status === 'final');
+    if (finals.some((m) => Math.max(...real(m.home, m.away)) >= need)) return undefined;
+  }
   const short = (x) => Math.round(x * 1e4) / 1e4;
   return Object.fromEntries(simulate(league, options).map((t) => [t.slug, {
-    points: Math.round(t.points), ranks: t.ranks.map(short), title: league.playoffs ? short(t.title) : undefined,
+    points: Math.round(t.points), ranks: t.ranks.map(short),
+    ...(t.stages && Object.fromEntries(Object.entries(t.stages).map(([k, x]) => [k, short(x)]))),
   }]));
 }

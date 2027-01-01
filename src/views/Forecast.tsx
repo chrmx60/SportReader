@@ -6,7 +6,7 @@ import { Info, Logo, Menu } from '../ui/parts';
 import type { ViewProps } from './Team';
 import './forecast.css';
 
-const chance = (f: Values, t: Target) => (t.title ? f.title ?? 0 : f.ranks.slice((t.from ?? 1) - 1, t.to).reduce((a, b) => a + b, 0));
+const chance = (f: Values, t: Target) => (t.stage ? f[t.stage] ?? 0 : f.ranks.slice((t.from ?? 1) - 1, t.to).reduce((a, b) => a + b, 0));
 const allowed = (team: Team, t: Target) => t.reserves !== false || !/ II$/.test(team.name);
 /** Nie 0 oder 100 %, solange gespielt wird: Genauer ist eine Schätzung nicht. */
 const percent = (p: number) => (p < 0.01 ? '< 1 %' : p > 0.99 ? '> 99 %' : `${num(p * 100, 0)} %`);
@@ -55,7 +55,7 @@ export function Forecast({ slug, league }: ViewProps) {
           <div class="toolbar">
             <h2>Geschätzte Chancen</h2>
             <Info title="Prognose">
-              <p>Der Rest der Saison wird 10.000-mal durchgespielt. Grundlage sind alle bisherigen Ergebnisse, nicht aber Verletzungen oder Wechsel.</p>
+              <p>Der Rest der Saison wird 10.000-mal durchgespielt. Grundlage sind die Ergebnisse dieser Saison, in der DEL auch die Schüsse. Verletzungen und Wechsel fehlen.</p>
               <p>An früheren Saisons geprüft: Was hier mit 70 % steht, trat dort auch in rund 7 von 10 Fällen ein.</p>
               {league.key === 'regio-bayern' && <p>Der Meister steigt nicht direkt auf, sondern spielt gegen den Meister der Regionalliga Nord.</p>}
             </Info>
@@ -63,7 +63,7 @@ export function Forecast({ slug, league }: ViewProps) {
           <div class="list">{goals.filter((g) => allowed(league.teams.find((t) => t.slug === slug)!, g)).map((g) => <div key={g.label} class="row"><span>{g.label}</span><b>{percent(chance(own, g))}</b></div>)}</div>
         </section>
       )}
-      {own && <section><h2>Platz am Saisonende</h2><Places key={slug} values={own} league={league} /></section>}
+      {own && Math.max(...own.ranks) < 1 && <section><h2>Platz am Saisonende</h2><Places key={slug} values={own} league={league} /></section>}
       <section>
         <div class="toolbar"><h2>Alle Vereine</h2><Menu label="Ziel" value={which} onChange={setWhich} options={goals.map((g, i) => ({ value: String(i), label: g.label }))} /></div>
         <table class="standings">

@@ -66,6 +66,18 @@ const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
 // Die freie Quelle drosselt schnell: Alle Ligen von dort teilen sich die Abrufe eines Laufs.
 const PER_LEAGUE = Math.max(2, Math.floor(16 / leagues.filter((l) => l.provider === 'thesportsdb').length));
 const index = [];
+/** Erwartete Tore der DEL aus der Statistik des letzten Laufs */
+async function withXg(league) {
+  if (league.key !== 'del') return league;
+  const xg = new Map();
+  for (const t of league.teams) {
+    const log = await read(`log/del/${t.slug}.json`);
+    if (log?.season !== league.season) continue;
+    const [own, other] = ['xgf', 'xga'].map((c) => log.tcols.indexOf(c));
+    for (const g of Object.values(log.games)) if (g.home && g.t[own] + g.t[other] > 0) xg.set(`${t.slug}/${g.opp}/${g.date}`, [g.t[own], g.t[other]]);
+  }
+  return { ...league, matches: league.matches.map((m) => ({ ...m, xg: xg.get(`${m.home}/${m.away}/${m.utc.slice(0, 10)}`) })) };
+}
 const failed = [];
 
 for (const cfg of leagues) {
@@ -97,7 +109,7 @@ for (const cfg of leagues) {
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
-    data.forecast = cfg.goals && forecast({ ...data, playoffs: cfg.playoffs });
+    data.forecast = cfg.goals && forecast({ ...(await withXg(data)), playoffs: cfg.playoffs });
     for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
