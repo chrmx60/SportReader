@@ -37,6 +37,14 @@ Dieselben Zeilen Spiel für Spiel. Aus ihnen entstehen die Summen, deshalb nicht
 
 Schusskarte: `p` je Spieler, `t` je Team, `a` gegen das Team. Feld = Spalte × 15 + Reihe, 2 × 2 Meter in der Angriffshälfte, Wert `[Versuche, Tore]` ohne geblockte Schüsse.
 
+## Frühere Saisons
+
+`stats/del-<jahr>.json`, `players/del-<jahr>.json` und `shots/del-<jahr>.json` haben dasselbe Format wie die laufende Saison, `<jahr>` ist das Jahr des Saisonbeginns. In `stats` kommen `teams` (die Vereine von damals) und `results` (Werte aus den Ergebnissen) dazu. Jede Saison wird einmal berechnet und dann nicht mehr angefasst. Nur die Hauptrunde zählt.
+
+Die erste Saison ist 2021/22. Davor fehlen in der Quelle die Wechsel und damit alle Werte bei 5 gegen 5, vor 2018/19 auch die Eiszeiten.
+
+`career/del.json` enthält die Saisonsummen der heutigen Spieler: `{ cols, seasons: [{ season, xgScale, p, k }] }`, neueste Saison zuerst, je Spieler `{ team, v }`.
+
 ## Herkunft
 
 Spieldaten der PENNY DEL. Das Impressum der Liga erlaubt Kopien nur privat und nichtkommerziell. Veröffentlicht werden deshalb berechnete Werte mit Quellenangabe, keine Rohdaten. Gegenprobe am 1.1.2027: Tore, Vorlagen, Schüsse, Eiszeit und Bullys stimmen mit den Saisonsummen der Liga überein. Nach einem Vereinswechsel zählt die Liga je Verein, die App zusammen.

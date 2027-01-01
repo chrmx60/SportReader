@@ -37,6 +37,10 @@ const rows = [
   ['iserlohn', 'Iserlohn Roosters', 'Iserlohn', '#003E7E #FFD100', ''],
   ['schwenningen', 'Schwenninger Wild Wings', 'Schwenningen', '#0056A4 #FFFFFF', ''],
   ['krefeld', 'Krefeld Pinguine', 'Krefeld', '#111111 #FFD100', ''],
+  // frühere DEL-Vereine, für ältere Saisons in der Statistik
+  ['duesseldorfer-eg', 'Düsseldorfer EG', 'Düsseldorf', '#E2001A #FFD700', ''],
+  ['dresdner-eisloewen', 'Dresdner Eislöwen', 'Dresden', '#0B4DA2 #FFFFFF', ''],
+  ['bietigheim-steelers', 'Bietigheim Steelers', 'Bietigheim', '#00843D #FFFFFF', 'SC Bietigheim-Bissingen'],
   ['loewen-frankfurt', 'Löwen Frankfurt', 'Frankfurt', '#12284B #E87722', ''],
   ['wolfsburg-grizzlys', 'Grizzlys Wolfsburg', 'Wolfsburg', '#F58220 #111111', ''],
   // Bundesliga Österreich

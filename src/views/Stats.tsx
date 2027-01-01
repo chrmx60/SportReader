@@ -21,7 +21,7 @@ export function Stats({ slug, league }: ViewProps) {
   if (rich === undefined) return null;
   const players = !!rich || !!scorers?.list.length;
   const at = part === 'players' && !players ? 'team' : part;
-  const compare = (kind: 'skaters' | 'goalies' | 'scorers', id: string) => { prepare(league.key, kind, id); go('compare'); scrollTo(0, 0); };
+  const compare = (kind: 'skaters' | 'goalies' | 'scorers', ids: string[]) => { prepare(league.key, kind, ids); go('compare'); scrollTo(0, 0); };
   return (
     <div class="stats">
       <Segments label="Ansicht" value={at} onChange={go}

@@ -85,3 +85,16 @@
 .lines td, .lines thead th + th { padding-left: 14px; }
 .lines tbody th { width: 99%; text-align: left; white-space: normal; padding: 10px 0; }
 .lines tbody th > span { display: flex; align-items: center; gap: 12px; }
+
+/* Verlauf über die Saisons */
+.career { display: flex; gap: 8px; margin: 12px 0 20px; font-variant-numeric: tabular-nums; }
+.career li { flex: 1 1 0; min-width: 0; max-width: 96px; display: grid; justify-items: center; gap: 6px; }
+.career b { font-weight: 600; font-size: 0.882rem; white-space: nowrap; }
+.career small { white-space: nowrap; font-size: 0.765rem; }
+.bar-box { position: relative; width: 100%; max-width: 40px; height: 96px; }
+.bar-box i { position: absolute; left: 0; right: 0; min-height: 2px; border-radius: 4px; background: var(--secondary); opacity: 0.35; transition: height 0.35s var(--spring), bottom 0.35s var(--spring); }
+.bar-box .now { background: var(--accent); opacity: 1; }
+.pick-name small { display: block; font-weight: 400; }
+.waiting { opacity: 0.4; transition: opacity 0.2s; }
+.stats .metric-bar { min-height: 44px; }
+.sheet .toolbar:empty { display: none; }
