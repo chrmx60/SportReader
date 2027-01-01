@@ -1,7 +1,7 @@
 name: Takt
 # GitHub startet geplante Läufe unzuverlässig, bei neuen Repositorys oft gar nicht.
 # Deshalb stößt jeder Datenlauf diesen Ablauf an. Er wartet über die Umgebung "takt"
-# (Settings > Environments > takt > Wait timer: 20 Minuten) und startet dann den nächsten Datenlauf.
+# (Settings > Environments > takt > Wait timer, seit 1.1.2027 auf 15 Minuten) und startet dann den nächsten Datenlauf.
 # Die Wartezeit belegt keinen Server.
 on:
   workflow_dispatch:

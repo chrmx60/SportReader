@@ -17,7 +17,6 @@ import './search.css';
 
 const POS: Record<string, string> = { G: 'Tor', D: 'Abwehr', M: 'Mittelfeld', F: 'Angriff' };
 type Part = 'numbers' | 'profile';
-let lastPart: Part = 'numbers';
 const dateLong = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const age = (born: string, now = new Date()) => now.getFullYear() - Number(born.slice(0, 4)) - (now.toISOString().slice(5, 10) < born.slice(5, 10) ? 1 : 0);
 
@@ -41,26 +40,29 @@ export function Player({ id }: { id: string }) {
   const s = useStore();
   const found = useProfile(id);
   const d = found.data;
+  const [photo, setPhoto] = useState(false);
   const home = d?.entry && teamOf(s, d.entry.team)?.slug;
   useEffect(() => { if (home) replace(playerUrl(home, id)); }, [home]);
   return (
     <main class="page">
       <header class="page-head"><button type="button" class="icon-button" aria-label="Zurück" onClick={back}><Icon name="back" size={22} /></button></header>
-      {found.failed || (d && !d.entry && !d.profile) ? <Empty title="Spieler nicht gefunden" /> : d && !home ? <><Head d={d} /><About d={d} /></> : <Loading />}
+      {found.failed || (d && !d.entry && !d.profile) ? <Empty title="Spieler nicht gefunden" /> : d && !home ? <><Head d={d} onPhoto={setPhoto} /><About d={d} photo={photo} /></> : <Loading />}
     </main>
   );
 }
 
 /** Spieler im Verein: oben wer er ist, darunter Zahlen oder Steckbrief. */
-export function PlayerPage({ id, slug, league, year }: { id: string; slug: string; league?: League; year?: string }) {
-  return league ? <Page id={id} slug={slug} league={league} year={year} /> : <Loading />;
+interface PageProps { /** aus dem Kader kommt man zum Steckbrief, sonst zu den Zahlen */ start: Part; id: string; year?: string; slug: string }
+export function PlayerPage({ league, ...p }: PageProps & { league?: League }) {
+  return league ? <Page {...p} league={league} /> : <Loading />;
 }
-function Page({ id, slug, league, year }: { id: string; slug: string; league: League; year?: string }) {
+function Page({ id, slug, league, year, start }: PageProps & { league: League }) {
   const found = useProfile(id);
   const d = found.data;
   const match = useMemo(() => d && ((e: Entity) => d.ids.has(e.id) || (!!d.entry && e.id.includes('/') && e.team === d.entry.team && sameName(e.name, d.squad!)?.id === d.id)), [d]);
   const numbers = useNumbers(league, match ?? undefined, year);
-  const [chosen, setChosen] = useState<Part>(lastPart);
+  const [photo, setPhoto] = useState(false);
+  const [chosen, setChosen] = useState<Part>(start);
   if (found.failed) return <Empty title="Spieler nicht gefunden" />;
   if (!d || numbers === undefined) return <Loading />;
   const known = !!d.entry || !!d.profile;
@@ -68,29 +70,29 @@ function Page({ id, slug, league, year }: { id: string; slug: string; league: Le
   const part = !numbers ? 'profile' : !known ? 'numbers' : chosen;
   return (
     <>
-      <Head d={d} name={numbers?.entity.name} info={numbers?.info} />
-      {numbers && known && <Segments label="Ansicht" value={part} onChange={(p) => { lastPart = p; setChosen(p); }} options={[{ value: 'numbers', label: 'Statistik' }, { value: 'profile', label: 'Steckbrief' }]} />}
-      {part === 'numbers' ? <PlayerNumbers of={numbers!} slug={slug} league={league} year={year} /> : <div class="about"><About d={d} /></div>}
+      <Head d={d} name={numbers?.entity.name} info={numbers?.info} onPhoto={setPhoto} />
+      {numbers && known && <Segments label="Ansicht" value={part} onChange={setChosen} options={[{ value: 'numbers', label: 'Statistik' }, { value: 'profile', label: 'Steckbrief' }]} />}
+      {part === 'numbers' ? <PlayerNumbers of={numbers!} slug={slug} league={league} year={year} /> : <div class="about"><About d={d} photo={photo} /></div>}
     </>
   );
 }
 
 type Found = NonNullable<ReturnType<typeof useProfile>['data']>;
-function Head({ d, name, info }: { d: Found; name?: string; info?: { pos: string; no: number | null; born: string } }) {
+function Head({ d, name, info, onPhoto }: { onPhoto: (there: boolean) => void; d: Found; name?: string; info?: { pos: string; no: number | null; born: string } }) {
   const pos = d.entry?.pos ?? info?.pos, no = d.entry?.no ?? info?.no, born = d.entry?.born ?? d.profile?.born ?? info?.born;
   const title = d.entry?.name ?? d.profile?.name ?? name ?? '';
   return (
     <div class="person">
-      <Photo profile={d.profile} name={title} />
+      <Photo profile={d.profile} name={title} onPhoto={onPhoto} />
       <div>
         <h1>{title}</h1>
-        <p>{[pos && POS[pos], no && `Nummer ${no}`, born && `${age(born)} Jahre`].filter(Boolean).join(', ')}</p>
+        <p>{[pos && POS[pos], no && `Nummer\u00a0${no}`, born && `${age(born)}\u00a0Jahre`].filter(Boolean).join(', ')}</p>
       </div>
     </div>
   );
 }
 
-function About({ d }: { d: Found }) {
+function About({ d, photo }: { d: Found; photo: boolean }) {
   const s = useStore();
   const text = useLoad(d?.article, () => article(d!.article!));
   const old = useLoad(d && isItem(d.id) ? `m:${d.id}` : null, () => mates(d!.id));
@@ -108,7 +110,7 @@ function About({ d }: { d: Found }) {
   const short = (n?: string) => n?.replace('Vereinigte Staaten', 'USA').replace('Vereinigtes Königreich', 'Großbritannien');
   const nations = [...new Set([...(profile?.nations ?? []), nationName(entry?.nation)].map(short).filter(Boolean))];
   const facts: [string, string | undefined][] = [
-    ['Geboren', born && `${dateLong.format(new Date(born))} (${age(born)})`],
+    ['Geboren', born && dateLong.format(new Date(born))],
     ['Geburtsort', place],
     ['Nationalität', nations.join(', ')],
     ['Größe', profile?.height ? `${profile.height} cm` : undefined],
@@ -144,7 +146,7 @@ function About({ d }: { d: Found }) {
         </section>
       )}
       <Links links={outside(name, entry, profile, hockey)} />
-      <Credit image={profile?.image} text={!!text.data} />
+      <Credit image={photo ? profile?.image : undefined} text={!!text.data} />
       {all && (
         <Sheet title={all === 'mates' ? 'Frühere Mitspieler' : 'Erfolge'} onClose={() => setAll(null)}>
           <ul class="list" onClick={(e) => (e.target as Element).closest('a') && setAll(null)}>
@@ -156,10 +158,12 @@ function About({ d }: { d: Found }) {
   );
 }
 
-function Photo({ profile, name }: { profile?: Profile | null; name: string }) {
-  const [broken, setBroken] = useState(false);
-  if (!profile?.image || broken) return null;
-  return <img class="portrait" src={`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(profile.image)}?width=330`} alt={name} onError={() => setBroken(true)} />;
+/** Commons bremst bei vielen Aufrufen, deshalb ein zweiter Versuch. */
+function Photo({ profile, name, onPhoto }: { profile?: Profile | null; name: string; onPhoto: (there: boolean) => void }) {
+  const [tries, setTries] = useState(0);
+  if (!profile?.image || tries > 1) return null;
+  return <img key={tries} class="portrait" src={`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(profile.image)}?width=330`} alt={name}
+    onLoad={() => onPhoto(true)} onError={() => { if (tries) setTries(2); else setTimeout(() => setTries(1), 2500); }} />;
 }
 
 const span = ({ f, t }: Stint) => (f && t && f !== t ? `${f} bis ${t}` : f && !t ? `seit ${f}` : !f && t ? `bis ${t}` : f ? String(f) : '');

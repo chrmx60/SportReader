@@ -22,7 +22,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - **Die Vereinsfarbe ist der Auftritt des Vereins.** Sie füllt genau zwei Flächen: die Karte auf der Startseite und den Kopf des Vereins. Immer einfarbig, nie als Verlauf oder Randstreifen. `clubStyle()` wählt lesbare Schrift dazu.
 - Im Verein ist die Vereinsfarbe zugleich der Akzent, in der Helligkeit an Hell und Dunkel angepasst.
 - **Logos** stehen immer über `<Logo>`: unverzerrt, auf Farbe und im Dunkeln in einer hellen Scheibe.
-- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), nirgends sonst gibt es gefüllte Kapseln. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen.
+- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), keine andere Statusangabe ist eine gefüllte Kapsel. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen.
 - Grün und Rot stehen nur für Sieg und Niederlage und tragen immer einen Buchstaben (S, U, N). Auf Vereinsfarbe steht nur der Buchstabe.
 - Textkontrast mindestens 4,5:1, in hell und dunkel getrennt geprüft.
 - Stehen zwei Teams nebeneinander, trägt der Verein der Ansicht die Vereinsfarbe und der Gegner Grau. So bleibt Rot gegen Rot unterscheidbar.
@@ -38,7 +38,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 ## 5. Navigation
 
 - Startseite, darunter je Verein eine eigene Ansicht. Vereine werden nie in einer Ansicht gemischt.
-- Fünf Tabs nur im Verein, Symbol und ein Wort. „Zurück“ führt aus dem Verein, nicht durch die Tabs.
+- Fünf Tabs nur im Verein, Symbol und ein Wort. Tabs zählen nicht als Schritt: „Zurück“ führt von einem Tab zur Ansicht davor, meist zur Startseite.
 - Nur „Aktuell“ hat den großen Kopf, er schrumpft beim Scrollen zur Leiste. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
 - **Unterseiten** (Kader, Spieler, Spiel) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
 - **Seite oder Sheet:** Was man teilen, weiter antippen oder von mehreren Orten erreichen kann, ist eine Unterseite. Ein Sheet ist für Auswahl, Hinweis und einzelnen Wert.

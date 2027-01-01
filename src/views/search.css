@@ -6,7 +6,7 @@
 .person { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
 .person h1 { font-size: 1.647rem; overflow-wrap: anywhere; }
 .person p { margin-top: 4px; color: var(--secondary); }
-.portrait { flex: none; width: 96px; height: 120px; border-radius: 20px; object-fit: cover; object-position: 50% 15%; background: var(--fill); }
+.portrait { color: transparent; flex: none; width: 96px; height: 120px; border-radius: 20px; object-fit: cover; object-position: 50% 15%; background: var(--fill); }
 
 .facts .row { justify-content: space-between; align-items: baseline; }
 .facts dt { flex: none; color: var(--secondary); }
