@@ -1,7 +1,7 @@
 name: Daten aktualisieren
 on:
   schedule:
-    - cron: '7,27,47 * * * *'
+    - cron: '11,31,51 * * * *'
   workflow_dispatch:
     inputs:
       all_news:
@@ -13,6 +13,7 @@ on:
     paths: ['config/**', 'scripts/**', 'src/lib/openliga.ts', '.github/workflows/data.yml']
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: data
 jobs:
@@ -42,3 +43,8 @@ jobs:
           git add -A
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Stand $(date -u +%FT%RZ)"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" data
+      - name: Nächsten Lauf vormerken
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run takt.yml --repo "${{ github.repository }}"
