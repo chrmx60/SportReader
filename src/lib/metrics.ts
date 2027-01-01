@@ -1,4 +1,5 @@
 import type { Values } from './teamstats';
+import type { Sport } from './types';
 
 export type Kind = 'p' | 'k' | 't';
 export interface Metric {
@@ -156,7 +157,9 @@ export const SCORER: Metric[] = [
   { id: 'open', label: 'Führungstreffer', group: 'Tore', format: 'n', value: (v) => v.open },
   { id: 'late', label: 'Ab der 76. Minute', group: 'Tore', format: 'n', value: (v) => v.late },
 ];
-export const teamMetrics = (sport: 'football' | 'hockey') => [...RESULTS, ...(sport === 'hockey' ? HOCKEY : FOOTBALL)];
+/* Im Handball fallen rund 30 Tore je Team: „Zu null“ gibt es nicht, drei Tore Vorsprung sind normal. */
+const HANDBALL = RESULTS.filter((m) => !['clean', 'blank', 'big'].includes(m.id));
+export const teamMetrics = (sport: Sport) => (sport === 'handball' ? HANDBALL : [...RESULTS, ...(sport === 'hockey' ? HOCKEY : FOOTBALL)]);
 
 const de = (n: number, d: number) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 export function show(m: Metric, n: number | null): string {

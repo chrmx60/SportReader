@@ -7,6 +7,7 @@ import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsdb.mjs';
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
+import { bingText, bingUrl } from './lib/bing.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 import { bracketOdds, forecast } from './lib/forecast.mjs';
 import { calendar } from './lib/calendar.mjs';
@@ -46,7 +47,7 @@ async function load(cfg, year, previous) {
     return { matches: raw.map((m) => fromOpenLiga(m)), roundsAt: undefined };
   }
   const prev = previous?.season === year ? previous : null;
-  const rounds = roundsToFetch(prev, cfg.rounds);
+  const rounds = roundsToFetch(prev, cfg.rounds, Date.now(), PER_LEAGUE);
   const fresh = new Map();
   for (const r of rounds) {
     try {
@@ -62,6 +63,8 @@ async function load(cfg, year, previous) {
 }
 
 const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
+// Die freie Quelle drosselt schnell: Alle Ligen von dort teilen sich die Abrufe eines Laufs.
+const PER_LEAGUE = Math.max(2, Math.floor(16 / leagues.filter((l) => l.provider === 'thesportsdb').length));
 const index = [];
 /** Erwartete Tore der DEL aus der Statistik des letzten Laufs */
 async function withXg(league) {
@@ -107,7 +110,7 @@ for (const cfg of leagues) {
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
-    data.forecast = forecast(full);
+    data.forecast = cfg.goals && forecast(full);
     data.bracket = data.forecast && cfg.playoffs ? bracketOdds(full, data.forecast) : undefined;
     for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
@@ -124,7 +127,7 @@ await write('index.json', { updatedAt: stamp, leagues: index });
 // Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.
 const entries = index.flatMap((l) => l.teams.map((team) => ({ team, league: leagues.find((c) => c.key === l.key) })));
 const rest = entries.filter((e) => !priority.includes(e.team.slug));
-const SLICES = 9;
+const SLICES = Math.ceil(rest.length / 11); // elf Vereine pro Lauf, egal wie viele Ligen dazukommen
 const slot = Math.floor(now.getTime() / (20 * 6e4)) % SLICES;
 const todo = [];
 let extra = 12; // Vereine ganz ohne News vorziehen, etwa Aufsteiger
@@ -135,24 +138,9 @@ for (const [i, e] of rest.entries()) {
 todo.unshift(...entries.filter((e) => priority.includes(e.team.slug)));
 
 const cache = new Map();
-/** Bing antwortet unter Last mit einer leeren Seite statt mit einem Fehler. */
-async function bingText(url) {
-  for (let i = 0; i < 3; i++) {
-    const body = await get(url, { as: 'text', tries: 2 });
-    if (body.includes('<rss')) return body;
-    await sleep(4000 * (i + 1));
-  }
-  throw new Error('leere Antwort');
-}
 const fetchText = (url) => cache.get(url) ?? cache.set(url, get(url, { as: 'text', tries: 2 })).get(url);
 
 const RULES = 2; // hochzählen, wenn die Vereinsprüfung strenger wird: alte Treffer werden dann neu geprüft
-const bingUrl = ({ q, order, lang }) => {
-  const p = new URLSearchParams({ q, format: 'rss', setlang: lang ?? 'de', cc: lang === 'en' ? 'us' : 'de' });
-  if (order !== 'best') p.set('qft', 'sortbydate="1"');
-  return `https://www.bing.com/news/search?${p}`;
-};
-
 for (const { team, league } of todo) {
   const file = `news/${team.slug}.json`;
   const old = await read(file);

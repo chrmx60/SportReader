@@ -33,6 +33,9 @@ jobs:
       - run: node scripts/stats.mjs
         continue-on-error: true
         timeout-minutes: 5
+      - run: node scripts/series.mjs
+        continue-on-error: true
+        timeout-minutes: 4
       - name: Stand sichern
         env:
           TOKEN: ${{ github.token }}

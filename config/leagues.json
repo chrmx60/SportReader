@@ -34,5 +34,9 @@
     "key": "bl3", "name": "3. Liga", "sport": "football", "provider": "openligadb", "id": "bl3",
     "goals": [{ "label": "Direkter Aufstieg", "to": 2, "reserves": false }, { "label": "Aufstiegsrelegation", "from": 3, "to": 3, "reserves": false }, { "label": "Abstieg", "from": 17, "to": 20 }],
     "zones": [{ "to": 2, "label": "Aufstieg" }, { "to": 3, "label": "Relegation" }, { "to": 16 }, { "to": 20, "label": "Abstieg" }]
+  },
+  {
+    "key": "hbl", "name": "Handball-Bundesliga", "sport": "handball", "provider": "thesportsdb", "id": "4533", "rounds": 34,
+    "zones": [{ "to": 2, "label": "Champions League" }, { "to": 5, "label": "European League" }, { "to": 16 }, { "to": 18, "label": "Abstiegsplätze" }]
   }
 ]

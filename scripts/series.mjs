@@ -1,0 +1,76 @@
+/**
+ * Sportarten ohne Vereine (config/series.json). Je Sportart:
+ *   sport/<kürzel>.json         Termine und Wertungen
+ *   sport/<kürzel>/<termin>.json  Ergebnisse eines Termins
+ *   news/<kürzel>.json          Nachrichten
+ *   kalender/<kürzel>.ics       Kalender-Abo
+ * Jede Quelle ist ein Modul in scripts/providers. Format und Anleitung: docs/sportarten.md.
+ * Fällt eine Quelle aus, bleibt der letzte Stand stehen.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { bingText, bingUrl } from './lib/bing.mjs';
+import { seriesCalendar } from './lib/calendar.mjs';
+import { get, sleep } from './lib/http.mjs';
+import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
+
+const OUT = process.env.DATA_DIR ?? 'public/data';
+const now = Date.now();
+const stamp = new Date(now).toISOString();
+const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
+const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
+const only = process.argv[2];
+const all = JSON.parse(await readFile('config/series.json', 'utf8')).filter((c) => !only || c.key === only);
+
+async function results(cfg) {
+  const { load } = await import(`./providers/${cfg.provider}.mjs`);
+  const dir = `sport/${cfg.key}`;
+  await mkdir(`${OUT}/${dir}`, { recursive: true });
+  const previous = await read(`${dir}.json`);
+  const { events, rankings, details, state } = await load(cfg, {
+    previous, state: (await read(`${dir}/_state.json`)) ?? {}, now,
+    detail: (id) => read(`${dir}/${id}.json`),
+    max: Number(process.env.SERIES_MAX ?? 6), // Ergebnisse pro Lauf, der Rest folgt beim nächsten
+  });
+  for (const [id, file] of details) await write(`${dir}/${id}.json`, file);
+  await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings });
+  await write(`${dir}/_state.json`, state);
+  await mkdir(`${OUT}/kalender`, { recursive: true });
+  await writeFile(`${OUT}/kalender/${cfg.key}.ics`, seriesCalendar(cfg, events));
+  console.log(`${cfg.key}: ${events.length} Termine, ${details.size} Ergebnisse neu`);
+}
+
+const RULES = 1; // hochzählen, wenn `strong` oder `weak` strenger wird
+async function news(cfg, turn) {
+  await mkdir(`${OUT}/news`, { recursive: true });
+  const old = await read(`news/${cfg.key}.json`);
+  const { queries, feeds = [], strong, weak, context } = cfg.news;
+  const rule = { strong: new RegExp(strong, 'iu'), weak: weak && new RegExp(weak, 'u'), context: context && new RegExp(context, 'iu') };
+  const [first, ...others] = queries;
+  const now2 = old ? [first, ...(others.length ? [others[turn % others.length]] : [])] : queries;
+  const fresh = [];
+  let ok = 0;
+  for (const s of [...now2.map((q) => ({ url: bingUrl(q), source: 'Bing News', bing: true })), ...feeds]) {
+    try {
+      const url = s.youtube ? `https://www.youtube.com/feeds/videos.xml?channel_id=${s.youtube}` : s.url;
+      const body = await (s.bing ? bingText(url) : get(url, { as: 'text', tries: 2 }));
+      const items = s.youtube ? parseYouTube(body, s.source) : parseRss(body, s.source);
+      if (s.bing) for (const i of items) i.date = fromBing(i.date, now);
+      // Ein Feed der Sportart passt immer, Treffer der Suche werden geprüft.
+      fresh.push(...items.filter((i) => !s.bing || relevant(i, rule)));
+      ok++;
+    } catch (e) {
+      console.warn(`News ${cfg.key}, ${s.source}: ${e.message}`);
+    }
+    if (s.bing) await sleep(1500);
+  }
+  const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || relevant(i, rule));
+  if (ok) await write(`news/${cfg.key}.json`, { updatedAt: stamp, rules: RULES, clock: 1, items: merge(kept, fresh) });
+  console.log(`${cfg.key}: ${fresh.length} Nachrichten geladen`);
+}
+
+const turn = Math.floor(now / (15 * 6e4));
+for (const [i, cfg] of all.entries()) {
+  await results(cfg).catch((e) => console.warn(`${cfg.key}: ${e.message}`));
+  // Nachrichten höchstens für drei Sportarten pro Lauf, reihum.
+  if (all.length <= 3 || Math.floor(i / 3) === turn % Math.ceil(all.length / 3)) await news(cfg, turn);
+}

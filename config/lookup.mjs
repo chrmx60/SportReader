@@ -2,6 +2,7 @@
 export const articles = {
   'aev': 'Augsburger Panther', 'bremerhaven': 'Fischtown Pinguins Bremerhaven', 'landsberg': 'TSV Landsberg', 'ansbach': 'SpVgg Ansbach 09',
   'gak': 'Grazer AK', 'bremen': 'Werder Bremen', 'bielefeld': 'Arminia Bielefeld', 'dresden': 'Dynamo Dresden', 'ried': 'SV Ried',
+  'scm-handball': 'SC Magdeburg (Handball)', 'lemgo': 'TBV Lemgo', 'hsv-handball': 'Handball Sport Verein Hamburg', 'tvb-stuttgart': 'TVB Stuttgart',
 };
 /** Zweite Mannschaften stehen im Artikel des Vereins. */
 export const second = { 'nuernberg-ii': '1. FC Nürnberg', 'augsburg-ii': 'FC Augsburg', 'fc-bayern-ii': 'FC Bayern München', 'fuerth-ii': 'SpVgg Greuther Fürth', 'hoffenheim-ii': 'TSG 1899 Hoffenheim', 'stuttgart-ii': 'VfB Stuttgart' };

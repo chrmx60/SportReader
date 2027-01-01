@@ -1,19 +1,22 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { League, Match, Team } from '../lib/types';
-import { logoUrl } from '../lib/club';
+import { logoUrl, seriesLogo, WHITE_LOGOS } from '../lib/club';
+import { seriesOf } from '../lib/series';
 import { day, suffix, time } from '../lib/format';
 import { outcome, type Outcome } from '../lib/table';
 import { gameUrl } from '../router';
 import { Icon } from './icons';
 
-/** Vereinslogo. Ohne Bild stehen die ersten Buchstaben da. */
+/** Logo eines Vereins oder einer Sportart. Ohne Bild stehen die ersten Buchstaben da. */
 export function Logo({ team, slug = team?.slug, size = 28 }: { team?: Team; slug?: string; size?: number }) {
   const [broken, setBroken] = useState(false);
-  const url = slug ? logoUrl(slug, size > 60 ? 'small' : 'tiny') : null;
+  const scale = size > 60 ? 'small' : 'tiny';
+  const series = slug && !team ? seriesOf(slug) : undefined;
+  const url = series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale) : null;
   return (
-    <span class="logo" style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
-      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : (team?.short ?? '').slice(0, 3)}
+    <span class={`logo${url && !broken && slug && WHITE_LOGOS.has(slug) ? ' white-logo' : ''}`} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
+      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : (team?.short ?? series?.short ?? '').slice(0, 3)}
     </span>
   );
 }
@@ -71,7 +74,7 @@ export function MatchRow({ match: m, league, own }: { match: Match; league: Leag
       <Logo team={other} size={36} />
       <span class="what"><span class="name">{other?.short}</span><small>{day(m.utc)}, {home ? 'Heim' : 'Auswärts'}</small></span>
       <span class="state">
-        {isLive(m) ? <><b>{m.hs}:{m.as}</b><Live /></>
+        {isLive(m) ? <>{m.hs != null && <b>{m.hs}:{m.as}</b>}<Live /></>
           : m.status === 'postponed' ? <small>verlegt</small>
           : m.status === 'scheduled' ? !m.tentative && <span>{time(m.utc)}</span>
           : <><b>{m.hs}:{m.as}</b>{m.decided && <small>{suffix(m)}</small>}</>}

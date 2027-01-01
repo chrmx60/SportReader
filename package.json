@@ -10,6 +10,7 @@
     "lookup": "node scripts/lookup.mjs",
     "data": "node scripts/update.mjs",
     "stats": "node scripts/stats.mjs",
+    "series": "node scripts/series.mjs",
     "backtest": "node scripts/backtest.mjs"
   },
   "dependencies": {

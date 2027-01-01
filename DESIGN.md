@@ -37,13 +37,14 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 
 ## 5. Navigation
 
-- Startseite, darunter je Verein eine eigene Ansicht. Vereine werden nie in einer Ansicht gemischt.
+- Startseite mit den Favoriten, darunter je Verein eine eigene Ansicht. Vereine werden nie in einer Ansicht gemischt.
 - Fünf Tabs nur im Verein, Symbol und ein Wort. Tabs zählen nicht als Schritt: „Zurück“ führt von einem Tab zur Ansicht davor, meist zur Startseite.
 - Nur „Aktuell“ hat den großen Kopf, er schrumpft beim Scrollen zur Leiste. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
 - **Unterseiten** (Kader, Spieler, Spiel) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
 - **Seite oder Sheet:** Was man teilen, weiter antippen oder von mehreren Orten erreichen kann, ist eine Unterseite. Ein Sheet ist für Auswahl, Hinweis und einzelnen Wert.
 - Listen mit mehr als zwei Einstellungen: Umfang und Wert bleiben sichtbar, der Rest liegt hinter dem Filtersymbol. Gesetzte Filter stehen als Text daneben.
-- Suche liegt hinter der Lupe auf der Startseite, sonst nirgends.
+- **Sport ohne Vereine** (Formel 1, später Tennis, Golf, Wintersport) sieht aus wie ein Verein: gleiche Karte, gleicher Kopf, gleiche Tabbar (`<Frame>`), mit Aktuell, Kalender, Wertung und News. Ein Rennen oder Turnier ist eine Unterseite wie ein Spiel. Jeder sieht nur, was er zu den Favoriten nimmt.
+- Suche liegt hinter der Lupe auf der Startseite, sonst nirgends. Ohne Eingabe zeigt sie alles nach Sportart.
 - Zwei bis drei gleichrangige Ansichten: `Segments`. Filter und Nebensachen: `Menu`.
 - „Fertig“ schließt ein Sheet, ebenso Ziehen nach unten.
 

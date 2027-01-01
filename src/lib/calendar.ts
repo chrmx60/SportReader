@@ -1,4 +1,5 @@
 import type { League, Match } from './types';
+import { MINUTES } from './sports';
 
 export function saveToCalendar(m: Match, league: League) {
   const name = (s: string) => league.teams.find((t) => t.slug === s)!.name;
@@ -8,7 +9,7 @@ export function saveToCalendar(m: Match, league: League) {
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SportReader//DE', 'BEGIN:VEVENT',
     `UID:${m.id}@sportreader`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(begin)}`,
-    `DTEND:${stamp(begin + (league.sport === 'hockey' ? 150 : 110) * 6e4)}`,
+    `DTEND:${stamp(begin + MINUTES[league.sport] * 6e4)}`,
     `SUMMARY:${esc(`${name(m.home)} – ${name(m.away)}`)}`, `DESCRIPTION:${esc(`${league.name}, ${m.roundName ?? ''}`)}`,
     ...(m.venue ? [`LOCATION:${esc(m.venue)}`] : []), 'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');

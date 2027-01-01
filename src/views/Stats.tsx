@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import './stats.css';
-import { switchTab } from '../router';
+import { switchTab, teamUrl } from '../router';
 import { counts, matchesOf } from '../lib/table';
 import { Empty, Segments } from '../ui/parts';
 import type { ViewProps } from './Team';
@@ -17,7 +17,7 @@ const memory = new Map<string, Part>();
 export function openCompare(slug: string, league: string, kind: 'skaters' | 'goalies' | 'scorers', ids: string[]) {
   prepare(league, kind, ids);
   memory.set(slug, 'compare');
-  switchTab(slug, 'statistik');
+  switchTab(teamUrl(slug, 'statistik'));
 }
 
 export function Stats({ slug, league }: ViewProps) {

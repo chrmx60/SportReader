@@ -10,12 +10,13 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 
 - **App**: Preact und Vite, statisch auf GitHub Pages. Kein Server, kein Konto, kein Tracking.
 - **Daten**: `scripts/update.mjs` läuft etwa alle 15 bis 20 Minuten als GitHub Action und legt JSON auf dem Zweig `data` ab. Weil GitHub Zeitpläne unzuverlässig startet, hält `takt.yml` die Kette zusätzlich am Laufen (Umgebung `takt`, Wait timer 15 Minuten). Fällt eine Quelle aus, bleibt der letzte Stand.
+- **Sportarten ohne Vereine**: `scripts/series.mjs` lädt Termine, Ergebnisse und Wertungen, etwa der Formel 1. Anleitung für weitere Sportarten: [docs/sportarten.md](docs/sportarten.md).
 - **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
 - **Prognose**: `scripts/lib/forecast.mjs` schätzt die Stärke jedes Vereins aus den Ergebnissen der laufenden Saison, in der DEL auch aus Schüssen, und spielt den Rest der Saison 10.000-mal durch. Ziele je Liga stehen als `goals` in `config/leagues.json`, das Format der Playoffs als `playoffs`. Laufende Serien zählen mit. Den Playoffbaum setzt die App selbst zusammen (`src/lib/bracket.ts`), die Chancen je Paarung liefert der Datenlauf. Mehr braucht eine neue Liga nicht. `npm run backtest` prüft das Verfahren an früheren Saisons.
 - **Kalender-Abo**: Der Datenlauf schreibt je Verein `kalender/<verein>.ics` auf den Zweig `data`. Ändert sich der Spielplan, veröffentlicht er die App neu, denn nur GitHub Pages liefert die Dateien mit dem richtigen Typ aus.
-- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
+- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/sport/<kürzel>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
 - **Logos**: Dateinamen in `config/logos.json`, geladen von TheSportsDB. Sie gehören den Vereinen.
 - **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
 
@@ -24,7 +25,8 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 | Inhalt | Quelle |
 |---|---|
 | PENNY DEL, 1. bis 3. Liga | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
-| Regionalliga Bayern, Bundesliga Österreich | [TheSportsDB](https://www.thesportsdb.com) |
+| Regionalliga Bayern, Bundesliga Österreich, Handball-Bundesliga | [TheSportsDB](https://www.thesportsdb.com) |
+| Formel 1 | [OpenF1](https://openf1.org), CC BY-NC-SA 4.0 |
 | Artikel | Bing News mit mehreren Suchbegriffen je Verein, dazu Feeds von dieblaue24, sechzger.de, kicker, Süddeutsche, Augsburger Allgemeine, Presse Augsburg, DAZ, Radio Augsburg, Sportschau |
 | Statistiken der DEL | [PENNY DEL](https://www.penny-del.org/statistik), daraus berechnet |
 | Kader, Spielerprofile, Vereins- und Ligafakten | [Wikipedia](https://de.wikipedia.org), CC BY-SA 4.0, und [Wikidata](https://www.wikidata.org), CC0 |
@@ -36,7 +38,7 @@ Transfermarkt und Eliteprospects verbieten automatische Abrufe in ihren Bedingun
 
 ## Verein oder Quelle ergänzen
 
-Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Ligen in `config/leagues.json`.
+Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Ligen in `config/leagues.json`, Sportarten ohne Vereine in `config/series.json`.
 
 ## Entwicklung
 
@@ -44,6 +46,7 @@ Vereine, Farben, Nachrichtenquellen und Kanäle stehen in `config/teams.mjs`, Li
 npm install
 npm run data   # Daten nach public/data laden
 npm run stats  # Statistiken der DEL, Format in docs/statistik-daten.md
+npm run series # Formel 1 und andere Sportarten ohne Vereine
 npm run lookup # Kader und Karrieren, dauert rund 10 Minuten
 npm run dev
 npm test

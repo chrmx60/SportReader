@@ -37,6 +37,8 @@ for (const t of teams) {
   let squad = [];
   if (t.sport === 'hockey') squad = nav ? hockeyTemplate(nav) : [];
   else if (doc) { squad = squadTable(doc.text, { second: !!second[t.slug] }); if (!squad.length && nav) squad = nameTemplate(nav); }
+  // Die Spalten kennen nur Positionen aus dem Fußball, im Handball kämen alle als Torwart heraus.
+  if (t.sport === 'handball') squad = squad.map(({ pos, ...p }) => p);
   if (doc?.item) clubs[t.slug] = { item: doc.item, article: doc.title, ...(second[t.slug] && { second: true }) };
   // Lässt sich ein Artikel nicht mehr lesen, bleibt der letzte Kader stehen.
   if (!squad.length) squad = (old?.players ?? []).filter((p) => p.team === t.slug);
