@@ -114,6 +114,8 @@
     "key": "nfl", "name": "NFL", "abroad": true, "sport": "american", "provider": "thesportsdb", "id": "4391", "rounds": 18, "oneYear": true, "regular": "Woche",
     "finals": [160, 125, 150, 200], "named": { "160": "Wild Card", "125": "Divisional", "150": "Championship", "200": "Super Bowl" },
     "spots": { "division": 1, "wild": 3 },
+    "playoffs": { "wins": [1] },
+    "goals": [{ "label": "Titel", "stage": "title" }, { "label": "Super Bowl", "stage": "final" }, { "label": "Championship", "stage": "semi" }, { "label": "Playoffs", "stage": "playoffs" }, { "label": "Divisionssieg", "stage": "division" }],
     "conferences": [
       { "name": "AFC", "divisions": [
         {"name": "AFC East", "teams": ["buffalo-bills", "miami-dolphins", "new-england-patriots", "new-york-jets"]},

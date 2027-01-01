@@ -216,7 +216,7 @@ for (const cfg of leagues) {
     data.stages = groupStages(cfg, data.matches);
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
     data.forecast = cfg.goals && forecast(full);
-    data.bracket = data.forecast && cfg.playoffs ? bracketOdds(full, data.forecast) : undefined;
+    data.bracket = data.forecast && cfg.playoffs?.byes ? bracketOdds(full, data.forecast) : undefined;
     await write(file, data);
     if (year === season) await rm(`${OUT}/next/${cfg.key}.json`, { force: true });
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);

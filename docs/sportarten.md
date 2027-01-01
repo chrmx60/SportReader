@@ -21,7 +21,7 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 7. Ein Pokal aus `config/series.json` mit `teams: club` erscheint von selbst auch bei den Vereinen, `index.json` nennt unter `cups` die Teilnehmer. Nicht doppelt als Liga eintragen.
 8. TheSportsDB zählt Runden nach der Hauptrunde mit festen Nummern (125 Viertelfinale, 150 Halbfinale, 200 Finale, im Basketball 170 und 180 Play-in). Sie stehen als `finals` neben `rounds`. Spielt ein Wettbewerb in Gruppen, nennt `groups` die Abschnitte (`to`: letzter Spieltag). Heißen Runden anders, stehen sie in `named`, `regular` ersetzt das Wort „Spieltag“. Playoffs in Serien brauchen `series` (nötige Siege). Ligen mit Conferences bekommen `conferences` und `spots`, die Reihenfolge rechnet `src/lib/divisions.ts`.
 9. Eine Liga einzeln laden, samt News für alle ihre Vereine: `ONLY=bbl npm run data`.
-10. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
+10. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen. Je Liga mit Playoffs steht das Format in `playoffs`: `byes` und `wins` mit Neusetzung (DEL), `playin` mit festem Baum (Basketball), bei `conferences` die Regeln von NFL oder NHL. Die NFL ist an 2022 bis 2025 geprüft (Division und Playoffs, Fehler 0,100 statt 0,158).
 11. `size` ist die Zahl der Vereine, für die `zones` und `goals` eingetragen sind. Ändert sie sich, rutschen die Plätze am Tabellenende mit. Frauenligen bekommen `women: true`, sonst landen gleichnamige Vereine bei den Männern. Wechselt das Kürzel bei OpenLigaDB jedes Jahr, steht `{season}` in `id`.
 
 ## Ohne Vereine
