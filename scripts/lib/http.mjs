@@ -15,7 +15,7 @@ export async function get(url, { as = 'json', tries = 3, timeout = 30000 } = {})
         continue;
       }
       if (!res.ok) throw new Error(`${res.status} ${url}`);
-      return as === 'json' ? await res.json() : await res.text();
+      return as === 'json' ? await res.json() : as === 'bytes' ? await res.arrayBuffer() : await res.text();
     } catch (e) {
       last = e;
       if (i < tries - 1) await sleep(1500 * (i + 1));

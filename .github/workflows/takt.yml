@@ -22,6 +22,7 @@ jobs:
         run: |
           start=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
           waited=$(( $(date +%s) - $(date -d "$start" +%s) ))
-          # Ohne Wartezeit entstünde eine Endlosschleife.
-          if [ "$waited" -lt 600 ]; then echo "::warning::In der Umgebung takt ist keine Wartezeit eingestellt."; exit 0; fi
-          gh workflow run data.yml
+          # Ohne Wartezeit entstünde eine Endlosschleife. Der Fehler weckt wecker.yml, das meldet es.
+          if [ "$waited" -lt 240 ]; then echo "::error::In der Umgebung takt ist keine Wartezeit eingestellt."; exit 1; fi
+          for i in 1 2 3; do gh workflow run data.yml && exit 0; sleep $((i * 10)); done
+          exit 1

@@ -72,8 +72,10 @@ async function json<T>(file: string): Promise<T> {
   return res.json();
 }
 
-/** Alle Wettbewerbe eines Vereins, die Liga zuerst. Ohne Liga in der App steht der Europapokal vorn. */
-const keysOf = (s: State, slug: string) => (s.index?.leagues ?? []).filter((l) => l.teams.some((t) => t.slug === slug)).sort((a, b) => Number(!!a.cup) - Number(!!b.cup)).map((l) => l.key);
+/** Alle Wettbewerbe eines Vereins, die Liga zuerst, nach einem Auf- oder Abstieg die neue. Ohne Liga in der App steht der Europapokal vorn. */
+const keysOf = (s: State, slug: string) => (s.index?.leagues ?? []).filter((l) => l.teams.some((t) => t.slug === slug)).sort((a, b) => Number(!!a.cup) - Number(!!b.cup) || (b.season ?? 0) - (a.season ?? 0)).map((l) => l.key);
+/** Spielt der Verein gerade irgendwo, wo die App zusieht? */
+export const competing = (s: State, slug: string) => keysOf(s, slug).length + cupsOf(s, slug).length > 0;
 export const leagueKeyOf = (s: State, slug: string): string | undefined => keysOf(s, slug)[0];
 export const leagueOf = (s: State, slug: string): League | undefined => s.leagues[leagueKeyOf(s, slug) ?? ''];
 /** Geladene Wettbewerbe, die Liga zuerst */
@@ -88,7 +90,7 @@ function asLeague(s: State, key: string): League | undefined {
 /** Name der Liga, auch bevor sie geladen ist */
 export const leagueNameOf = (s: State, slug: string) => s.index?.leagues.find((l) => l.key === leagueKeyOf(s, slug))?.name ?? '';
 export const teamOf = (s: State, slug: string): Team | undefined =>
-  s.index?.leagues.flatMap((l) => l.teams).find((t) => t.slug === slug);
+  [...(s.index?.leagues.flatMap((l) => l.teams) ?? []), ...(s.index?.former ?? [])].find((t) => t.slug === slug);
 
 /** Nach fünf Minuten gilt Geladenes beim nächsten Öffnen als alt. */
 const loadedAt = new Map<string, number>();
@@ -129,8 +131,6 @@ export async function refresh(): Promise<boolean> {
     const index = await json<Index>('index.json');
     set({ index });
     try { localStorage.setItem('index', JSON.stringify(index)); } catch { /* privater Modus */ }
-    const known = state.followed.filter((s) => teamOf(state, s) || seriesOf(s));
-    if (known.length !== state.followed.length) follow(known);
     const keys = [...state.followed, ...state.visited].flatMap((x) => keysOf(state, x));
     await Promise.all([load([...state.followed, ...state.visited], true), ...(state.watched && !keys.includes(state.watched) ? [loadLeague(state.watched)] : [])]);
     set({ error: false });
