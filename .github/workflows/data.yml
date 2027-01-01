@@ -94,6 +94,15 @@ jobs:
           lauf=$(gh run list --workflow lookup.yml --limit 1 --json createdAt --jq '.[0].createdAt // "2000-01-01"')
           alt() { [ $(( $(date +%s) - $(date -d "$1" +%s) )) -gt "$2" ]; }
           if alt "$stand" 259200 && alt "$lauf" 43200; then gh workflow run lookup.yml --ref main; fi
+      - name: Wache aufstellen
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          offen=$(gh api "repos/$GH_REPO/actions/workflows/wache.yml/runs?per_page=5" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          [ "$offen" -gt 0 ] || gh workflow run wache.yml
       - name: Nächsten Lauf vormerken
         if: always()
         env:

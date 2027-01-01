@@ -1,0 +1,33 @@
+name: Wache
+# Zweite, unabhängige Kette: wartet wie der Takt über die Umgebung "takt", prüft dann den Datenlauf und startet sich neu.
+# Der Datenlauf prüft umgekehrt, ob die Wache noch da ist. So müssten beide zugleich ausfallen.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  issues: write
+concurrency:
+  group: wache
+  cancel-in-progress: true
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    environment: takt
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/watch.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Wieder aufstellen
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          start=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          waited=$(( $(date +%s) - $(date -d "$start" +%s) ))
+          # Ohne Wartezeit liefe die Wache im Kreis.
+          if [ "$waited" -lt 240 ]; then exit 1; fi
+          gh workflow run wache.yml
