@@ -74,7 +74,7 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
             <span><h1 class="club-name">{team.name}</h1><span class="club-sub">{rank?.played ? `Platz ${rank.rank}, ` : ''}{league?.name}</span></span>
           </div>
         </div>
-      ) : sub ? <p class="sr">{team.name}</p> : <h1 class="sr">{team.name}</h1>}
+      ) : sub && sub !== 'spiel' ? <p class="sr">{team.name}</p> : <h1 class="sr">{team.name}</h1>}
       <main class={`page${big ? '' : ' slim'}`} aria-label={sub ? undefined : label}>
         {sub === 'kader' ? <Squad slug={slug} />
           : sub === 'spieler' && id ? <PlayerPage key={id} id={id} start={origin.current === 'kader' ? 'profile' : 'numbers'} slug={slug} league={league} year={more} />
