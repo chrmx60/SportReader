@@ -4,13 +4,13 @@ import type { Cup, CupStage, Match, Sport, Team } from './types';
 /* Turniere und Pokale: Gruppen und K.-o.-Runden aus einer Liste von Spielen. Auch für Ligadateien mit `cup`. */
 
 /** Was eine Ansicht braucht. Passt auf Turniere ebenso wie auf Ligadateien. */
-export type Play = { sport: Sport; teams: Team[]; matches: Match[]; stages?: CupStage[] };
+export type Play = { sport: Sport; teams: Team[]; matches: Match[]; stages?: CupStage[]; series?: number };
 
 export interface Tie {
   key: string; a: string; b: string;
   /** Spiele des Duells, zeitlich geordnet */
   matches: Match[];
-  /** Tore zusammengezählt, aus Sicht von a */
+  /** Tore zusammengezählt, in Serien die Siege, aus Sicht von a */
   score: [number, number] | null;
   winner: string | null;
   /** Platz des nächsten Duells in der folgenden Runde, -1 solange offen */
@@ -20,7 +20,7 @@ export interface Round { name: string; ties: Tie[] }
 export interface GroupTable { name: string; rows: Row[]; advance?: number }
 
 const LEG = /\s*[-–,]?\s*\(?(Hin|Rück)(spiele?|runde)\)?$/i;
-const KNOCKOUT = /finale?s?\b|endspiel|^\d+\. ?runde$|playoff|play-off|zwischenrunde|letzte \d+|platz \d/i;
+const KNOCKOUT = /finale?s?\b|endspiel|^\d+\. ?runde$|playoff|play-off|zwischenrunde|letzte \d+|platz \d|wild card|divisional|championship|super bowl/i;
 export const roundOf = (m: Pick<Match, 'roundName'>) => (m.roundName ?? '').replace(LEG, '').replace(/^Endspiel$/, 'Finale').trim();
 export const isGroup = (m: Pick<Match, 'roundName'>) => /^Gruppe\b/i.test(m.roundName ?? '');
 export const isKnockout = (m: Pick<Match, 'roundName'>) => !isGroup(m) && KNOCKOUT.test(roundOf(m));
@@ -78,10 +78,14 @@ export function groupsOf(play: Play, stage: CupStage): GroupTable[] {
   });
 }
 
-function tie(a: string, b: string, list: Match[], twoLegs: boolean): Tie {
+function tie(a: string, b: string, list: Match[], twoLegs: boolean, series?: number): Tie {
   const matches = [...list].sort((x, y) => x.utc.localeCompare(y.utc));
   const played = matches.filter((m) => m.hs != null && m.as != null);
   const score: [number, number] | null = played.length ? [0, 0] : null;
+  if (series) {
+    for (const m of played) score![(m.hs! > m.as!) === (m.home === a) ? 0 : 1]++;
+    return { key: matches[0]?.id ?? `${a}/${b}`, a, b, matches, score, winner: score?.[0] === series ? a : score?.[1] === series ? b : null, next: -1 };
+  }
   for (const m of played) { score![0] += m.home === a ? m.hs! : m.as!; score![1] += m.home === a ? m.as! : m.hs!; }
   const done = matches.length >= (twoLegs ? 2 : 1) && matches.every((m) => m.status === 'final');
   return { key: matches[0]?.id ?? `${a}/${b}`, a, b, matches, score, winner: done && score && score[0] !== score[1] ? (score[0] > score[1] ? a : b) : null, next: -1 };
@@ -105,7 +109,7 @@ export function knockout(play: Play, stage?: CupStage): { rounds: Round[]; extra
     const pairs = new Map<string, Match[]>();
     for (const m of list) { const k = open(m.home) || open(m.away) ? m.id : key(m.home, m.away); pairs.set(k, [...(pairs.get(k) ?? []), m]); }
     const two = list.some((m) => LEG.test(m.roundName!)) || [...pairs.values()].some((p) => p.length > 1);
-    const ties = [...pairs.values()].map((p) => { const m = [...p].sort((x, y) => x.utc.localeCompare(y.utc))[0]; return tie(m.home, m.away, p, two); });
+    const ties = [...pairs.values()].map((p) => { const m = [...p].sort((x, y) => x.utc.localeCompare(y.utc))[0]; return tie(m.home, m.away, p, two, play.series); });
     const slots = stage?.plan?.find((r) => r.name === name)?.slots;
     if (!slots) return { name, ties };
     const placed = slots.map(([a, b]) => {
@@ -116,7 +120,7 @@ export function knockout(play: Play, stage?: CupStage): { rounds: Round[]; extra
     return { name, ties: slots.map(([a, b], i) => placed[i] ?? (open(a) && open(b) ? known.shift() : undefined) ?? { ...tie(a, b, [], two), key: `${name}${i}` }) };
   });
 
-  // Fehlt der Ausgang eines Elfmeterschießens, verrät die nächste Runde den Sieger.
+  // Fehlt der Ausgang eines Elfmeterschießens oder ein Spiel einer Serie, verrät die nächste Runde den Sieger.
   for (const [r, { ties }] of rounds.entries()) for (const t of ties)
     if (!t.winner && t.score && t.matches.every((m) => m.status === 'final')) {
       const on = [t.a, t.b].filter((s) => rounds[r + 1]?.ties.some((n) => n.a === s || n.b === s));

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { aboutMatch, gamePath, periods, type GameFile, type GameGoal } from '../../lib/game';
 import { saveToCalendar } from '../../lib/calendar';
+import { place } from '../../lib/divisions';
 import { ago } from '../../lib/format';
-import { counts, matchesOf, outcome, standings } from '../../lib/table';
+import { counts, matchesOf, outcome } from '../../lib/table';
 import type { League, Match } from '../../lib/types';
 import { loadNews, useStore } from '../../store';
 import { Duel, Empty, Logo, MatchRow, Result } from '../../ui/parts';
@@ -104,14 +105,13 @@ const Goals = ({ m }: { m: Match }) => (
 
 /** Vor dem Spiel: wo beide stehen und wie es zuletzt lief. */
 function Form({ league, match: m }: { league: League; match: Match }) {
-  const table = standings(league);
-  const rows = [m.home, m.away].map((slug) => ({ slug, team: league.teams.find((t) => t.slug === slug), row: table.find((r) => r.slug === slug), last: matchesOf(league, slug).filter(counts).slice(-5) }));
+  const rows = [m.home, m.away].map((slug) => ({ slug, team: league.teams.find((t) => t.slug === slug), row: place(league, slug), last: matchesOf(league, slug).filter(counts).slice(-5) }));
   if (rows.some((r) => !r.last.length)) return null;
   return (
     <section><h2>Form</h2><div class="list">{rows.map(({ slug, team, row, last }) => (
       <div key={slug} class="row">
         <Logo team={team} size={36} />
-        <span class="what"><span class="name">{team?.short}</span><small>Platz {row?.rank}, {league.sport === 'basketball' ? `${row?.won} ${row?.won === 1 ? 'Sieg' : 'Siege'}` : `${row?.points} Punkte`}</small></span>
+        <span class="what"><span class="name">{team?.short}</span><small>Platz {row?.rank}, {league.sport === 'basketball' || league.sport === 'american' ? `${row?.won} ${row?.won === 1 ? 'Sieg' : 'Siege'}` : `${row?.points} Punkte`}</small></span>
         <span class="last">{last.map((x) => <Result key={x.id} o={outcome(x, slug)} />)}</span>
       </div>
     ))}</div></section>

@@ -6,7 +6,7 @@ import { Icon } from '../ui/icons';
 import { NewsRow } from './News';
 import type { ViewProps } from './Team';
 
-export function Overview({ slug, leagues }: ViewProps) {
+export function Overview({ slug, league, leagues }: ViewProps) {
   const s = useStore();
   const list = fixtures(leagues, slug);
   const main = list.find((f) => isLive(f.match)) ?? list.find((f) => f.match.status === 'scheduled');
@@ -15,7 +15,7 @@ export function Overview({ slug, leagues }: ViewProps) {
   return (
     <>
       {main && <a class="duel-button" href={gameUrl(slug, main.match.id)}><Duel {...main} /></a>}
-      <a class="row squad-link" href={teamUrl(slug, 'kader')}>Kader<Icon name="chevron" size={14} /></a>
+      {league.sport !== 'american' && <a class="row squad-link" href={teamUrl(slug, 'kader')}>Kader<Icon name="chevron" size={14} /></a>}
       {last.length > 0 && <section><h2>Zuletzt</h2><div class="list">{last.map((f) => <MatchRow key={f.match.id} {...f} own={slug} />)}</div></section>}
       {news.length > 0 && <section><h2><a href={teamUrl(slug, 'news')}>News<Icon name="chevron" size={16} /></a></h2><div class="list">{news.map((i) => <NewsRow key={i.url} item={i} />)}</div></section>}
     </>

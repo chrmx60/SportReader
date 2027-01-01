@@ -3,7 +3,8 @@ import { useState } from 'preact/hooks';
 import { clubStyle } from '../lib/club';
 import { day, span, surname, time } from '../lib/format';
 import type { Cup, Match } from '../lib/types';
-import { fixtures, outcome, standings } from '../lib/table';
+import { isDivided, place, placeIn } from '../lib/divisions';
+import { fixtures, outcome } from '../lib/table';
 import { coming, currentStage, ownTeam, results, stagesOf } from '../lib/cup';
 import { isOn, isTimed, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
 import { sportUrl, teamUrl } from '../router';
@@ -19,12 +20,12 @@ function Card({ slug, editing }: { slug: string; editing: boolean }) {
   const list = fixtures(competitionsOf(s, slug), slug);
   const next = list.find((f) => isLive(f.match)) ?? list.find((f) => f.match.status === 'scheduled');
   const shown = [list.findLast((f) => f.match.status === 'final'), next].filter((f) => !!f);
-  const rank = league && standings(league).find((r) => r.slug === slug);
+  const rank = league && place(league, slug);
   const body = (
     <>
       <span class="club-id">
         <Logo team={team} size={60} />
-        <span><strong class="club-name">{team.name}</strong><span class="club-sub">{rank?.played ? `Platz ${rank.rank}` : league?.name ?? ''}</span></span>
+        <span><strong class="club-name">{team.name}</strong><span class="club-sub">{rank?.played ? `Platz ${rank.rank}${league && isDivided(league) ? `, ${placeIn(league, slug)}` : ''}` : league?.name ?? ''}</span></span>
       </span>
       <span class="club-games">
         {shown.map(({ match: m, league: from }) => {

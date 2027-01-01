@@ -19,7 +19,7 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 5. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen zeigt die Ansicht für Turniere.
 6. `cup: true` steht für einen Wettbewerb neben der Liga (Europapokale, Kürzel `short` für Spielzeilen). Die Spiele erscheinen beim Verein zusammen mit der Liga, im Tab Tabelle wechselt man den Wettbewerb, K.-o.-Runden zeigt `<Stages>`, sobald es welche gibt. Vereine ohne Liga in der App hängen direkt am Pokal. Die Prognose der Ligaphase ist an der Champions League 2025/26 geprüft (Fehler 0,115 statt 0,181 bei „Tabelle bleibt so“). Für Premier League, Eredivisie und Frauen-Bundesliga fehlen vollständige Vorsaisons zum Prüfen, dort rechnet dasselbe Fußballmodell ohne eigenen Test.
 7. Ein Pokal aus `config/series.json` mit `teams: club` erscheint von selbst auch bei den Vereinen, `index.json` nennt unter `cups` die Teilnehmer. Nicht doppelt als Liga eintragen.
-8. TheSportsDB zählt Runden nach der Hauptrunde mit festen Nummern (125 Viertelfinale, 150 Halbfinale, 200 Finale, im Basketball 170 und 180 Play-in). Sie stehen als `finals` neben `rounds`. Spielt ein Wettbewerb in Gruppen, nennt `groups` die Abschnitte (`to`: letzter Spieltag).
+8. TheSportsDB zählt Runden nach der Hauptrunde mit festen Nummern (125 Viertelfinale, 150 Halbfinale, 200 Finale, im Basketball 170 und 180 Play-in). Sie stehen als `finals` neben `rounds`. Spielt ein Wettbewerb in Gruppen, nennt `groups` die Abschnitte (`to`: letzter Spieltag). Heißen Runden anders, stehen sie in `named`, `regular` ersetzt das Wort „Spieltag“. Playoffs in Serien brauchen `series` (nötige Siege). Ligen mit Conferences bekommen `conferences` und `spots`, die Reihenfolge rechnet `src/lib/divisions.ts`.
 9. Eine Liga einzeln laden, samt News für alle ihre Vereine: `ONLY=bbl npm run data`.
 10. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
 
@@ -67,6 +67,8 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Champions Hockey League (eingebaut) | OpenLigaDB `CHL` | vollständig, Tabelle 2026/27 gleich wie Wikipedia |
 | La Liga, Serie A, Ligue 1 (eingebaut) | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
 | Basketball-Bundesliga (eingebaut) | TheSportsDB 4441 | Spielplan, Ergebnisse, Viertel. Bilanzen und Körbe stimmen mit der Wikipedia überein, in einem Spiel weicht ein Punkt ab. Bayern gegen Frankfurt (30. Spieltag) fehlt bei der Quelle |
+| NFL (eingebaut) | TheSportsDB 4391, Saison als einzelnes Jahr (`oneYear`) | Spielplan, Ergebnisse, Viertel, Playoffs. Setzlisten beider Conferences stimmen am 1.1.2027 mit der Wikipedia überein, samt Regeln bei Gleichstand. Kein Kader: die deutsche Wikipedia führt keinen |
+| NHL (eingebaut) | TheSportsDB 4380, Lücken aus der englischen Wikipedia (`gamelog`) | TheSportsDB nennt höchstens 50 Spiele je Woche. Die übrigen stehen in den Saisonartikeln der Teams, ein Abruf alle sechs Stunden, ohne Uhrzeit. Alle 32 Bilanzen stimmen. Die 1. Playoff-Runde fehlte 2026 bei der Quelle, im April prüfen |
 | DEL2 (eingebaut) | TheSportsDB 4936 | Spielplan und Ergebnisse, Tabelle samt Verlängerungen gleich wie Wikipedia. Playoffs 2025/26 fehlen bei der Quelle, im März nachsehen |
 | EHF Champions League (eingebaut) | TheSportsDB 4980 | Vorrunde mit Gruppen und Halbzeitständen, alle 72 Ergebnisse gleich wie Wikipedia. Die Hauptrunde war am 1. Januar 2027 noch nicht eingetragen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen, eingebaut. Das Halbfinale fehlt, bis es jemand einträgt |
@@ -116,7 +118,7 @@ Geprüft an allen Turnieren von 2026. Beide zeigen das laufende und das vorige J
 
 | Sport | Quelle | Was fehlt |
 |---|---|---|
-| NFL, NHL | TheSportsDB 4391, 4380, je Woche | Conferences und Divisions, sehr viele Spiele, drosselt |
+| EuroLeague | TheSportsDB 4546, 38 Spieltage | Als Europapokal für Bayern, Vereine und Logos fehlen noch |
 | Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | eingebaut, aber von Hand gepflegt: keine Livestände, Ergebnisse einige Minuten nach Schluss |
 
 ### Nicht machbar

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { League } from '../lib/types';
+import { divisionOf, isDivided, place } from '../lib/divisions';
 import { rankHistory } from '../lib/table';
 import { dayMonth } from '../lib/format';
 
@@ -16,12 +17,12 @@ export function RankChart({ league, slug }: { league: League; slug: string }) {
     ro.observe(box.current!);
     return () => ro.disconnect();
   }, []);
-  const data = rankHistory(league, slug);
+  const data = rankHistory(league, slug, (until) => place(league, slug, until));
   if (data.length < 2) return <div ref={box}><p class="note">Der Verlauf erscheint ab dem zweiten Spiel.</p></div>;
-  const n = league.teams.length;
+  const n = isDivided(league) ? divisionOf(league, slug)!.teams.length : league.teams.length;
   const x = (i: number) => PAD.left + (i / (data.length - 1)) * (width - PAD.left - PAD.right);
   const y = (r: number) => PAD.top + ((r - 1) / (n - 1)) * (H - PAD.top - PAD.bottom);
-  const ticks = [1, Math.round((n + 1) / 2), n];
+  const ticks = n < 6 ? Array.from({ length: n }, (_, k) => k + 1) : [1, Math.round((n + 1) / 2), n];
   const i = at ?? data.length - 1;
   const d = data[i];
   const name = (s: string) => league.teams.find((t) => t.slug === s)!.short;
@@ -37,7 +38,7 @@ export function RankChart({ league, slug }: { league: League; slug: string }) {
     <div class="chart" ref={box}>
       <p class="readout" aria-live="polite">
         <strong>Platz {d.rank}</strong>
-        <span>{at == null ? `nach ${d.played} Spielen${league.sport === 'basketball' ? '' : `, ${d.points} Punkte`}` : `${dayMonth(d.match.utc)}, ${name(d.match.home)} ${d.match.hs}:${d.match.as} ${name(d.match.away)}`}</span>
+        <span>{at == null ? `nach ${d.played} Spielen${league.sport === 'basketball' || league.sport === 'american' ? '' : `, ${d.points} Punkte`}` : `${dayMonth(d.match.utc)}, ${name(d.match.home)} ${d.match.hs}:${d.match.as} ${name(d.match.away)}`}</span>
       </p>
       <svg width={width} height={H} role="img" tabIndex={0} aria-label={`Tabellenplatz im Saisonverlauf, aktuell Platz ${data.at(-1)!.rank} von ${n}`}
         onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onKeyDown={key}>

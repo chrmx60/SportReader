@@ -15,17 +15,17 @@ export function teamValues(league: League, slug: string, split: Split = 'all'): 
   for (const m of games) {
     const side = sideOf(m, slug);
     const [own, other] = side === 'home' ? [m.hs!, m.as!] : [m.as!, m.hs!];
-    const points = pointsFor(m, side, league.sport);
+    const points = pointsFor(m, side, league);
     v.pts += points; v.gf += own; v.ga += other;
     if (own > other) v.wins++;
     if (!other) v.clean++;
     if (!own) v.blank++;
-    const [far, near] = league.sport === 'basketball' ? [15, 5] : [3, 1];
+    const [far, near] = league.sport === 'basketball' ? [15, 5] : league.sport === 'american' ? [17, 8] : [3, 1];
     if (own - other >= far) v.big++;
     if (Math.abs(own - other) <= near && own !== other) { v.close++; if (own > other) v.closew++; }
     if (own + other > 2) v.over++;
     if (own && other) v.both++;
-    if (league.sport === 'basketball' && m.periods) quarters(v, m.periods, side, own > other);
+    if ((league.sport === 'basketball' || league.sport === 'american') && m.periods) quarters(v, m.periods, side, own > other);
     if (league.sport === 'football') timeline(v, m, side, points);
   }
   return v;

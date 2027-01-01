@@ -29,7 +29,7 @@ export interface Match {
   venue: string | null;
 }
 /** Sportarten mit Vereinen und Tabelle */
-export type Sport = 'football' | 'hockey' | 'handball' | 'basketball' | 'darts';
+export type Sport = 'football' | 'hockey' | 'handball' | 'basketball' | 'american' | 'darts';
 export interface Zone { to: number; label?: string }
 export type Stage = 'quarter' | 'semi' | 'final' | 'title';
 /** Ziel der Saisonprognose: Plätze `from` bis `to`, oder eine Runde der Playoffs */
@@ -58,6 +58,12 @@ export interface League {
   wins?: boolean;
   /** Gruppen und K.-o.-Runden, wenn der Wettbewerb keine gemeinsame Tabelle hat */
   stages?: CupStage[];
+  /** Playoffs in Serien: so viele Siege sind nötig */
+  series?: number;
+  /** NFL und NHL: Conferences mit ihren Divisionen */
+  conferences?: { name: string; divisions: { name: string; teams: string[] }[] }[];
+  /** So viele je Division und so viele Wild Cards je Conference kommen in die Playoffs */
+  spots?: { division: number; wild: number };
   adjustments: Record<string, number>;
   goals?: Target[];
   /** je Verein, fehlt zu Saisonbeginn und nach dem letzten Spieltag */

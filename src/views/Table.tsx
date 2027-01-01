@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
-import { standings, type Scope } from '../lib/table';
+import { conferenceOf, divisions, isDivided, race, type Section } from '../lib/divisions';
+import { counts, isRegular, standings, type Scope } from '../lib/table';
+import type { League } from '../lib/types';
 import { signed } from '../lib/format';
-import { stagesOf } from '../lib/cup';
+import { isKnockout, stagesOf } from '../lib/cup';
 import { gameUrl, teamUrl } from '../router';
 import { teamOf, useStore } from '../store';
 import { Info, Logo, Menu, Segments } from '../ui/parts';
@@ -29,12 +31,12 @@ type Props = Pick<ViewProps, 'slug' | 'league'>;
 type View = 'now' | 'end' | 'knockout';
 function Competition(props: Props) {
   const { league } = props;
-  const knockout = league.cup && stagesOf(league).length > 0;
-  if (knockout && !league.matches.some((m) => /spieltag/i.test(m.roundName ?? ''))) return <Bracket {...props} />;
+  const knockout = league.cup ? stagesOf(league).length > 0 : (!!league.series || isDivided(league)) && league.matches.some(isKnockout);
+  if (league.cup && knockout && !league.matches.some((m) => /spieltag/i.test(m.roundName ?? ''))) return <Bracket {...props} />;
   const options: { value: View; label: string }[] = [{ value: 'now', label: league.cup ? 'Ligaphase' : 'Aktuell' }];
   if (league.forecast) options.push({ value: 'end', label: 'Prognose' });
-  if (knockout) options.push({ value: 'knockout', label: 'K.-o.-Runde' });
-  const [view, setView] = useState<View>(knockout ? 'knockout' : 'now');
+  if (knockout) options.push({ value: 'knockout', label: league.cup ? 'K.-o.-Runde' : 'Playoffs' });
+  const [view, setView] = useState<View>(knockout && (league.cup || !league.matches.some((m) => isRegular(m) && m.status === 'scheduled')) ? 'knockout' : 'now');
   if (options.length === 1) return <Standings {...props} />;
   return (
     <>
@@ -54,38 +56,50 @@ function Bracket({ slug, league }: Props) {
 }
 
 function Standings({ slug, league }: Props) {
-  const [scope, setScope] = useState<Scope>('all');
-  const rows = standings(league, scope);
+  const divided = isDivided(league);
+  const [view, setView] = useState<Scope | 'divisions' | `c:${string}`>(divided ? `c:${conferenceOf(league, slug).name}` : 'all');
   const team = (x: string) => league.teams.find((t) => t.slug === x)!;
-  const zoneEnd = (rank: number) => scope === 'all' && rank < rows.length && league.zones.some((z) => z.to === rank);
   let start = 1;
   const legend = league.zones.flatMap((z) => { const range = start === z.to ? `${z.to}` : `${start}–${z.to}`; start = z.to + 1; return z.label ? [[range, z.label]] : []; });
-  const games = league.sport === 'basketball'; // dort zählen Siege und Niederlagen, nicht Punkte
-  const cut = rows.filter((r) => r.adjustment);
+  const sections: Section[] = divided && view === 'divisions' ? divisions(league, slug) : divided && view.startsWith('c:') ? race(league, view.slice(2)) : [{ rows: standings(league, view as Scope) }];
+  const cut = sections.flatMap((x) => x.rows).filter((r) => r.adjustment);
   return (
     <>
       <div class="toolbar">
-        <Menu label="Ansicht" value={scope} onChange={setScope} options={[{ value: 'all', label: 'Gesamt' }, { value: 'home', label: 'Heim' }, { value: 'away', label: 'Auswärts' }]} />
-        {scope === 'all' && (legend.length > 0 || cut.length > 0) && (
+        <Menu label="Ansicht" value={view} onChange={setView} options={[
+          ...(divided ? [...league.conferences.map((c) => ({ value: `c:${c.name}` as const, label: c.name })), { value: 'divisions' as const, label: 'Divisionen' }] : []),
+          { value: 'all', label: divided ? 'Ganze Liga' : 'Gesamt' }, { value: 'home', label: 'Heim' }, { value: 'away', label: 'Auswärts' }]} />
+        {view === 'all' && (legend.length > 0 || cut.length > 0) && (
           <Info title={league.name}>
             {legend.length > 0 && <dl class="legend">{legend.map(([r, l]) => <div key={r}><dt>{r}</dt><dd>{l}</dd></div>)}</dl>}
             {cut.map((r) => <p key={r.slug}>{team(r.slug).name}: {Math.abs(r.adjustment)} {Math.abs(r.adjustment) === 1 ? 'Punkt' : 'Punkte'} Abzug</p>)}
           </Info>
         )}
+        {divided && view.startsWith('c:') && <Info title="Playoffs"><p>{league.spots.division === 1 ? `Die Sieger der ${sections[0].cut! - league.spots.wild} Divisionen` : `Die ersten ${league.spots.division} jeder Division`} und die {league.spots.wild} besten Teams dahinter kommen in die Playoffs.</p></Info>}
       </div>
-      <table class="standings">
-        <thead><tr><th scope="col"><span class="sr">Platz</span></th><th scope="col"><span class="sr">Verein</span></th>{games ? <><th scope="col"><abbr title="Siege">S</abbr></th><th scope="col"><abbr title="Niederlagen">N</abbr></th><th scope="col"><abbr title="Korbdifferenz">Diff</abbr></th></>
-          : <><th scope="col"><abbr title="Spiele">Sp</abbr></th><th scope="col"><abbr title="Tordifferenz">Diff</abbr></th><th scope="col"><abbr title="Punkte">Pkt</abbr></th></>}</tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.slug} class={`${r.slug === slug ? 'own' : ''}${zoneEnd(r.rank) ? ' zone' : ''}`}>
-              <td class="rank">{r.rank}</td>
-              <th scope="row"><a class="club" href={teamUrl(r.slug)}><Logo team={team(r.slug)} size={28} /><span class="name">{team(r.slug).short}{r.adjustment ? '*' : ''}</span></a></th>
-              {games ? <><td class="points">{r.won}</td><td>{r.lost}</td><td>{signed(r.diff)}</td></> : <><td>{r.played}</td><td>{signed(r.diff)}</td><td class="points">{r.points}</td></>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {sections.map((x) => <Rows key={x.name ?? ''} section={x} league={league} slug={slug} line={(rank) => rank < x.rows.length && (x.cut === rank || (view === 'all' && league.zones.some((z) => z.to === rank)))} />)}
     </>
+  );
+}
+
+function Rows({ section: { name, rows }, league, slug, line }: { section: Section; league: League; slug: string; line: (rank: number) => boolean }) {
+  const team = (x: string) => league.teams.find((t) => t.slug === x)!;
+  const games = league.sport === 'basketball' || league.sport === 'american'; // dort zählen Siege und Niederlagen, nicht Punkte
+  const draws = games && league.matches.some((m) => counts(m) && m.hs === m.as);
+  return (
+    <table class={`standings${name ? ' group' : ''}`}>
+      <thead><tr>{name ? <th scope="col" colSpan={2} class="group-name">{name}</th> : <><th scope="col"><span class="sr">Platz</span></th><th scope="col"><span class="sr">Verein</span></th></>}
+        {games ? <><th scope="col"><abbr title="Siege">S</abbr></th><th scope="col"><abbr title="Niederlagen">N</abbr></th>{draws && <th scope="col"><abbr title="Unentschieden">U</abbr></th>}<th scope="col"><abbr title="Punktdifferenz">Diff</abbr></th></>
+          : <><th scope="col"><abbr title="Spiele">Sp</abbr></th><th scope="col"><abbr title="Tordifferenz">Diff</abbr></th><th scope="col"><abbr title="Punkte">Pkt</abbr></th></>}</tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.slug} class={`${r.slug === slug ? 'own' : ''}${line(r.rank) ? ' zone' : ''}`}>
+            <td class="rank">{r.rank}</td>
+            <th scope="row"><a class="club" href={teamUrl(r.slug)}><Logo team={team(r.slug)} size={28} /><span class="name">{team(r.slug).short}{r.adjustment ? '*' : ''}</span></a></th>
+            {games ? <><td class="points">{r.won}</td><td>{r.lost}</td>{draws && <td>{r.drawn}</td>}<td>{signed(r.diff)}</td></> : <><td>{r.played}</td><td>{signed(r.diff)}</td><td class="points">{r.points}</td></>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

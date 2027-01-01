@@ -13,8 +13,8 @@ import './search.css';
 /** Ligen ohne Spielplan in der App, zum Nachschlagen. Nummern aus Wikidata. */
 const MORE: [string, [string, string][]][] = [
   ['Fußball', [['Q202699', 'Super League Schweiz'], ['Q150880', 'DFB-Pokal'], ['Q43310', 'Deutsche Nationalmannschaft']]],
-  ['Eishockey', [['Q1215892', 'NHL'], ['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q318305', 'Deutsche Nationalmannschaft']]],
-  ['Weitere', [['Q155223', 'NBA'], ['Q185982', 'EuroLeague'], ['Q1215884', 'NFL']]],
+  ['Eishockey', [['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q318305', 'Deutsche Nationalmannschaft']]],
+  ['Weitere', [['Q155223', 'NBA'], ['Q185982', 'EuroLeague']]],
 ];
 
 const fold = (s: string) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
