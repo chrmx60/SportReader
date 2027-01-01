@@ -1,9 +1,11 @@
 import { useState } from 'preact/hooks';
+import { drawOdds } from '../../lib/drawodds';
 import { surname } from '../../lib/format';
 import type { Draw, DrawMatch, DrawPlayer } from '../../lib/series';
 import type { Team } from '../../lib/types';
-import { Logo, Menu, Segments } from '../../ui/parts';
+import { Info, Logo, Menu, Segments } from '../../ui/parts';
 import { Tree, type TreeSide } from '../../ui/Tree';
+import { percent } from '../Forecast';
 import '../cup/cup.css';
 
 /** Ohne Flagge treten Spielerinnen und Spieler aus Russland und Belarus an. */
@@ -18,7 +20,9 @@ export function DrawView({ draw }: { draw: Draw }) {
   // Die Runde, in der gerade gespielt wird, am Ende das Finale
   const at = rounds.findIndex((r) => r.matches.some((m) => m && m.win == null));
   const late = rounds.filter((r) => r.matches.length <= 8);
-  const [view, setView] = useState<'tree' | 'list'>(late[0].matches.some(known) ? 'tree' : 'list');
+  // Vor der Auslosung und nach dem Finale gibt es nichts zu schätzen.
+  const open = at >= 0 && players.some((p) => p.seed) && rounds[0].matches.filter(known).length > rounds[0].matches.length / 4;
+  const [view, setView] = useState<'tree' | 'list' | 'end'>(late[0].matches.some(known) ? 'tree' : 'list');
   const [round, setRound] = useState(rounds[at < 0 ? rounds.length - 1 : at].name);
   const list = rounds.find((r) => r.name === round)!.matches;
 
@@ -28,8 +32,9 @@ export function DrawView({ draw }: { draw: Draw }) {
   };
   return (
     <section>
-      <Segments label="Ansicht" value={view} onChange={setView} options={[{ value: 'tree', label: 'Turnierbaum' }, { value: 'list', label: 'Begegnungen' }]} />
-      {view === 'tree' ? (
+      <Segments label="Ansicht" value={view} onChange={setView} options={[{ value: 'tree', label: 'Turnierbaum' }, { value: 'list', label: 'Spiele' }, ...(open ? [{ value: 'end' as const, label: 'Prognose' }] : [])]} />
+      {view === 'end' && <Odds draw={draw} teams={teams} />}
+      {view === 'end' ? null : view === 'tree' ? (
         <div class="below-segments draw-tree"><Tree names rounds={late.map((r, k) => ({
           name: r.name,
           cells: r.matches.map((m, i) => ({ key: `${k}-${i}`, next: k + 1 < late.length ? i >> 1 : -1, into: (i % 2) as 0 | 1, sides: [side(m, 0), side(m, 1)] as [TreeSide, TreeSide] })),
@@ -41,6 +46,30 @@ export function DrawView({ draw }: { draw: Draw }) {
           {!list.some(known) && <p class="event-place">Noch keine Begegnungen</p>}
         </>
       )}
+    </section>
+  );
+}
+
+/** Wer gewinnt das Turnier? Nur wer noch dabei ist, höchstens 16. */
+function Odds({ draw, teams }: { draw: Draw; teams: Team[] }) {
+  const last = draw.rounds.length - 1;
+  const rows = drawOdds(draw).map((p, i) => ({ i, title: p[last], final: p[last - 1] })).filter((r) => r.title > 0)
+    .sort((a, b) => b.title - a.title || b.final - a.final).slice(0, 16);
+  return (
+    <section class="chances">
+      <div class="toolbar"><h3>Geschätzte Chancen</h3>
+        <Info title="Prognose">
+          <p>Grundlage ist allein die Setzliste, also die Weltrangliste, und der Weg im Turnierbaum. Form, Belag und Verletzungen fehlen. Wer klar besser ist als alle anderen, wird unterschätzt.</p>
+          <p>An 110 Turnieren der Saison 2026 geprüft: Was hier mit 20 % steht, trat bei den Männern in rund 2 von 10 Fällen ein, bei den Frauen etwas seltener.</p>
+        </Info>
+      </div>
+      <table class="standings">
+        <thead><tr><th scope="col"><span class="sr">Name</span></th><th scope="col">Finale</th><th scope="col">Titel</th></tr></thead>
+        <tbody>{rows.map(({ i, title, final }) => (
+          <tr key={i}><th scope="row"><span class="club"><Logo team={teams[i]} size={24} /><span class="name">{teams[i].name}{draw.players[i].seed && <small class="seed-no"> {draw.players[i].seed}</small>}</span></span></th>
+            <td>{percent(final)}</td><td class="points">{percent(title)}</td></tr>
+        ))}</tbody>
+      </table>
     </section>
   );
 }

@@ -213,3 +213,19 @@ test('Prognose im Motorsport: nur die laufende Saison, Sprints zählen mit, nach
   assert.ok(list[0].rows[0].points > list[1].rows[0].points && list[0].rows[0].points <= 644);
   assert.deepEqual(seriesForecast('motogp', { events: events.slice(0, 20).concat(events.slice(20).map((e) => ({ ...e, top: undefined }))), rankings: rankings.map((r) => ({ ...r, season: 2026 })) }, details), []);
 });
+
+test('Tennis: Chancen aus der Setzliste', async () => {
+  const { drawOdds } = await import('../src/lib/drawodds.ts');
+  const players = [1, 2, null, null, null].map((seed, i) => ({ name: `P${i}`, seed: seed ?? undefined }));
+  const m = (a, b, win = null) => ({ p: [a, b], sets: [], win });
+  // P0 hat ein Freilos, ein Platz ist noch offen
+  const draw = { players, rounds: [{ name: 'Halbfinale', matches: [null, m(2, 3), m(4, -1), null] }, { name: 'Halbfinale', matches: [m(0, -1), m(-1, 1)] }, { name: 'Finale', matches: [m(-1, -1)] }] };
+  const r = drawOdds(draw);
+  assert.ok(r[0][2] > r[1][2] && r[1][2] > r[2][2]);
+  assert.equal(r[2][0], 0.5);
+  assert.ok(Math.abs(r[0][1] + r[2][1] + r[3][1] - 1) < 1e-9);
+  draw.rounds[1].matches[0] = m(0, 3, 1);
+  const later = drawOdds(draw);
+  assert.equal(later[0][2], 0);
+  assert.equal(later[3][1], 1);
+});
