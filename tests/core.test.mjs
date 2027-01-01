@@ -98,8 +98,45 @@ test('Nachrichten: Bing-Link auflösen, lesen, filtern, Dubletten entfernen', ()
   const feed = `<rss><channel><item><title>1860 &amp; L&#246;wen</title><link>https://a.de/1</link><pubDate>Thu, 31 Dec 2026 10:00:00 GMT</pubDate><description>TSV 1860</description><News:Source>AZ</News:Source></item></channel></rss>`;
   const [i] = parseRss(feed, 'x');
   assert.deepEqual([i.title, i.source], ['1860 & Löwen', 'AZ']);
-  assert.ok(relevant(i, 'TSV 1860'));
+  assert.ok(relevant(i, newsConfig(resolve('TSV 1860 München'))));
   assert.equal(merge([i], [{ ...i, url: 'https://b.de/2' }], { now }).length, 1);
+});
+test('Nachrichten: nur Treffer, die den Verein meinen', () => {
+  const hit = (team, title, text = '', url = 'https://a.de/1') => relevant({ title, text, url }, newsConfig(resolve(team), team.includes('Panther') || team.includes('EHC') ? 'hockey' : 'football'));
+  const yes = [
+    ['TSV 1860 München', 'Die Blauen in den Top 10', 'an der Spitze thront der TSV 1860 M ...'],
+    ['TSV 1860 München', '„Bei 1860 brauchst du gute Nerven“: Wieso Löwenfan Susi ihrem Club die Treue hält'],
+    ['TSV 1860 München', 'Volland blickt auf Löwen-Rückkehr zurück', 'Giesing feiert'],
+    ['Augsburger Panther', 'Alexander Blank bleibt in Augsburg', 'Eishockey DEL'],
+    ['Augsburger Panther', 'Sonderzug aus Schwenningen erwartet', '', 'https://www.aev-panther.de/x'],
+    ['SK Rapid Wien', 'Rapid-Trainer vor dem Derby'],
+    ['EHC Red Bull München', 'DEL: München siegt erneut'],
+  ];
+  const no = [
+    ['TSV 1860 München', 'TSV 1860 Rosenheim siegt'],
+    ['TSV 1860 München', 'Löwen Frankfurt verlieren in München'],
+    ['TSV 1860 München', 'Im Jahr 1860 eröffnet: Gasthof in Munich'],
+    ['Augsburger Panther', 'FC Augsburg holt Stürmer'],
+    ['Augsburger Panther', 'Freie Wähler Augsburg wählen Vorstand'],
+    ['SK Rapid Wien', 'Rapid Bukarest verliert'],
+    ['EHC Red Bull München', 'München plant neue Parkgebühren'],
+    ['FC Bayern München', 'FC Bayern München II verliert'],
+  ];
+  for (const a of yes) assert.ok(hit(...a), a[1]);
+  for (const a of no) assert.ok(!hit(...a), a[1]);
+});
+test('Nachrichten: dieselbe Meldung mehrerer Medien wird eine Zeile', () => {
+  const n = (title, source, url, date = '2026-12-29T20:00:00Z') => ({ title, source, url, date, kind: 'article' });
+  const dpa = [
+    n('4:0 gegen Augsburg: Eisbären festigen zweiten Platz', 'MSN', 'https://www.msn.com/1', '2026-12-29T19:00:00Z'),
+    n('Deutsche Eishockey Liga: 4:0 gegen Augsburg: Eisbären festigen zweiten Platz', 'ZEIT', 'https://www.zeit.de/1'),
+    n('4:0 gegen Augsburg: Eisbären festigen zweiten Platz', 'WELT', 'https://www.welt.de/1', '2026-12-29T21:00:00Z'),
+  ];
+  const once = merge([], dpa, { now });
+  assert.deepEqual([once.length, once[0].source, once[0].also.map((a) => a.source)], [1, 'ZEIT', ['WELT', 'MSN']]);
+  assert.deepEqual(merge(once, dpa, { now }), once);
+  const parts = ['Teil 1', 'Teil 2'].map((t, i) => n(`${t}: So erlebte unser Löwenreporter das dramatische Jahr`, `M${i}`, `https://m${i}.de/`));
+  assert.equal(merge([], parts, { now }).length, 2);
 });
 test('Vereinskatalog ist eindeutig', () => {
   assert.equal(resolve('1860 Munich').slug, '1860');

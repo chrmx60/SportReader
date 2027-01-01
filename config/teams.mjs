@@ -113,14 +113,30 @@ const rows = [
   ['havelse', 'TSV Havelse', 'Havelse', '#D0021B #FFFFFF', ''],
 ];
 
-/** Zusätzliche Nachrichtenquellen und offizielle Kanäle. Alles außer `query` ist optional. */
+/**
+ * Zusätzliche Nachrichtenquellen und offizielle Kanäle, alles optional.
+ * `queries`: Suchbegriffe. Der erste läuft immer, die übrigen reihum.
+ *   order 'best' sortiert nach Treffergüte statt Datum, lang 'en' sucht in englischen Medien.
+ * `strong`, `weak`, `context`, `hosts`: siehe relevant() in scripts/lib/news.mjs.
+ */
 const extras = {
   1860: {
-    query: '"TSV 1860" OR "1860 München"',
-    match: 'TSV 1860|1860 München|1860 Munich|Löwen-TV|Sechzig|Giesing',
-    exclude: '1860 München II|U19|U17',
+    queries: [
+      { q: '"TSV 1860" OR "1860 München"' },
+      { q: '"1860 München"', order: 'best' },
+      { q: '1860 Löwen Giesing' },
+      { q: 'Grünwalder Stadion' },
+      { q: '"TSV 1860" Ismaik' },
+      { q: '"Münchner Löwen" Fußball' },
+      { q: '"1860 Munich"', lang: 'en' },
+    ],
+    // Es gibt weitere Vereine namens TSV 1860, etwa in Rosenheim und Weißenburg.
+    strong: /TSV 1860(?! (Rosenheim|Wei(ß|ss)enburg|Ansbach|Staffelstein|Hanau|Stralsund|Spandau))|1860 (München|Munich)|München(er)? 1860|\b1860-\p{Lu}|Münch(e)?ner Löwen|Sechzger|Grünwalder Stadion|Ismaik/u,
+    weak: /\b1860\b|Löwen|Sechzig\b/,
+    context: /Giesing|Regionalliga Bayern|Löwen-?(fans?|trainer|coach|präsident|reporter|profi)|1860.*Löwen|Löwen.*1860/i,
+    hosts: ['1860muenchen.com', 'tsv1860.de', 'sechzger.de', 'dieblaue24.de', 'dieblaue24.com'],
     feeds: [
-      { url: 'https://sechzger.de/feed/', source: 'sechzger.de', all: true },
+      { url: 'https://sechzger.de/feed/', source: 'sechzger.de' },
       { url: 'https://newsfeed.kicker.de/team/1860-muenchen', source: 'kicker', all: true },
       { youtube: 'UCKX6GeFLf7bsbQip-9EsCIA', source: 'Löwen-TV' },
     ],
@@ -133,8 +149,16 @@ const extras = {
     ],
   },
   'rapid-wien': {
-    query: '"Rapid Wien" OR "SK Rapid"',
-    match: '\\bRapid\\b',
+    queries: [
+      { q: '"Rapid Wien" OR "SK Rapid"' },
+      { q: '"Rapid Wien"', order: 'best' },
+      { q: 'Rapid Hütteldorf Bundesliga' },
+      { q: '"Rapid Vienna"', lang: 'en' },
+    ],
+    strong: /Rapid Wien|SK Rapid|Rapid Vienna|Rapidler|Hütteldorf/,
+    weak: /\bRapid\b(?! (Bukarest|Bucure|Bucharest))/,
+    context: /Wien|Bundesliga|Trainer|Derby|Stürmer|Austria|LASK|Sturm|Salzburg/,
+    hosts: ['skrapid.at'],
     feeds: [{ youtube: 'UCq5b1tgLbHM4DWzXdxxM1yQ', source: 'SK Rapid' }],
     links: [
       ['Instagram', 'https://www.instagram.com/skrapid1899/'],
@@ -147,10 +171,20 @@ const extras = {
   },
   aev: {
     nick: 'AEV',
-    query: '"Augsburger Panther"',
-    match: 'Panther|AEV|Augsburg',
+    queries: [
+      { q: '"Augsburger Panther"' },
+      { q: '"Augsburger Panther"', order: 'best' },
+      { q: '"Augsburger EV" OR AEV Eishockey' },
+      { q: 'Augsburg Eishockey DEL' },
+      { q: 'Curt-Frenzel-Stadion' },
+      { q: '"Augsburg Panthers" hockey', lang: 'en' },
+    ],
+    strong: /Augsburger? Panther|Augsburger EV|AEV-Panther|Curt-Frenzel/,
+    weak: /\bAEV\b|Augsburg/,
+    context: /Eishockey|\bDEL\b|Panther|Eisbären|Wild Wings|Ice Tigers|Haie|Roosters|Pinguins|Grizzlys|hockey/i,
+    hosts: ['aev-panther.de'],
     feeds: [
-      { url: 'https://presse-augsburg.de/feed/', source: 'Presse Augsburg', match: 'Augsburger Panther|AEV\\b' },
+      { url: 'https://presse-augsburg.de/feed/', source: 'Presse Augsburg' },
       { youtube: 'UCDxx8cR8s-_qpt5PJW_ooow', source: 'Augsburger Panther' },
     ],
     links: [
@@ -181,9 +215,24 @@ export function resolve(name, short) {
   return byName.get(norm(name)) ?? { slug: slugify(name), name, short: short || name, colors: ['#8E8E93', '#C7C7CC'] };
 }
 
-export function newsConfig(team) {
+const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CONTEXT = {
+  football: /Fußball|Fussball|\b[123]\. Liga|[Bb]undesliga|Regionalliga|Pokal|Trainer|Stürmer|Torwart|Spieltag|Transfer/,
+  hockey: /\bDEL\b|hockey/i,
+};
+/** Ohne eigene Angaben: voller Name reicht, der Kurzname (oft nur die Stadt) braucht die Sportart dazu. */
+export function newsConfig(team, sport = 'football') {
   const x = extras[team.slug] ?? {};
-  return { query: x.query ?? `"${team.name}"`, match: x.match ?? null, exclude: x.exclude ?? null, feeds: x.feeds ?? [] };
+  const names = [team.name, ...(rows.find((r) => r[0] === team.slug)?.[4].split('|') ?? [])].filter(Boolean);
+  const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}`;
+  return {
+    queries: x.queries ?? [{ q: `"${team.name}"` }],
+    strong: x.strong ?? new RegExp(any(names), 'iu'),
+    weak: x.queries ? x.weak : new RegExp(any([team.short]), 'u'),
+    context: x.queries ? x.context : CONTEXT[sport],
+    hosts: x.hosts ?? [],
+    feeds: x.feeds ?? [],
+  };
 }
 export const linksOf = (slug) => (extras[slug]?.links ?? []).map(([label, url]) => ({ label, url }));
 
