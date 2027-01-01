@@ -1,9 +1,10 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { League } from '../lib/types';
+import { NO_LEAGUE } from '../lib/club';
 import { place, placeIn } from '../lib/divisions';
 import { teamUrl, type Route, type Tab } from '../router';
-import { competitionsOf, pullNews, refresh, teamOf, useStore, visit } from '../store';
+import { competing, competitionsOf, pullNews, refresh, teamOf, useStore, visit } from '../store';
 import { Frame, Missing } from '../ui/Frame';
 import type { IconName } from '../ui/icons';
 import { Empty, Logo } from '../ui/parts';
@@ -43,6 +44,12 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
   const loaded = !!s.index;
   useEffect(() => visit(slug), [slug, loaded]);
   if (!team) return <Missing>{s.index && <Empty title="Verein nicht gefunden" />}</Missing>;
+  // Ohne Liga in der App, etwa nach einem Abstieg, bleiben die News.
+  if (!competing(s, slug)) return (
+    <Frame slug={slug} name={team.name} short={team.short} colors={team.colors} logo={(size) => <Logo team={team} size={size} />} sub={NO_LEAGUE} big tab="news" tabs={[]}>
+      <News slug={slug} />
+    </Frame>
+  );
   const rank = league && place(league, slug);
   const { view: View } = TABS.find((t) => t.id === tab)!;
   return (

@@ -7,11 +7,14 @@
  * Jede Quelle ist ein Modul in scripts/providers. Format und Anleitung: docs/sportarten.md.
  * Fällt eine Quelle aus, bleibt der letzte Stand stehen.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+import { learn } from '../config/teams.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { cupCalendar, seriesCalendar } from './lib/calendar.mjs';
 import { seriesForecast } from './lib/seriescast.mjs';
 import { get, sleep } from './lib/http.mjs';
+import { save } from './lib/save.mjs';
+import { oldest } from './lib/turn.mjs';
 import { sourceList } from './lib/sources.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 
@@ -19,7 +22,8 @@ const OUT = process.env.DATA_DIR ?? 'public/data';
 const now = Date.now();
 const stamp = new Date(now).toISOString();
 const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
-const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
+const write = (f, d) => save(`${OUT}/${f}`, JSON.stringify(d));
+learn(await read('clubs.json'));
 const only = process.argv[2];
 const all = JSON.parse(await readFile('config/series.json', 'utf8')).filter((c) => !only || c.key === only);
 
@@ -47,7 +51,7 @@ async function results(cfg) {
   await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings, cup, forecast });
   await write(`${dir}/_state.json`, state);
   await mkdir(`${OUT}/kalender`, { recursive: true });
-  await writeFile(`${OUT}/kalender/${cfg.key}.ics`, cup ? cupCalendar(cfg, cup) : seriesCalendar(cfg, events));
+  await save(`${OUT}/kalender/${cfg.key}.ics`, cup ? cupCalendar(cfg, cup) : seriesCalendar(cfg, events));
   console.log(`${cfg.key}: ${cup ? `${cup.matches.length} Spiele` : `${events.length} Termine, ${details.size} Ergebnisse neu`}`);
 }
 
@@ -59,7 +63,7 @@ async function news(cfg, turn) {
   const { queries, feeds = [] } = cfg.news;
   const rule = ruleOf(cfg);
   const [first, ...others] = queries;
-  const now2 = old ? [first, ...(others.length ? [others[turn % others.length]] : [])] : queries;
+  const now2 = old?.updatedAt ? [first, ...(others.length ? [others[turn % others.length]] : [])] : queries;
   const fresh = [];
   let ok = 0;
   for (const s of [...now2.map((q) => ({ url: bingUrl(q), source: 'Bing News', bing: true })), ...feeds]) {
@@ -77,15 +81,16 @@ async function news(cfg, turn) {
     if (s.bing) await sleep(1500);
   }
   const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || relevant(i, rule));
-  if (ok) await write(`news/${cfg.key}.json`, { updatedAt: stamp, rules: RULES, clock: 1, items: merge(kept, fresh) });
+  if (!ok) await write(`news/${cfg.key}.json`, { updatedAt: null, items: [], ...old, triedAt: stamp });
+  else await write(`news/${cfg.key}.json`, { updatedAt: stamp, rules: RULES, clock: 1, items: merge(kept, fresh) });
   console.log(`${cfg.key}: ${fresh.length} Nachrichten geladen`);
 }
 
 const turn = Math.floor(now / (15 * 6e4));
 await mkdir(`${OUT}/sources`, { recursive: true });
-for (const [i, cfg] of all.entries()) {
+for (const cfg of all) {
   await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, ...ruleOf(cfg) }, [], true));
   await results(cfg).catch((e) => console.warn(`${cfg.key}: ${e.message}`));
-  // Nachrichten höchstens für drei Sportarten pro Lauf, reihum.
-  if (all.length <= 3 || Math.floor(i / 3) === turn % Math.ceil(all.length / 3)) await news(cfg, turn);
 }
+// Nachrichten für drei Sportarten pro Lauf, zuerst die, die am längsten warten.
+for (const cfg of await oldest(all, 3, (c) => read(`news/${c.key}.json`))) await news(cfg, turn);

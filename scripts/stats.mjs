@@ -9,10 +9,11 @@
  *   career/del.json        Summen der heutigen Spieler aus allen Saisons
  * Das Format beschreibt docs/statistik-daten.md.
  */
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { save } from './lib/save.mjs';
 import { get } from './lib/http.mjs';
 import { GAME, GOALIE, LINE, SKATER, TEAM, pack, processGame, sum } from './lib/del.mjs';
-import { resolve } from '../config/teams.mjs';
+import { learn, resolve } from '../config/teams.mjs';
 import { teamValues } from '../src/lib/teamstats.ts';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -21,12 +22,14 @@ const now = Date.now();
 const d = new Date(now);
 let current = (d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1);
 const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
-const write = (f, x) => writeFile(`${OUT}/${f}`, JSON.stringify(x));
+const write = (f, x) => save(`${OUT}/${f}`, JSON.stringify(x));
 for (const dir of ['players', 'stats', 'log/del', 'game/del', 'shots', 'career']) await mkdir(`${OUT}/${dir}`, { recursive: true });
+
+learn(await read('clubs.json'));
 
 const pid = (id) => `del-${id}`;
 const POS = { GK: 'G', DE: 'D', FO: 'F' };
-const slugOf = (t) => resolve(t.name).slug;
+const slugOf = (t) => resolve(t.name, '', 'hockey').slug;
 const load = (path, opt) => get(`${SRC}/${path}.json`, { tries: 3, ...opt });
 async function pool(list, size, job) {
   const todo = [...list];
@@ -35,7 +38,7 @@ async function pool(list, size, job) {
 
 /** Werte aus den Ergebnissen. In der laufenden Saison rechnet die App sie selbst aus dem Spielplan. */
 function past(teams, done) {
-  const list = teams.map((t) => resolve(t.name));
+  const list = teams.map((t) => resolve(t.name, '', 'hockey'));
   const league = { sport: 'hockey', teams: list, matches: done.map((m) => ({
     home: slugOf(m.home), away: slugOf(m.guest), hs: m.results.score.final.score_home, as: m.results.score.final.score_guest,
     decided: m.results.shooting ? 'SO' : m.results.extra_time ? 'OT' : null, status: 'final', roundName: 'Spieltag', utc: m.start_date, goals: [],
