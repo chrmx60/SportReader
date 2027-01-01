@@ -3,6 +3,7 @@ import type { Forecast as Values, League, Target, Team } from '../lib/types';
 import { num } from '../lib/format';
 import { teamUrl } from '../router';
 import { Info, Logo, Menu } from '../ui/parts';
+import { PlayoffTree } from './PlayoffTree';
 import type { ViewProps } from './Team';
 import './forecast.css';
 
@@ -63,6 +64,7 @@ export function Forecast({ slug, league }: ViewProps) {
           <div class="list">{goals.filter((g) => allowed(league.teams.find((t) => t.slug === slug)!, g)).map((g) => <div key={g.label} class="row"><span>{g.label}</span><b>{percent(chance(own, g))}</b></div>)}</div>
         </section>
       )}
+      {league.bracket && <PlayoffTree league={league} tree={league.bracket} own={slug} />}
       {own && Math.max(...own.ranks) < 1 && <section><h2>Platz am Saisonende</h2><Places key={slug} values={own} league={league} /></section>}
       <section>
         <div class="toolbar"><h2>Alle Vereine</h2><Menu label="Ziel" value={which} onChange={setWhich} options={goals.map((g, i) => ({ value: String(i), label: g.label }))} /></div>

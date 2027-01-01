@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forecast, playoffs, simulate, strengths } from '../scripts/lib/forecast.mjs';
+import { bracketOdds, forecast, playoffs, seriesWin, simulate, strengths } from '../scripts/lib/forecast.mjs';
 import { calendar } from '../scripts/lib/calendar.mjs';
+import { bracket } from '../src/lib/bracket.ts';
 import { markTentative } from '../scripts/lib/tentative.mjs';
 
 const names = (n) => Array.from({ length: n }, (_, i) => ({ slug: `t${i}`, name: `Team ${i}`, short: `T${i}` }));
@@ -114,4 +115,27 @@ test('Playoffs: Runden, laufende Serie, ohne Freilos', () => {
   const seen = [];
   playoffs([0, 1, 2, 3], (h, a) => (h < a ? [1, 0] : [0, 1]), { byes: 0, wins: [3, 3] }, { reach: (t, k) => seen.push(`${k}${t}`) });
   assert.deepEqual(seen, ['semi0', 'semi1', 'semi2', 'semi3', 'final0', 'final1', 'title0']);
+});
+
+test('Playoffbaum: Favoriten, eigene Wahl mit Neusetzung, echter Serienstand', () => {
+  assert.equal(seriesWin(0.5, 0.5, 4), 0.5);
+  assert.ok(Math.abs(seriesWin(0.6, 0.6, 2) - 0.648) < 1e-9);
+  const league = { ...season(14, 0.8), sport: 'hockey', playoffs: DEL };
+  const tree = bracketOdds(league, forecast(league, { runs: 200 }), { draws: 20 });
+  assert.equal(tree.order.length, 14);
+  tree.order = names(14).map((t) => t.slug);
+  tree.odds = { 2: names(14).map(() => Array(14).fill(0.7)), 4: names(14).map(() => Array(14).fill(0.7)) };
+  const pairs = (r) => r.map((s) => `${s.a}-${s.b}`).sort();
+  const plain = bracket(league, tree);
+  assert.deepEqual(plain.map((r) => r.length), [2, 4, 2, 1]);
+  assert.deepEqual(pairs(plain[1]), ['t0-t7', 't1-t6', 't2-t5', 't3-t4']);
+  assert.equal(plain[3][0].winner, 't0');
+  // t7 wirft den Ersten raus: Im Halbfinale spielt dann t1 gegen t7
+  assert.deepEqual(pairs(bracket(league, tree, [[], ['t7']])[2]), ['t1-t7', 't2-t3']);
+  // Nachbarn im Baum treffen aufeinander
+  const r = bracket(league, tree, [['t9'], ['t5'], ['t5']]);
+  for (let k = 1; k < 3; k++) r[k].forEach((s, i) => { const n = r[k + 1][i >> 1]; assert.ok([n.a, n.b].includes(s.winner)); });
+  const games = [1, 2, 3, 4].map((i) => ({ home: 't7', away: 't0', hs: 2, as: 1, status: 'final', roundName: 'Viertelfinale', utc: `2027-03-2${i}T18:00:00Z` }));
+  const real = bracket({ matches: games }, tree, [[], ['t0']])[1].find((s) => s.a === 't0');
+  assert.deepEqual([real.score, real.done, real.winner], [[0, 4], true, 't7']);
 });

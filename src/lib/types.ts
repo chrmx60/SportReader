@@ -26,6 +26,8 @@ export type Stage = 'quarter' | 'semi' | 'final' | 'title';
 export interface Target { label: string; from?: number; to?: number; stage?: Stage; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
 /** Häufigkeit jedes Platzes am Saisonende, erster Platz zuerst */
 export interface Forecast { points: number; ranks: number[]; quarter?: number; semi?: number; final?: number; title?: number }
+/** Playoffbaum: geschätzte Setzliste und Chance auf den Seriensieg, odds[nötige Siege][Besserer][Schlechterer] nach Platz in `order` */
+export interface Bracket { order: string[]; byes: number; wins: number[]; odds: Record<number, number[][]> }
 export interface League {
   key: string;
   name: string;
@@ -40,6 +42,7 @@ export interface League {
   goals?: Target[];
   /** je Verein, fehlt zu Saisonbeginn und nach dem letzten Spieltag */
   forecast?: Record<string, Forecast>;
+  bracket?: Bracket;
   teams: Team[];
   matches: Match[];
 }
