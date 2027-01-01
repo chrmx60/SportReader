@@ -2,7 +2,7 @@ import type { Source, SourceFile } from '../../scripts/lib/sources.mjs';
 import type { NewsFile, NewsItem } from './types';
 
 /** Adresse der Zwischenstelle aus worker/. Leer: nur Medien, die den Browser direkt zulassen. */
-const PROXY: string = import.meta.env.VITE_NEWS_URL ?? '';
+const PROXY: string = import.meta.env.VITE_NEWS_URL ?? 'https://sportreader-news.sportreader.workers.dev';
 const OPEN = ['newsfeed.kicker.de', 'www.augsburger-allgemeine.de'];
 
 const tools = () => Promise.all([import('../../scripts/lib/news.mjs'), import('../../scripts/lib/sources.mjs')]);
