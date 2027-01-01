@@ -42,6 +42,8 @@ export interface NewsItem {
   date: string;
   kind: 'article' | 'video';
   video?: string;
+  /** Weitere Medien mit derselben Meldung */
+  also?: { source: string; url: string }[];
 }
 export interface NewsFile { updatedAt: string; items: NewsItem[] }
 export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: string; teams: Team[] }[] }
