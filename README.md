@@ -1,6 +1,6 @@
 # SportReader
 
-Tabellen, Spielplan, News und Statistiken zu den eigenen Vereinen. Voreingestellt sind der TSV 1860 München und die Augsburger Panther. Jeder kann in der App andere Vereine wählen und die Auswahl als Link teilen.
+Tabellen, Spielplan, News und Statistiken zu den eigenen Vereinen. Voreingestellt sind der TSV 1860 München und die Augsburger Panther. Auf der Startseite lassen sich Vereine hinzufügen, entfernen und als Link teilen.
 
 **App öffnen: https://chrmx60.github.io/SportReader/**
 
@@ -12,6 +12,8 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Daten**: `scripts/update.mjs` läuft alle 20 Minuten als GitHub Action und legt JSON auf dem Zweig `data` ab. Fällt eine Quelle aus, bleibt der letzte Stand.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
+- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
+- **Logos**: Dateinamen in `config/logos.json`, geladen von TheSportsDB. Sie gehören den Vereinen.
 - **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
 
 ## Quellen

@@ -1,20 +1,17 @@
 import { useState } from 'preact/hooks';
+import './stats.css';
 import type { Match } from '../lib/types';
 import { counts, matchesOf, outcome, scorers, standings, streak, type Row } from '../lib/table';
 import { num } from '../lib/format';
-import { leagueOf, useStore } from '../store';
 import { Empty, Result } from '../ui/parts';
 import { MatchSheet } from '../ui/MatchSheet';
+import type { ViewProps } from './Team';
 import { RankChart } from '../ui/RankChart';
 
-export function Stats() {
-  const s = useStore();
-  const league = leagueOf(s, s.active);
+export function Stats({ slug, league }: ViewProps) {
   const [open, setOpen] = useState<Match | null>(null);
-  if (!league) return null;
-  const slug = s.active;
   const played = matchesOf(league, slug).filter(counts);
-  if (!played.length) return <Empty title="Noch keine Statistik">Sie beginnt mit dem ersten Ergebnis der Saison.</Empty>;
+  if (!played.length) return <Empty title="Noch keine Statistik" />;
 
   const table = standings(league);
   const row = (rows: Row[]) => rows.find((r) => r.slug === slug)!;
@@ -75,14 +72,14 @@ export function Stats() {
             </tbody>
           </table>
         </section>
-        <section>
-          <h2>Torschützen</h2>
-          {top.length ? (
+        {top.length > 0 && (
+          <section>
+            <h2>Torschützen</h2>
             <ol class="list">{top.map((p) => <li key={p.name} class="row"><span>{p.name}</span><span class="num">{p.goals}</span></li>)}</ol>
-          ) : <p class="note">Für die {league.name} gibt es keine freie Quelle mit Torschützen.</p>}
-        </section>
+          </section>
+        )}
       </div>
-      {open && <MatchSheet match={open} league={league} onClose={() => setOpen(null)} />}
+      {open && <MatchSheet match={open} league={league} own={slug} onClose={() => setOpen(null)} />}
     </div>
   );
 }

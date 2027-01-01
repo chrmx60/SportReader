@@ -1,0 +1,21 @@
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }
+.columns section { margin-top: 0; }
+.columns section + section { margin-top: 36px; }
+.plain { margin-top: 4px; }
+.plain th[scope='row'] { text-align: left; }
+.plain thead th { color: var(--secondary); font-size: 0.765rem; height: 28px; }
+.plain tbody tr { height: 44px; border-top: 0.5px solid var(--line); }
+.plain td, .plain thead th + th { padding-left: 16px; }
+.plain .strong { font-weight: 600; }
+.row .num { margin-left: auto; color: var(--secondary); }
+.readout { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; min-height: 2.6rem; margin-top: 4px; }
+.readout span { color: var(--secondary); font-size: 0.882rem; }
+.chart svg { display: block; touch-action: pan-y; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tick { fill: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .cross { stroke: var(--secondary); stroke-width: 1; }
+.chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.form { padding: 0; }
+.results { margin-left: auto; display: flex; margin-right: -14px; }
+.results button { min-width: 40px; height: 44px; display: grid; place-items: center; }

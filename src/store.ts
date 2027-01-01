@@ -18,7 +18,7 @@ function initial(): string[] {
   }
   try {
     const saved = JSON.parse(localStorage.getItem('teams') ?? 'null');
-    if (Array.isArray(saved) && saved.length) return saved;
+    if (Array.isArray(saved)) return saved;
   } catch { /* beschädigter Eintrag: Standard nehmen */ }
   return DEFAULT;
 }
@@ -28,14 +28,15 @@ function persist(list: string[]) {
 
 interface State {
   followed: string[];
-  active: string;
+  /** Vereine, die gerade angesehen, aber nicht verfolgt werden */
+  visited: string[];
   index: Index | null;
   leagues: Record<string, League>;
   news: Record<string, NewsFile | null>;
   error: boolean;
 }
 const followed = initial();
-let state: State = { followed, active: followed[0], index: null, leagues: {}, news: {}, error: false };
+let state: State = { followed, visited: [], index: null, leagues: {}, news: {}, error: false };
 const listeners = new Set<() => void>();
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -63,23 +64,27 @@ export const leagueOf = (s: State, slug: string): League | undefined => s.league
 export const teamOf = (s: State, slug: string): Team | undefined =>
   s.index?.leagues.flatMap((l) => l.teams).find((t) => t.slug === slug);
 
+/** Liga und News eines Vereins laden. Bereits Geladenes wird nur bei `force` erneuert. */
+async function load(slugs: string[], force: boolean) {
+  const keys = [...new Set(slugs.map((s) => leagueKeyOf(state, s)).filter(Boolean))] as string[];
+  await Promise.all([
+    ...keys.filter((k) => force || !state.leagues[k]).map(async (k) => {
+      const l = await json<League>(`league-${k}.json`);
+      set({ leagues: { ...state.leagues, [k]: l } });
+    }),
+    ...slugs.filter((s) => force || !(s in state.news)).map(async (s) => {
+      const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
+      set({ news: { ...state.news, [s]: n } });
+    }),
+  ]);
+}
+
 export async function refresh() {
   try {
-    const index = await json<Index>('index.json');
-    set({ index });
+    set({ index: await json<Index>('index.json') });
     const known = state.followed.filter((s) => teamOf(state, s));
-    if (known.length !== state.followed.length) follow(known.length ? known : DEFAULT);
-    const keys = [...new Set(state.followed.map((s) => leagueKeyOf(state, s)).filter(Boolean))] as string[];
-    await Promise.all([
-      ...keys.map(async (k) => {
-        const l = await json<League>(`league-${k}.json`);
-        set({ leagues: { ...state.leagues, [k]: l } });
-      }),
-      ...state.followed.map(async (s) => {
-        const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
-        set({ news: { ...state.news, [s]: n } });
-      }),
-    ]);
+    if (known.length !== state.followed.length) follow(known);
+    await load([...state.followed, ...state.visited], true);
     set({ error: false });
     await pollLive();
   } catch {
@@ -87,11 +92,26 @@ export async function refresh() {
   }
 }
 
+/** Beim Öffnen eines Vereins aufrufen, auch wenn er nicht verfolgt wird. */
+export function visit(slug: string) {
+  if (!state.followed.includes(slug) && !state.visited.includes(slug)) set({ visited: [...state.visited, slug].slice(-6) });
+  if (state.index) load([slug], false).catch(() => set({ error: true }));
+}
+/** Liga laden, ohne einen Verein zu öffnen (Suche, Vergleiche). */
+export function visitLeague(key: string) {
+  const first = state.index?.leagues.find((l) => l.key === key)?.teams[0];
+  if (first && !state.leagues[key]) load([first.slug], false).catch(() => set({ error: true }));
+}
+
 export function follow(list: string[]) {
   persist(list);
-  set({ followed: list, active: list.includes(state.active) ? state.active : list[0] });
+  set({ followed: list });
 }
-export const activate = (slug: string) => set({ active: slug });
+export function toggle(slug: string) {
+  const on = state.followed.includes(slug);
+  follow(on ? state.followed.filter((s) => s !== slug) : [...state.followed, slug]);
+  if (!on) load([slug], false).catch(() => set({ error: true }));
+}
 export const shareUrl = () => `${location.origin}${location.pathname}?teams=${state.followed.join(',')}`;
 
 /* Laufende Spiele der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
@@ -100,7 +120,7 @@ const inWindow = (m: Match) => {
   return m.status !== 'final' && m.id.startsWith('o') && age > -60e3 && age < 5 * 3600e3;
 };
 async function pollLive() {
-  for (const slug of state.followed) {
+  for (const slug of [...state.followed, ...state.visited]) {
     const league = leagueOf(state, slug);
     const match = league?.matches.find((m) => (m.home === slug || m.away === slug) && inWindow(m));
     if (!league || !match) continue;

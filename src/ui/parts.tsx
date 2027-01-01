@@ -1,18 +1,26 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { League, Match, Team } from '../lib/types';
-import { dayMonth, day, suffix, time, weekday } from '../lib/format';
+import { logoUrl } from '../lib/club';
+import { day, suffix, time } from '../lib/format';
 import { outcome, type Outcome } from '../lib/table';
-import { activate, teamOf, useStore } from '../store';
+import { Icon } from './icons';
 
-export const Mark = ({ team }: { team?: Team }) => {
-  const [a, b] = team?.colors ?? ['#8E8E93', '#C7C7CC'];
-  return <span class="mark" aria-hidden="true" style={{ background: `linear-gradient(90deg, ${a} 50%, ${b} 50%)` }} />;
-};
+/** Vereinslogo. Ohne Bild stehen die ersten Buchstaben da. */
+export function Logo({ team, slug = team?.slug, size = 28 }: { team?: Team; slug?: string; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const url = slug ? logoUrl(slug, size > 60 ? 'small' : 'tiny') : null;
+  return (
+    <span class="logo" style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
+      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : (team?.short ?? '').slice(0, 3)}
+    </span>
+  );
+}
 
 export function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const at = options.findIndex((o) => o.value === value);
   return (
-    <div class={`segments${options.length > 4 ? ' scrolls' : ''}`} role="group" aria-label={label}>
+    <div class="segments" role="group" aria-label={label} style={{ '--n': options.length, '--at': at }}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
@@ -20,94 +28,110 @@ export function Segments<T extends string>({ label, options, value, onChange }: 
   );
 }
 
-/** Vereinswechsel. Bei nur einem Verein gibt es nichts zu wechseln. */
-export function TeamSwitch() {
-  const s = useStore();
-  if (s.followed.length < 2) return null;
-  const all = s.followed.map((x) => teamOf(s, x)).filter(Boolean) as Team[];
-  // Gleicher Ort in zwei Ligen (Augsburg, Augsburg): dann hilft nur der volle Name.
-  const label = (t: Team) => (t.nick ? t.nick : all.filter((o) => o.short === t.short).length > 1 ? t.name : t.short);
-  return <Segments label="Verein" value={s.active} onChange={activate} options={all.map((t) => ({ value: t.slug, label: label(t) }))} />;
+/** Auswahl als Text mit Pfeil, öffnet das Systemmenü. */
+export function Menu<T extends string>({ label, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <label class="menu">
+      <span aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
+      <Icon name="updown" size={14} />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.currentTarget.value as T)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Nur für wirklich Wichtiges, das sich nicht von selbst versteht. */
+export function Info({ title, children }: { title: string; children: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" class="info-button" aria-label={`Hinweis: ${title}`} onClick={() => setOpen(true)}><Icon name="info" size={20} /></button>
+      {open && <Sheet title={title} fit onClose={() => setOpen(false)}><div class="prose">{children}</div></Sheet>}
+    </>
+  );
 }
 
 const WORD: Record<Outcome, string> = { S: 'Sieg', U: 'Unentschieden', N: 'Niederlage' };
-export const Result = ({ o }: { o: Outcome }) => <span class={`result r-${o}`} aria-label={WORD[o]} title={WORD[o]}>{o}</span>;
+export const Result = ({ o }: { o: Outcome }) => <span class={`result r-${o}`} aria-label={WORD[o]}>{o}</span>;
 
 export const isLive = (m: Match) => m.status === 'live';
+const find = (league: League, slug: string) => league.teams.find((t) => t.slug === slug);
 
-/** Spielzeile: Datum links, Mannschaften in der Mitte, Ergebnis oder Anstoß rechts. */
-export function MatchRow({ match: m, league, own, onOpen }: { match: Match; league: League; own?: string; onOpen?: (m: Match) => void }) {
-  const t = (slug: string) => league.teams.find((x) => x.slug === slug);
-  const scored = m.hs != null;
-  const side = (slug: string, goals: number | null, other: number | null) => (
-    <span class={`side${scored && m.status === 'final' && goals! < other! ? ' lost' : ''}`}>
-      <Mark team={t(slug)} />
-      <span class="name">{t(slug)?.short}</span>
-      {scored && <span class="goals">{goals}</span>}
-    </span>
-  );
+/** Spielzeile aus Sicht eines Vereins: nur der Gegner zählt. */
+export function MatchRow({ match: m, league, own, onOpen }: { match: Match; league: League; own: string; onOpen?: (m: Match) => void }) {
+  const home = m.home === own;
+  const other = find(league, home ? m.away : m.home);
   const body = (
     <>
-      <span class="when">
-        <span>{weekday(m.utc)}</span>
-        <span>{dayMonth(m.utc)}</span>
-      </span>
-      <span class="sides">
-        {side(m.home, m.hs, m.as)}
-        {side(m.away, m.as, m.hs)}
-      </span>
+      <Logo team={other} size={36} />
+      <span class="what"><span class="name">{other?.short}</span><small>{day(m.utc)}, {home ? 'Heim' : 'Auswärts'}</small></span>
       <span class="state">
-        {isLive(m) ? <span class="live">Live</span>
-          : m.status === 'postponed' ? <span>verlegt</span>
-          : m.status === 'scheduled' ? (m.tentative ? <span>Zeit offen</span> : <span class="clock">{time(m.utc)}</span>)
-          : <>{own && <Result o={outcome(m, own)} />}{m.decided && <span>{suffix(m)}</span>}</>}
+        {isLive(m) ? <><b>{m.hs}:{m.as}</b><small class="live">Live</small></>
+          : m.status === 'postponed' ? <small>verlegt</small>
+          : m.status === 'scheduled' ? !m.tentative && <span>{time(m.utc)}</span>
+          : <><b>{m.hs}:{m.as}</b>{m.decided && <small>{suffix(m)}</small>}</>}
       </span>
+      {m.status === 'final' && <Result o={outcome(m, own)} />}
     </>
   );
   return onOpen ? <button type="button" class="row match" onClick={() => onOpen(m)}>{body}</button> : <div class="row match">{body}</div>;
 }
 
-/** Große Anzeige in der Übersicht und im Detail. */
-export function Scoreboard({ match: m, league, label }: { match: Match; league: League; label?: string }) {
-  const t = (slug: string) => league.teams.find((x) => x.slug === slug);
-  const line = (slug: string, goals: number | null, other: number | null) => (
-    <div class={`line${m.status === 'final' && goals! < other! ? ' lost' : ''}`}>
-      <Mark team={t(slug)} />
-      <span class="name">{t(slug)?.name}</span>
-      {goals != null && <span class="goals">{goals}</span>}
-    </div>
+/** Große Anzeige: zwei Logos, dazwischen Uhrzeit oder Ergebnis. */
+export function Duel({ match: m, league }: { match: Match; league: League }) {
+  const side = (slug: string) => (
+    <span class="duel-side"><Logo team={find(league, slug)} size={72} /><span>{find(league, slug)?.short}</span></span>
   );
   return (
-    <div class="scoreboard">
-      <div class="meta">
-        {label && <span>{label}</span>}
-        <span>
-          {isLive(m) ? <span class="live">Live</span>
-            : m.status === 'postponed' ? 'verlegt, neuer Termin offen'
-            : m.status === 'final' ? [day(m.utc), suffix(m)].filter(Boolean).join(', ')
-            : `${day(m.utc)}, ${m.tentative ? 'Zeit offen' : time(m.utc)}`}
-        </span>
-      </div>
-      {line(m.home, m.hs, m.as)}
-      {line(m.away, m.as, m.hs)}
-    </div>
+    <span class="duel">
+      {side(m.home)}
+      <span class="duel-mid">
+        {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.status === 'scheduled' && !m.tentative ? <strong class="clock">{time(m.utc)}</strong> : null}
+        <span>{isLive(m) ? <span class="live">Live</span> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
+        {m.decided && <span>{suffix(m)}</span>}
+      </span>
+      {side(m.away)}
+    </span>
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+export function Sheet({ title, onClose, fit, children }: { title: string; onClose: () => void; fit?: boolean; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const close = () => {
+    const d = ref.current;
+    if (!d?.open) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return d.close();
+    d.classList.add('closing');
+    setTimeout(() => d.close(), 220);
+  };
   useEffect(() => {
-    const d = ref.current!;
-    d.showModal();
+    ref.current!.showModal();
     document.documentElement.classList.add('locked');
     return () => document.documentElement.classList.remove('locked');
   }, []);
+  /* Am Kopf nach unten ziehen schließt, wie auf iOS. */
+  const move = (e: PointerEvent) => {
+    if (!drag.current) return;
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y);
+    ref.current!.style.translate = `0 ${drag.current.dy}px`;
+  };
+  const release = () => {
+    if (!drag.current) return;
+    const far = drag.current.dy > 90;
+    drag.current = null;
+    if (far) close();
+    else ref.current!.style.translate = '';
+  };
   return (
-    <dialog ref={ref} class="sheet" aria-label={title} onClose={onClose} onClick={(e) => e.target === ref.current && ref.current!.close()}>
+    <dialog ref={ref} class={`sheet${fit ? ' fit' : ''}`} aria-label={title} onClose={onClose}
+      onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === ref.current && close()}>
       <div class="sheet-body">
-        <header>
+        <header onPointerDown={(e) => { if ((e.target as Element).closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { y: e.clientY, dy: 0 }; }}
+          onPointerMove={move} onPointerUp={release} onPointerCancel={release}>
           <h2>{title}</h2>
-          <button type="button" class="text-button" onClick={() => ref.current!.close()}>Fertig</button>
+          <button type="button" class="text-button" onClick={close}>Fertig</button>
         </header>
         <div class="sheet-content">{children}</div>
       </div>
