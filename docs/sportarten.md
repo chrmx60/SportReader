@@ -96,6 +96,7 @@ Geprüft an allen Turnieren von 2026. Beide zeigen das laufende und das vorige J
 
 - **Tennis** (`scripts/providers/tennis.mjs`): Kalender und Sieger aus „ATP Tour 2027“ und „WTA Tour 2027“, Turnierbäume der Einzel aus den Turnierartikeln. Ist ein Artikel im Kalender noch nicht verlinkt, wird sein Name aus dem Vorjahr abgeleitet. Widerspricht das Finale dem Sieger im Kalender, bleibt der Baum weg. Doppel, Mixed und Qualifikation werden übergangen. Uhrzeiten und Livestände gibt es nicht. 2026 fehlen die Bäume von Delray Beach (ATP), Seoul und Peking (WTA).
 - **Ranglisten im Tennis** kommen aus „Current tennis rankings“ (englisch), die deutschen Namen aus den Sprachlinks.
+- **Prognose im Tennis** (`src/lib/drawodds.ts`): Chancen auf Finale und Titel allein aus der Setzliste, rechnet die App selbst. Geprüft an 110 Turnieren 2026: Der spätere Sieger bekam im Mittel 7 % (ATP) und 5 % (WTA), bei gleichen Chancen für alle wären es 2 %. Eine Wertung aus den Ergebnissen der Saison (Elo) war nicht besser. Im Golf fehlen dafür Teilnehmerlisten und vollständige Ergebnisse.
 - **Golf** (`scripts/providers/golf.mjs`): Kalender und Sieger aus „2027 PGA Tour“, „2027 European Tour“ und „2027 LPGA Tour“. Ergebnislisten mit allen Runden gibt es für die Majors und die Players Championship, bei vier Majors der Frauen nur die Spitze. Während einer Runde steht dort nichts Verlässliches, also kein Leaderboard live. Die Weltrangliste nennt zehn Plätze.
 
 ### MotoGP
