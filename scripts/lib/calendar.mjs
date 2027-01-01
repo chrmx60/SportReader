@@ -24,12 +24,12 @@ function fold(line) {
  * Die Kennung eines Spiels bleibt gleich, deshalb verschiebt sich bei einer Verlegung derselbe Eintrag.
  * Der Inhalt hängt nur vom Spielplan ab: Ohne Änderung bleibt die Datei Byte für Byte gleich.
  */
-export function calendar(league, team) {
-  const short = new Map(league.teams.map((t) => [t.slug, t.short]));
+export function calendar(leagues, team) {
+  const short = new Map(leagues.flatMap((l) => l.teams).map((t) => [t.slug, t.short]));
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SportReader//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `NAME:${text(team.name)}`, `X-WR-CALNAME:${text(team.name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
-  for (const m of league.matches) {
-    if (m.home !== team.slug && m.away !== team.slug) continue;
+  const games = leagues.flatMap((league) => league.matches.filter((m) => m.home === team.slug || m.away === team.slug).map((m) => ({ m, league }))).sort((a, b) => a.m.utc.localeCompare(b.m.utc));
+  for (const { m, league } of games) {
     const moved = m.status === 'postponed';
     const begin = Date.parse(m.utc);
     const from = date(begin);

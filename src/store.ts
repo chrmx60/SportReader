@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
+import { fixtures } from './lib/table';
 import { seriesOf, type Series } from './lib/series';
 import { update } from './lib/version';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
@@ -68,22 +69,34 @@ async function json<T>(file: string): Promise<T> {
   return res.json();
 }
 
-export const leagueKeyOf = (s: State, slug: string) => s.index?.leagues.find((l) => l.teams.some((t) => t.slug === slug))?.key;
+/** Alle Wettbewerbe eines Vereins, die Liga zuerst. Ohne Liga in der App steht der Europapokal vorn. */
+const keysOf = (s: State, slug: string) => (s.index?.leagues ?? []).filter((l) => l.teams.some((t) => t.slug === slug)).sort((a, b) => Number(!!a.cup) - Number(!!b.cup)).map((l) => l.key);
+export const leagueKeyOf = (s: State, slug: string): string | undefined => keysOf(s, slug)[0];
 export const leagueOf = (s: State, slug: string): League | undefined => s.leagues[leagueKeyOf(s, slug) ?? ''];
+/** Geladene Wettbewerbe, die Liga zuerst */
+export const competitionsOf = (s: State, slug: string): League[] => [...keysOf(s, slug).map((k) => s.leagues[k]), ...cupsOf(s, slug).map((k) => asLeague(s, k))].filter((l) => !!l);
+/** Nationale Pokale liegen als Turnier vor, beim Verein stehen sie neben der Liga. */
+const cupsOf = (s: State, slug: string) => Object.entries(s.index?.cups ?? {}).filter(([, slugs]) => slugs.includes(slug)).map(([k]) => k);
+function asLeague(s: State, key: string): League | undefined {
+  const { cup, updatedAt } = s.series[key] ?? {};
+  const info = seriesOf(key);
+  return cup && info ? { key, name: info.name, short: info.short, cup: true, provider: 'openligadb', season: cup.season, updatedAt: updatedAt!, zones: [], adjustments: {}, sport: cup.sport, teams: cup.teams, matches: cup.matches } : undefined;
+}
 export const teamOf = (s: State, slug: string): Team | undefined =>
   s.index?.leagues.flatMap((l) => l.teams).find((t) => t.slug === slug);
 
 /** Liga oder Sportart und News dazu laden. Bereits Geladenes wird nur bei `force` erneuert. */
 async function load(slugs: string[], force: boolean) {
-  const keys = [...new Set(slugs.map((s) => leagueKeyOf(state, s)).filter(Boolean))] as string[];
+  const keys = [...new Set(slugs.flatMap((s) => keysOf(state, s)))];
   await Promise.all([
     ...keys.filter((k) => force || !state.leagues[k]).map(async (k) => {
       const l = await json<League>(`league-${k}.json`);
       set({ leagues: { ...state.leagues, [k]: l } });
     }),
-    ...slugs.filter((s) => seriesOf(s) && (force || !state.series[s])).map(async (s) => {
-      const data = await json<Series>(`sport/${s}.json`);
-      set({ series: { ...state.series, [s]: data } });
+    ...[...new Set(slugs.flatMap((s) => (seriesOf(s) ? [s] : cupsOf(state, s))))].filter((s) => force || !state.series[s]).map(async (s) => {
+      // Fehlt ein Pokal, steht der Verein trotzdem da.
+      const data = await json<Series>(`sport/${s}.json`).catch((e) => { if (slugs.includes(s)) throw e; });
+      if (data) set({ series: { ...state.series, [s]: data } });
     }),
     ...slugs.filter((s) => force || !(s in state.news)).map(async (s) => {
       const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
@@ -151,10 +164,10 @@ const inWindow = (m: Match) => {
   return m.status !== 'final' && m.id.startsWith('o') && age > -60e3 && age < 5 * 3600e3;
 };
 async function pollLive() {
-  await Promise.all([...state.followed, ...state.visited].map(pollCup));
+  const all = [...state.followed, ...state.visited];
+  await Promise.all([...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup));
   for (const slug of [...state.followed, ...state.visited]) {
-    const league = leagueOf(state, slug);
-    const match = league?.matches.find((m) => (m.home === slug || m.away === slug) && inWindow(m));
+    const { league, match } = fixtures(competitionsOf(state, slug), slug).find((f) => f.league.key in state.leagues && inWindow(f.match)) ?? {};
     if (!league || !match) continue;
     try {
       const res = await fetch(`https://api.openligadb.de/getmatchdata/${match.id.slice(1)}`);

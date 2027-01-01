@@ -12,7 +12,7 @@ import './search.css';
 
 /** Ligen ohne Spielplan in der App, zum Nachschlagen. Nummern aus Wikidata. */
 const MORE: [string, [string, string][]][] = [
-  ['Fußball', [['Q9448', 'Premier League'], ['Q324867', 'La Liga'], ['Q15804', 'Serie A'], ['Q13394', 'Ligue 1'], ['Q202699', 'Super League Schweiz'], ['Q609757', 'Frauen-Bundesliga'], ['Q150880', 'DFB-Pokal'], ['Q18756', 'Champions League'], ['Q18760', 'Europa League'], ['Q43310', 'Deutsche Nationalmannschaft']]],
+  ['Fußball', [['Q202699', 'Super League Schweiz'], ['Q150880', 'DFB-Pokal'], ['Q43310', 'Deutsche Nationalmannschaft']]],
   ['Eishockey', [['Q1215892', 'NHL'], ['Q14919807', 'DEL2'], ['Q315442', 'Oberliga'], ['Q301660', 'ICE Hockey League'], ['Q688866', 'National League'], ['Q392130', 'Svenska Hockeyligan'], ['Q456107', 'Liiga'], ['Q15388803', 'Champions Hockey League'], ['Q318305', 'Deutsche Nationalmannschaft']]],
   ['Weitere', [['Q540636', 'Basketball-Bundesliga'], ['Q155223', 'NBA'], ['Q185982', 'EuroLeague'], ['Q1215884', 'NFL']]],
 ];
@@ -95,7 +95,7 @@ function Results({ q }: { q: string }) {
   const s = useStore();
   const hit = matcher(q);
   const leagues = s.index?.leagues ?? [];
-  const teams = leagues.flatMap((l) => l.teams).filter((t) => hit(t.name, t.short, t.nick));
+  const teams = [...new Map(leagues.flatMap((l) => l.teams).map((t) => [t.slug, t])).values()].filter((t) => hit(t.name, t.short, t.nick));
   const series = SERIES.filter((x) => hit(x.name, x.sport));
   const competitions = leagues.filter((l) => hit(l.name, SPORT_NAMES[l.sport]));
   const local = useLoad('players', players);

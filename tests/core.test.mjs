@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
-import { rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
-import { correct, corrections, fromSportsDb, roundsToFetch } from '../scripts/lib/sportsdb.mjs';
+import { fixtures, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
+import { correct, corrections, fromSportsDb, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
 import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
 import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
 import { markTentative } from '../scripts/lib/tentative.mjs';
@@ -92,6 +92,37 @@ test('Nur nötige Spieltage laden', () => {
   assert.deepEqual(roundsToFetch(at('2026-12-30T01:00:00Z', today, '2026-12-29T01:00:00Z'), 3, now), [2, 3, 1]);
   assert.deepEqual(roundsToFetch(at('2026-12-30T01:00:00Z', today, '2026-12-29T01:00:00Z'), 3, now, 2), [2, 3]);
   assert.deepEqual(roundsToFetch(null, 3, now), [1, 2, 3]);
+});
+test('Abrufe werden auf alle Ligen verteilt, fällige Ergebnisse zuerst', () => {
+  const of = (key, n, seen, open = 0) => ({ key, total: n, previous: {
+    matches: Array.from({ length: n }, (_, i) => ({ round: i + 1, ...(i < open ? { status: 'scheduled', utc: '2027-01-01T15:00:00Z' } : { status: 'final', utc: '2026-08-01T12:00:00Z' }) })),
+    roundsAt: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, seen])),
+  } });
+  const plan = shareRounds([of('a', 9, '2026-12-01T00:00:00Z'), of('b', 9, '2026-12-30T00:00:00Z', 2), of('c', 9, '2027-01-01T10:00:00Z', 1), { key: 'neu', total: 9, previous: null }], now, 5);
+  assert.deepEqual([...plan].map(([k, r]) => [k, r]), [['a', [1, 2]], ['b', [1, 2]], ['c', [1]], ['neu', []]]);
+});
+test('Direkter Vergleich zählt erst nach Hin- und Rückspiel', () => {
+  const games = [m('a', 'b', 1, 0), m('b', 'a', 1, 1), m('b', 'c', 5, 0), m('a', 'c', 0, 1), m('c', 'a', 1, 1)];
+  const l = (list) => ({ ...league(list, 'football'), duel: true });
+  assert.deepEqual(standings(l(games.slice(0, 1).concat(games.slice(2)))).map((r) => r.slug), ['c', 'a', 'b']);
+  const even = [m('a', 'b', 1, 0), m('b', 'a', 1, 1), m('b', 'c', 5, 0), m('a', 'c', 0, 3)];
+  // a und b haben je vier Punkte, b die bessere Tordifferenz, a den direkten Vergleich
+  assert.deepEqual(standings(l(even)).filter((r) => r.points === 4).map((r) => r.slug), ['a', 'b']);
+  assert.deepEqual(standings({ ...l(even), duel: false }).filter((r) => r.points === 4).map((r) => r.slug), ['b', 'a']);
+});
+test('Europapokal: Auswärtstore vor dem Namen, Spiele aller Wettbewerbe in einer Reihe', () => {
+  const cup = { ...league([m('a', 'c', 2, 1), m('c', 'b', 0, 1), m('c', 'a', 1, 0), m('b', 'c', 1, 1)], 'football'), cup: true };
+  const l = (extra) => standings({ ...cup, ...extra }).map((r) => r.slug);
+  assert.deepEqual(l({ matches: [m('a', 'c', 2, 1), m('c', 'b', 1, 2)] }).slice(0, 2), ['b', 'a']);
+  assert.deepEqual(l({ cup: false, matches: [m('a', 'c', 2, 1), m('c', 'b', 1, 2)] }).slice(0, 2), ['a', 'b']);
+  const home = league([m('a', 'x', 1, 0, null, '2026-10-02T18:00:00Z'), m('x', 'a', 1, 0, null, '2026-09-01T18:00:00Z')], 'football');
+  assert.deepEqual(fixtures([home, { ...cup, matches: [cup.matches[0]] }], 'a').map((f) => [f.match.utc.slice(5, 10), !!f.league.cup]), [['09-01', false], ['10-01', true], ['10-02', false]]);
+});
+test('Frauen und Männer desselben Vereins bleiben getrennt', () => {
+  const hit = (team, title) => relevant({ title, text: '', url: 'https://a.de/1' }, newsConfig(resolve(team)));
+  assert.ok(hit('FC Bayern München Frauen', 'FC Bayern Frauen gewinnen in Wolfsburg'));
+  assert.ok(!hit('FC Bayern München Frauen', 'Bundesliga: Bayern schlägt Dortmund'));
+  assert.ok(!hit('FC Bayern München', 'FC Bayern München Frauen siegen'));
 });
 test('Nachrichten: Bing-Link auflösen, lesen, filtern, Dubletten entfernen', () => {
   assert.equal(realUrl('http://www.bing.com/news/apiclick.aspx?ref=x&url=https%3a%2f%2fwww.kicker.de%2fa%3futm_source%3db'), 'https://www.kicker.de/a');

@@ -14,8 +14,12 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 
 1. Neue Sportart: in `Sport` (`src/lib/types.ts`), `SPORT_NAMES` und `MINUTES` (`src/lib/sports.ts`), `pointsFor` (`src/lib/table.ts`), `teamMetrics` (`src/lib/metrics.ts`) und `CONTEXT` (`config/teams.mjs`) ergänzen.
 2. Kürzel der Vereine sind über alle Sportarten eindeutig. Gibt es den Namen schon, endet das neue Kürzel auf die Sportart (`scm-handball`).
-3. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen brauchen eine eigene Ansicht.
-4. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
+3. Ligen aus dem Ausland bekommen `abroad`, dann laufen ihre News in einer eigenen, langsameren Runde. `duel` stellt bei Punktgleichheit den direkten Vergleich vor die Tordifferenz (Spanien, Italien).
+4. Namen, die für die News zu allgemein sind (Como, Brest, Nice), stehen in `config/teams.mjs` in der sechsten Spalte und dienen nur zum Zuordnen.
+5. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen zeigt die Ansicht für Turniere.
+6. `cup: true` steht für einen Wettbewerb neben der Liga (Europapokale, Kürzel `short` für Spielzeilen). Die Spiele erscheinen beim Verein zusammen mit der Liga, im Tab Tabelle wechselt man den Wettbewerb, K.-o.-Runden zeigt `<Stages>`, sobald es welche gibt. Vereine ohne Liga in der App hängen direkt am Pokal. Die Prognose der Ligaphase ist an der Champions League 2025/26 geprüft (Fehler 0,115 statt 0,181 bei „Tabelle bleibt so“). Für Premier League, Eredivisie und Frauen-Bundesliga fehlen vollständige Vorsaisons zum Prüfen, dort rechnet dasselbe Fußballmodell ohne eigenen Test.
+7. Ein Pokal aus `config/series.json` mit `teams: club` erscheint von selbst auch bei den Vereinen, `index.json` nennt unter `cups` die Teilnehmer. Nicht doppelt als Liga eintragen.
+8. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
 
 ## Ohne Vereine
 
@@ -54,11 +58,13 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 
 | Sport | Quelle | Umfang |
 |---|---|---|
-| Premier League, Eredivisie, Frauen-Bundesliga, Regionalliga Nord und Nordost | OpenLigaDB `pl`, `ere`, `ffb1`, `rln`, `rlno` | Spielplan, Ergebnisse, Torschützen |
-| Champions, Europa und Conference League, Champions League der Frauen | OpenLigaDB `ucl`, `uel2026`, `uecl2026`, `WCL` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
+| Premier League, Eredivisie, Frauen-Bundesliga (eingebaut) | OpenLigaDB `pl`, `ere`, `ffb1` | Spielplan, Ergebnisse, Torschützen |
+| Regionalliga Nord und Nordost | OpenLigaDB `rln`, `rlno` | Spielplan, Ergebnisse, Torschützen |
+| Champions, Europa und Conference League (eingebaut) | OpenLigaDB `ucl`, `uel2026`, `uecl2026` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
+| Champions League der Frauen | OpenLigaDB `WCL` | Ligaphase vollständig, dazu K.-o.-Runden, sobald eingetragen |
 | DFB-Pokal, Nations League, WM 2026 | OpenLigaDB `dfb`, `nla`, `wm26` | vollständig, `dfb` und `nla` eingebaut |
 | Champions Hockey League | OpenLigaDB `CHL` | vollständig |
-| La Liga, Serie A, Ligue 1 | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
+| La Liga, Serie A, Ligue 1 (eingebaut) | TheSportsDB 4335, 4332, 4334 | Spielplan und Ergebnisse, keine Torschützen |
 | Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen, eingebaut. Das Halbfinale fehlt, bis es jemand einträgt |
 | Skispringen, Ski alpin, Biathlon | deutsche und englische Wikipedia | eingebaut, siehe unten |

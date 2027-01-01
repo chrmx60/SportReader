@@ -3,11 +3,11 @@ import { useState } from 'preact/hooks';
 import { clubStyle } from '../lib/club';
 import { day, span, surname, time } from '../lib/format';
 import type { Cup, Match } from '../lib/types';
-import { matchesOf, outcome, standings } from '../lib/table';
+import { fixtures, outcome, standings } from '../lib/table';
 import { coming, currentStage, ownTeam, results, stagesOf } from '../lib/cup';
 import { isOn, isTimed, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
 import { sportUrl, teamUrl } from '../router';
-import { leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
+import { competitionsOf, leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { Info, isLive, Live, Logo } from '../ui/parts';
 
@@ -16,9 +16,9 @@ function Card({ slug, editing }: { slug: string; editing: boolean }) {
   const team = teamOf(s, slug);
   const league = leagueOf(s, slug);
   if (!team) return s.index ? null : <li class="club-card blank" aria-hidden="true" />;
-  const list = league ? matchesOf(league, slug) : [];
-  const next = list.find(isLive) ?? list.find((x) => x.status === 'scheduled');
-  const shown = [list.findLast((x) => x.status === 'final'), next].filter((x): x is Match => !!x);
+  const list = fixtures(competitionsOf(s, slug), slug);
+  const next = list.find((f) => isLive(f.match)) ?? list.find((f) => f.match.status === 'scheduled');
+  const shown = [list.findLast((f) => f.match.status === 'final'), next].filter((f) => !!f);
   const rank = league && standings(league).find((r) => r.slug === slug);
   const body = (
     <>
@@ -27,8 +27,8 @@ function Card({ slug, editing }: { slug: string; editing: boolean }) {
         <span><strong class="club-name">{team.name}</strong><span class="club-sub">{rank?.played ? `Platz ${rank.rank}` : league?.name ?? ''}</span></span>
       </span>
       <span class="club-games">
-        {shown.map((m) => {
-          const other = league!.teams.find((t) => t.slug === (m.home === slug ? m.away : m.home));
+        {shown.map(({ match: m, league: from }) => {
+          const other = from.teams.find((t) => t.slug === (m.home === slug ? m.away : m.home));
           return (
             <span class="club-next" key={m.id}>
               {isLive(m) ? <Live /> : <span>{m.status === 'final' || m.tentative ? day(m.utc) : `${day(m.utc)}, ${time(m.utc)}`}</span>}

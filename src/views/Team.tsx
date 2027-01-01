@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { League } from '../lib/types';
 import { standings } from '../lib/table';
 import { teamUrl, type Route, type Tab } from '../router';
-import { leagueOf, refresh, teamOf, useStore, visit } from '../store';
+import { competitionsOf, refresh, teamOf, useStore, visit } from '../store';
 import { Frame, Missing } from '../ui/Frame';
 import type { IconName } from '../ui/icons';
 import { Empty, Logo } from '../ui/parts';
@@ -16,7 +16,8 @@ import { Squad } from './Facts';
 import { PlayerPage } from './Player';
 import { Game } from './game/Game';
 
-export interface ViewProps { slug: string; league: League }
+/** `league` ist die Liga, `leagues` alle Wettbewerbe des Vereins. */
+export interface ViewProps { slug: string; league: League; leagues: League[] }
 
 const TABS: { id: Tab; label: string; icon: IconName; view: ComponentType<ViewProps> }[] = [
   { id: 'aktuell', label: 'Aktuell', icon: 'house', view: Overview },
@@ -37,7 +38,8 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
   const big = tab === 'aktuell' && !sub;
   const s = useStore();
   const team = teamOf(s, slug);
-  const league = leagueOf(s, slug);
+  const leagues = competitionsOf(s, slug);
+  const league = leagues[0];
   const loaded = !!s.index;
   useEffect(() => visit(slug), [slug, loaded]);
   if (!team) return <Missing>{s.index && <Empty title="Verein nicht gefunden" />}</Missing>;
@@ -49,8 +51,8 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
       big={big} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
       {sub === 'kader' ? <Squad slug={slug} />
         : sub === 'spieler' && id ? <PlayerPage key={id} id={id} start={origin.current === 'kader' ? 'profile' : 'numbers'} slug={slug} league={league} year={more} />
-        : league && sub === 'spiel' && id ? <Game key={id} id={id} slug={slug} league={league} />
-        : league ? <View key={`${slug}/${tab}`} slug={slug} league={league} />
+        : league && sub === 'spiel' && id ? <Game key={id} id={id} slug={slug} league={leagues.find((l) => l.matches.some((m) => m.id === id)) ?? league} />
+        : league ? <View key={`${slug}/${tab}`} slug={slug} league={league} leagues={leagues} />
         : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}
     </Frame>
   );

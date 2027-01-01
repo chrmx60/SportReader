@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { readBio, readSeasons, type Stint } from './bio';
+import { readBio, readSeasons } from './bio';
+import { shelf, type MateRow } from './mates';
 import { careerQuery, merge, profileQuery, readProfiles, type Profile, type Row } from './wikidata';
 
 /* Nachschlagen: Spieler der App aus dem Datenlauf, alles andere direkt aus Wikipedia und Wikidata. */
@@ -7,7 +8,7 @@ import { careerQuery, merge, profileQuery, readProfiles, type Profile, type Row 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
 export interface Player { id: string; name: string; team: string; pos?: 'G' | 'D' | 'M' | 'F'; no?: string; born?: string; nation?: string; since?: string; from?: string; place?: string }
 export interface Players { clubs: Record<string, { item: string; article: string; second?: boolean }>; players: Player[] }
-interface Profiles { profiles: Record<string, Profile> }
+interface Profiles { profiles: Record<string, Profile>; mates?: Record<string, MateRow[]> }
 
 const cache = new Map<string, Promise<any>>();
 /** Jede Anfrage nur einmal je Sitzung. Fehlschläge werden nicht gemerkt. */
@@ -28,7 +29,7 @@ async function json(url: string, init?: RequestInit) {
 }
 const file = <T,>(name: string) => once<T>(name, () => json(`${BASE}/lookup/${name}?t=${Math.floor(Date.now() / 36e5)}`));
 export const players = () => file<Players>('players.json');
-const profiles = () => file<Profiles>('profiles.json');
+const profiles = (id: string) => file<Profiles>(`profiles-${shelf(id)}.json`);
 export const isItem = (id: string) => /^Q\d+$/.test(id);
 
 /** Ein Artikel lässt sich wie eine Nummer öffnen. Der Abschnitt hinter # fällt weg. */
@@ -59,7 +60,7 @@ const sparql = async (query: string): Promise<Row[]> => {
 };
 
 export const person = (id: string) => once<Profile | null>(`p:${id}`, async () => {
-  const known = (await profiles().catch(() => null))?.profiles[id];
+  const known = (await profiles(id).catch(() => null))?.profiles[id];
   if (known || !isItem(id)) return known ?? null;
   const [facts, career] = await Promise.all([sparql(profileQuery([id])), sparql(careerQuery([id]))]);
   const found = readProfiles(facts, career)[id];
@@ -71,29 +72,9 @@ export const seasonsOf = (a: Article) => readSeasons(a.wiki);
 /** Spieler anderer Vereine der App, die zur gleichen Zeit im selben Verein waren. */
 export interface Mate { player: Player; club: string; from: number; to: number }
 export async function mates(id: string): Promise<Mate[]> {
-  const [all, data] = await Promise.all([players(), profiles()]);
-  const me = all.players.find((p) => p.id === id);
-  const own = data.profiles[id]?.career ?? [];
-  const now = new Date().getFullYear();
-  const key = (x: Stint) => x.c.toLowerCase();
-  const mine = new Map<string, Stint[]>();
-  for (const x of own) if (x.f) mine.set(key(x), [...(mine.get(key(x)) ?? []), x]);
-  const out: Mate[] = [];
-  for (const p of all.players) {
-    if (p.id === id || p.team === me?.team) continue;
-    let best: Mate | null = null;
-    for (const x of data.profiles[p.id]?.career ?? []) {
-      for (const y of mine.get(key(x)) ?? []) {
-        if (!x.f) continue;
-        const from = Math.max(x.f, y.f!);
-        const to = Math.min(x.t ?? now, y.t ?? now);
-        // Nur ein gemeinsames Jahr heißt oft: einer ging, als der andere kam.
-        if (to > from && (!best || to - from > best.to - best.from)) best = { player: p, club: x.c, from, to };
-      }
-    }
-    if (best) out.push(best);
-  }
-  return out.sort((a, b) => b.to - a.to || (b.to - b.from) - (a.to - a.from));
+  const [all, data] = await Promise.all([players(), profiles(id)]);
+  const byId = new Map(all.players.map((p) => [p.id, p]));
+  return (data.mates?.[id] ?? []).flatMap(([other, club, from, to]) => { const player = byId.get(other); return player ? [{ player, club, from, to }] : []; });
 }
 
 export interface Article { title: string; text: string; wiki: string; item?: string }

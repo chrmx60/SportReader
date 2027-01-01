@@ -29,6 +29,13 @@ export function fromSportsDb(e, now = Date.now()) {
   };
 }
 
+const DAY = 864e5;
+const seen = (previous, r) => Date.parse(previous.roundsAt?.[r] ?? 0) || 0;
+const due = (previous, r, now) => previous.matches.some((m) => {
+  const t = Date.parse(m.utc);
+  return m.round === r && m.status !== 'final' && m.status !== 'postponed' && t < now && t > now - 4 * DAY;
+});
+
 /**
  * Welche Spieltage dieser Lauf lädt: zuerst die mit gerade fälligen Ergebnissen, dann die am längsten
  * nicht geprüften (älter als ein Tag). Wenige pro Lauf, denn die freie Quelle drosselt schnell.
@@ -36,13 +43,25 @@ export function fromSportsDb(e, now = Date.now()) {
 export function roundsToFetch(previous, total, now = Date.now(), max = 8) {
   const all = Array.from({ length: total }, (_, i) => i + 1);
   if (!previous?.matches?.length) return all;
-  const seen = (r) => Date.parse(previous.roundsAt?.[r] ?? 0) || 0;
-  const due = (r) => previous.matches.some((m) => {
-    const t = Date.parse(m.utc);
-    return m.round === r && m.status !== 'final' && m.status !== 'postponed' && t < now && t > now - 4 * 864e5;
-  });
-  const stale = all.filter((r) => !due(r) && now - seen(r) > 864e5).sort((a, b) => seen(a) - seen(b));
-  return [...all.filter(due), ...stale].slice(0, max);
+  const stale = all.filter((r) => !due(previous, r, now) && now - seen(previous, r) > DAY).sort((a, b) => seen(previous, a) - seen(previous, b));
+  return [...all.filter((r) => due(previous, r, now)), ...stale].slice(0, max);
+}
+
+/**
+ * Verteilt die Abrufe eines Laufs auf alle Ligen dieser Quelle: erst reihum die fälligen Ergebnisse,
+ * der Rest geht an die Spieltage, die am längsten nicht geprüft wurden, egal aus welcher Liga.
+ */
+export function shareRounds(leagues, now = Date.now(), budget = 16) {
+  const out = new Map(leagues.map((l) => [l.key, []]));
+  const first = [], rest = [];
+  for (const { key, previous, total } of leagues) {
+    if (!previous?.matches?.length) continue;
+    roundsToFetch(previous, total, now, Infinity).forEach((r, i) => (due(previous, r, now)
+      ? first.push({ key, r, turn: i, at: seen(previous, r) }) : rest.push({ key, r, turn: 0, at: seen(previous, r) })));
+  }
+  const order = (a, b) => a.turn - b.turn || a.at - b.at;
+  for (const { key, r } of [...first.sort(order), ...rest.sort(order)].slice(0, budget)) out.get(key).push(r);
+  return out;
 }
 
 /**

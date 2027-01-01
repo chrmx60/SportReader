@@ -60,6 +60,8 @@ export function squadTable(text, { second = false } = {}) {
   let t = clean(text);
   const two = t.search(/^=+[^=\n]*(Zweite Mannschaft|Die Bayern-Amateure|\bII\b)[^=\n]*=+\s*$/m);
   if (second) { if (two < 0) return []; t = t.slice(two); } else if (two > 0 && /\{\|/.test(t.slice(0, two)) && /^=+[^=\n]*Kader/m.test(t.slice(0, two))) t = t.slice(0, two);
+  const list = playerTemplates(t);
+  if (list.length >= 14) return list;
   const split = columns(t);
   if (split.length >= 14) return split;
   for (const table of t.match(/^[:*]*\{\|[\s\S]*?^\|\}/gm) ?? []) {
@@ -69,14 +71,31 @@ export function squadTable(text, { second = false } = {}) {
   return [];
 }
 
+/** Vor allem bei ausländischen Vereinen: eine Vorlage {{Fs player|no=…|nat=…|pos=…|name=…}} je Spieler. */
+function playerTemplates(t) {
+  const start = t.search(/\{\{(?:Fs|Football squad) start/i);
+  if (start < 0) return [];
+  const end = t.slice(start).search(/\{\{(?:Fs|Football squad) end/i);
+  const block = t.slice(start, end < 0 ? undefined : start + end);
+  return block.split(/\{\{(?:Fs|Football squad) player/i).slice(1).map((x) => {
+    const f = (k) => new RegExp(`\\|\\s*${k}\\s*=\\s*((?:\\[\\[[^\\]]*\\]\\]|\\{\\{[^{}]*\\}\\}|[^|{}])*)`, 'i').exec(x)?.[1].trim() ?? '';
+    return tidy({
+      ...person(f('name')), pos: { GK: 'G', DF: 'D', MF: 'M', FW: 'F' }[f('pos').toUpperCase()],
+      no: /\d+/.exec(plain(f('no')))?.[0], nation: /^[A-Z]{3}$/.test(f('nat')) ? f('nat') : undefined,
+    });
+  }).filter((p) => p.name?.length > 2);
+}
+
 /** Ältere Form: je Mannschaftsteil eine Spalte mit einer eigenen kleinen Tabelle darin. */
 function columns(t) {
   const head = /^!.*\bTor\b[\s\S]{0,400}?^(?:!.*)?\bAngriff\b.*$|^!.*\bTor\s*\n!.*Abwehr\s*\n!.*Mittelfeld\s*\n!.*Angriff.*$/m.exec(t);
   if (!head) return [];
   const inner = [...t.slice(head.index + head[0].length).matchAll(/^\{\|[\s\S]*?^\|\}/gm)].slice(0, 4);
-  return inner.flatMap(([table], i) => table.split(/^\|-.*$/m).slice(1).map(cells).filter((c) => c.length > 1 && !/^'*(Spieler|Name)/.test(c[0])).map((c) => {
-    const p = person(c[0]);
-    return tidy({ ...p, pos: ['G', 'D', 'M', 'F'][i], nation: /\{\{([A-Z]{3})\b/.exec(c.join(' '))?.[1] });
+  return inner.flatMap(([table], i) => table.replace(/^\{\|.*$/m, '').split(/^\|-.*$/m).map((r) => cells(r.trim())).filter((c) => c.length > 1 && !/^'*(Spieler|Name)/.test(c[0])).map((c) => {
+    // Bei den Frauen stehen Rückennummer und manchmal die Nation vor dem Namen.
+    const no = /^\d+$/.exec(plain(c[0]))?.[0];
+    const p = person((c.find((x) => /\p{L}{2}/u.test(plain(x))) ?? '').replace(/^\|/, ''));
+    return tidy({ ...p, pos: ['G', 'D', 'M', 'F'][i], no, nation: /\{\{([A-Z]{3})\b/.exec(c.join(' '))?.[1] });
   })).filter((p) => p.name?.length > 2);
 }
 
@@ -92,8 +111,10 @@ function readTable(table) {
       const find = (r) => { const i = words.findIndex((w) => r.test(w)); return i < 0 ? undefined : i; };
       const name = find(/^(Spieler|Name)/i);
       const born = find(/^(Geburts|geb|Geb\.|Alter|Jahrgang)/i);
-      if (name === undefined || born === undefined) continue;
-      cols = { name, born, no: find(/^(Nr|#|Nummer|Rückennummer|RN)/i), nation: find(/^Nat/i), since: find(/seit|Zugang|Im Verein|Im Team/i), from: find(/letzter|vorheriger|früherer|bisheriger/i), pos: find(/^Pos/i), size: words.length };
+      const no = find(/^(Nr|#|Nummer|Rückennummer|RN)/i);
+      const nation = find(/^Nat/i);
+      if (name === undefined || (born === undefined && (no === undefined || nation === undefined))) continue;
+      cols = { name, born, no, nation, since: find(/seit|Zugang|Im Verein|Im Team/i), from: find(/letzter|vorheriger|früherer|bisheriger/i), pos: find(/^Pos/i), size: words.length };
       continue;
     }
     if (words.filter(Boolean).length === 1 && c.length < 3) { pos = position(words.find(Boolean)) ?? pos; continue; }
