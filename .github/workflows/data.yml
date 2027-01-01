@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
+    inputs:
+      all_news:
+        description: News für alle Vereine laden
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['config/**', 'scripts/**', 'src/lib/openliga.ts', '.github/workflows/data.yml']
@@ -22,6 +27,8 @@ jobs:
       # Der letzte Stand liegt auf dem Zweig "data", immer als genau ein Commit.
       - run: git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}" public/data || mkdir -p public/data
       - run: node scripts/update.mjs
+        env:
+          ALL_NEWS: ${{ inputs.all_news }}
       - name: Stand sichern
         env:
           TOKEN: ${{ github.token }}

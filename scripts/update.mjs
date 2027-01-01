@@ -107,7 +107,11 @@ const rest = entries.filter((e) => !priority.includes(e.team.slug));
 const SLICES = 9;
 const slot = Math.floor(now.getTime() / (20 * 6e4)) % SLICES;
 const todo = [];
-for (const [i, e] of rest.entries()) if (i % SLICES === slot || process.env.ALL_NEWS) todo.push(e);
+let extra = 12; // Vereine ganz ohne News vorziehen, etwa Aufsteiger
+for (const [i, e] of rest.entries()) {
+  const empty = !(await read(`news/${e.team.slug}.json`))?.updatedAt;
+  if (i % SLICES === slot || process.env.ALL_NEWS === 'true' || (empty && extra-- > 0)) todo.push(e);
+}
 todo.unshift(...entries.filter((e) => priority.includes(e.team.slug)));
 
 const cache = new Map();
