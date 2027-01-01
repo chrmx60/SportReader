@@ -73,17 +73,20 @@
   },
   {
     "key": "ucl", "name": "Champions League", "short": "CL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "ucl",
-    "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
+    "playoffs": { "europe": true, "wins": [1] },
+    "goals": [{ "label": "Titel", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Halbfinale", "stage": "semi" }, { "label": "Viertelfinale", "stage": "quarter" }, { "label": "Achtelfinale", "stage": "eighth" }, { "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
     "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
   },
   {
     "key": "uel", "name": "Europa League", "short": "EL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "uel{season}",
-    "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
+    "playoffs": { "europe": true, "wins": [1] },
+    "goals": [{ "label": "Titel", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Halbfinale", "stage": "semi" }, { "label": "Viertelfinale", "stage": "quarter" }, { "label": "Achtelfinale", "stage": "eighth" }, { "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
     "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
   },
   {
     "key": "uecl", "name": "Conference League", "short": "ECL", "sport": "football", "cup": true, "abroad": true, "provider": "openligadb", "id": "uecl{season}",
-    "goals": [{ "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
+    "playoffs": { "europe": true, "wins": [1] },
+    "goals": [{ "label": "Titel", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Halbfinale", "stage": "semi" }, { "label": "Viertelfinale", "stage": "quarter" }, { "label": "Achtelfinale", "stage": "eighth" }, { "label": "Achtelfinale direkt", "to": 8 }, { "label": "Mindestens Play-offs", "to": 24 }],
     "zones": [{ "to": 8, "label": "Achtelfinale" }, { "to": 24, "label": "Play-offs" }, { "to": 36 }]
   },
   {

@@ -159,8 +159,9 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
 
   const ranks = teams.map(() => new Int32Array(n));
   const total = new Float64Array(n);
-  const stages = league.playoffs ? teams.map(() => ({ ...(league.conferences && { division: 0, playoffs: 0 }), quarter: 0, semi: 0, final: 0, title: 0 })) : null;
+  const stages = league.playoffs ? teams.map(() => ({ ...(league.conferences && { division: 0, playoffs: 0 }), ...(league.playoffs.europe && { eighth: 0 }), quarter: 0, semi: 0, final: 0, title: 0 })) : null;
   const bracketed = league.conferences && divided(league, at);
+  const ties = league.playoffs?.europe && europeanTies(league, at);
   const real = seriesScore(league);
   const live = { score: (a, b) => real(teams[a], teams[b]), reach: (i, stage) => stages[i][stage]++, better: (a, b) => (pts[a] - pts[b] || clear[a] - clear[b] || luck[b] - luck[a]) > 0 };
   for (let run = 0; run < runs; run++) {
@@ -189,7 +190,8 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
       });
     } else final = order([...all]);
     final.forEach((i, r) => { ranks[i][r]++; total[i] += pts[i]; });
-    if (stages) (league.playoffs.playin ? bblPlayoffs : playoffs)(final, play, league.playoffs, live);
+    if (ties) europeanPlayoffs(final, play, ties, { reach: live.reach, rand });
+    else if (stages) (league.playoffs.playin ? bblPlayoffs : playoffs)(final, play, league.playoffs, live);
   }
   return teams.map((slug, i) => ({
     slug, points: total[i] / runs, ranks: [...ranks[i]].slice(0, bracketed ? league.conferences[0].divisions[0].teams.length : n).map((x) => x / runs),
@@ -309,6 +311,66 @@ export function nhlPlayoffs(seeds, play, { wins }, { score, reach, better }) {
   });
   champions.forEach((t) => reach(t, 'final'));
   reach(win(...champions), 'title');
+}
+
+const EUROPE = [[/play-?offs?|zwischenrunde/i, 0], [/achtelfinale/i, 1], [/viertelfinale/i, 2], [/halbfinale/i, 3], [/^(finale|endspiel)/i, 4]];
+/** Schon ausgeloste Duelle der Europapokale je Runde, mit ihren Spielen. */
+function europeanTies(league, at) {
+  const rounds = EUROPE.map(() => new Map());
+  for (const m of league.matches) {
+    const k = isRegular(m) ? undefined : EUROPE.find(([re]) => re.test(m.roundName))?.[1];
+    const [a, b] = [at.get(m.home), at.get(m.away)];
+    if (k == null || a == null || b == null) continue;
+    const key = [a, b].sort().join('/');
+    if (!rounds[k].has(key)) rounds[k].set(key, { a, b, games: [] });
+    rounds[k].get(key).games.push([a, b, m.status === 'final' ? [m.hs, m.as] : null]);
+  }
+  return rounds.map((r) => [...r.values()]);
+}
+/**
+ * Champions, Europa und Conference League seit 2024: Platz 1 bis 8 direkt im Achtelfinale, 9 bis 24 in den Play-offs.
+ * Die Setzliste legt den Baum bis auf die Seite fest (1/2, 3/4 und so weiter), die lost die Simulation jedes Mal neu.
+ * Sobald eine Runde ausgelost ist, zählen ihre echten Paarungen. Hin- und Rückspiel, der Bessere zuletzt zu Hause, das Finale ist ein Spiel.
+ */
+export function europeanPlayoffs(table, play, real, { reach, rand }) {
+  const rank = new Map(table.map((t, i) => [t, i + 1]));
+  const coin = () => rand() < 0.5;
+  const mixed = (a, b) => (coin() ? [a, b] : [b, a]);
+  const winner = (a, b, k) => {
+    const known = real[k].find((t) => (t.a === a && t.b === b) || (t.a === b && t.b === a));
+    const [low, high] = rank.get(a) > rank.get(b) ? [a, b] : [b, a];
+    let games = known?.games ?? [];
+    if (games.length < (k === 4 ? 1 : 2)) games = k === 4 ? [[...mixed(a, b), null]] : games.length ? [games[0], [games[0][1], games[0][0], null]] : [[low, high, null], [high, low, null]];
+    let lead = 0;
+    for (const [h, w, result] of games) { const [x, y] = result ?? play(h, w); lead += (x - y) * (h === a ? 1 : -1); }
+    if (lead) return lead > 0 ? a : b;
+    // Elfmeterschießen: Wer in der nächsten Runde steht, hat gewonnen.
+    const next = (t) => real[k + 1]?.some((d) => d.a === t || d.b === t);
+    return next(a) ? a : next(b) ? b : coin() ? a : b;
+  };
+  /** Echte Duelle, sobald die Runde vollständig ausgelost ist. */
+  const drawn = (k, size) => (real[k].length === size ? real[k].map((t) => [t.a, t.b]) : null);
+  const at = (i) => table[i - 1];
+  // Play-offs: 9/10 gegen 23/24, 11/12 gegen 21/22, 13/14 gegen 19/20, 15/16 gegen 17/18
+  const first = drawn(0, 8) ?? [0, 1, 2, 3].flatMap((i) => { const [x, y] = mixed(at(23 - 2 * i), at(24 - 2 * i)); return [[at(9 + 2 * i), x], [at(10 + 2 * i), y]]; });
+  const through = first.map(([a, b]) => winner(a, b, 0));
+  // 1/2 trifft auf 15 bis 18, 3/4 auf 13, 14, 19, 20, 5/6 auf 11, 12, 21, 22, 7/8 auf 9, 10, 23, 24
+  const block = (t) => { const r = rank.get(t); return Math.floor(r <= 16 ? (r - 9) / 2 : (24 - r) / 2); };
+  const eight = drawn(1, 8) ?? [1, 3, 5, 7].flatMap((s, i) => { const [x, y] = mixed(...through.filter((t) => block(t) === 3 - i)); return [[at(s), x], [at(s + 1), y]]; });
+  eight.flat().forEach((t) => reach(t, 'eighth'));
+  // Im Baum liegen 1/2 und 7/8 in einem Viertel, 3/4 und 5/6 im anderen.
+  const seat = new Map();
+  const won = eight.map(([a, b], i) => { const t = winner(a, b, 1); seat.set(t, Math.min(rank.get(a), rank.get(b)) <= 8 ? Math.floor((Math.min(rank.get(a), rank.get(b)) - 1) / 2) : i >> 1); return t; });
+  won.forEach((t) => reach(t, 'quarter'));
+  const of = (s) => mixed(...won.filter((t) => seat.get(t) === s));
+  const fair = [0, 1, 2, 3].every((s) => won.filter((t) => seat.get(t) === s).length === 2);
+  const [q, r] = fair ? [[of(0), of(3)], [of(1), of(2)]] : [[won.slice(0, 2), won.slice(2, 4)], [won.slice(4, 6), won.slice(6)]];
+  const quarter = drawn(2, 4) ?? [0, 1].flatMap((i) => [[q[0][i], q[1][i]], [r[0][i], r[1][i]]]);
+  const four = quarter.map(([a, b]) => winner(a, b, 2));
+  four.forEach((t) => reach(t, 'semi'));
+  const two = (drawn(3, 2) ?? [[four[0], four[1]], [four[2], four[3]]]).map(([a, b]) => winner(a, b, 3));
+  two.forEach((t) => reach(t, 'final'));
+  reach(winner(two[0], two[1], 4), 'title');
 }
 
 /** Siege je Serie aus den schon gespielten Playoffs. Zwei Vereine treffen sich je Saison höchstens in einer Serie. */
