@@ -59,14 +59,14 @@ export function Frame({ slug, name, short, sub, colors, logo, big, inner, titled
         </div>
       ) : titled ? <p class="sr">{name}</p> : <h1 class="sr">{name}</h1>}
       <main class={`page${big ? '' : ' slim'}`} aria-label={inner ? undefined : tabs.find((t) => t.id === tab)?.label}>{children}</main>
-      <nav class="tabs" aria-label="Bereiche">
+      {tabs.length > 0 && <nav class="tabs" aria-label="Bereiche">
         {tabs.map((t) => (
           <a key={t.id} href={t.url} aria-current={t.id === tab ? 'page' : undefined}
             onClick={(e) => { e.preventDefault(); if (t.id === tab && !inner) scrollTo({ top: 0, behavior: 'smooth' }); else switchTab(t.url); }}>
             <Icon name={t.icon} size={24} /><span>{t.label}</span>
           </a>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

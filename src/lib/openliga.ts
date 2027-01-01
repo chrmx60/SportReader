@@ -6,7 +6,8 @@ type Raw = any;
 const isShootout = (r: Raw) => /penal|shoot|n\.? ?p|elfm/i.test(r.resultName);
 const isOvertime = (r: Raw) => /overtime|verl|nachspiel|n\.? ?v/i.test(r.resultName);
 
-export type RawMatch = Omit<Match, 'home' | 'away'> & { home: { name: string; short?: string }; away: { name: string; short?: string } };
+interface RawTeam { name: string; short?: string; id?: string; icon?: string }
+export type RawMatch = Omit<Match, 'home' | 'away'> & { home: RawTeam; away: RawTeam };
 
 export function fromOpenLiga(m: Raw, now = Date.now()): RawMatch {
   const results: Raw[] = m.matchResults ?? [];
@@ -58,8 +59,8 @@ export function fromOpenLiga(m: Raw, now = Date.now()): RawMatch {
     round: m.group?.groupOrderID ?? null,
     roundName: m.group?.groupName ?? null,
     utc,
-    home: { name: m.team1.teamName, short: m.team1.shortName },
-    away: { name: m.team2.teamName, short: m.team2.shortName },
+    home: { name: m.team1.teamName, short: m.team1.shortName, icon: m.team1.teamIconUrl },
+    away: { name: m.team2.teamName, short: m.team2.shortName, icon: m.team2.teamIconUrl },
     status,
     hs,
     as,

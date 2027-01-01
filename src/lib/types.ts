@@ -2,6 +2,8 @@ export type Status = 'scheduled' | 'live' | 'final' | 'postponed';
 export type Side = 'home' | 'away';
 
 export interface Team { slug: string; name: string; short: string; nick?: string; colors: string[]; links?: { label: string; url: string }[];
+  /** Logo eines Vereins, den config/logos.json nicht kennt */
+  logo?: string;
   /** Kürzel der Flagge in public/flags, für Nationalteams und Einzelsportler */
   flag?: string;
   /** Kurzform für enge Stellen: GER, Littler */
@@ -100,4 +102,4 @@ export interface NewsItem {
   also?: { source: string; url: string }[];
 }
 export interface NewsFile { updatedAt: string; items: NewsItem[] }
-export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; cup?: boolean; teams: Team[] }[]; /** Turniere aus config/series.json mit den Vereinen, die dort spielen */ cups?: Record<string, string[]> }
+export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; cup?: boolean; season?: number; teams: Team[] }[]; /** Vereine, die gerade in keiner Liga der App stehen */ former?: Team[]; /** Turniere aus config/series.json mit den Vereinen, die dort spielen */ cups?: Record<string, string[]> }

@@ -10,8 +10,9 @@ import { fixtures, outcome } from '../lib/table';
 import { coming, currentStage, ownTeam, results, stagesOf } from '../lib/cup';
 import { isOn, isTimed, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
 import { sportUrl, teamUrl } from '../router';
-import { competitionsOf, leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
+import { competing, competitionsOf, leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
+import { NO_LEAGUE } from '../lib/club';
 import { Info, isLive, Live, Logo } from '../ui/parts';
 import { recent, Recents, Results } from './search/Results';
 
@@ -31,7 +32,7 @@ function Card({ slug, editing }: { slug: string; editing: boolean }) {
     <>
       <span class="club-id">
         <Logo team={team} size={60} />
-        <span><strong class="club-name">{team.name}</strong><span class="club-sub">{rank?.played ? `Platz ${rank.rank}${league && isDivided(league) ? `, ${placeIn(league, slug)}` : ''}` : league?.name ?? ''}</span></span>
+        <span><strong class="club-name">{team.name}</strong><span class="club-sub">{rank?.played ? `Platz ${rank.rank}${league && isDivided(league) ? `, ${placeIn(league, slug)}` : ''}` : league?.name ?? (competing(s, slug) ? '' : NO_LEAGUE)}</span></span>
       </span>
       <span class="club-games">
         {shown.map(({ match: m, league: from }) => {

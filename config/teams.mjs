@@ -2,7 +2,7 @@
  * Vereinskatalog. Jede Zeile: slug, Name, Kurzname, Farben, weitere Namen in den Quellen,
  * dazu Namen nur zum Zuordnen.
  * Ein Verein behält seinen slug auch nach Auf- oder Abstieg.
- * Fehlt ein Verein, läuft er trotzdem mit: Name aus der Quelle, neutrale Farben.
+ * Fehlt ein Verein, läuft er trotzdem mit: Name und Logo aus der Quelle, Farben und Kanäle sucht scripts/lib/clubs.mjs.
  */
 const rows = [
   // Regionalliga Bayern
@@ -579,7 +579,7 @@ const extras = {
 const norm = (s) => s.toLowerCase().trim();
 export const slugify = (s) =>
   s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const byName = new Map();
 export const teams = new Map();
@@ -589,9 +589,43 @@ for (const [slug, name, short, colors, aliases, only = ''] of rows) {
   for (const n of [name, ...aliases.split('|'), ...only.split('|')]) if (n) byName.set(norm(n), team);
 }
 
-/** Findet den Verein zu einem Namen aus einer Datenquelle. */
-export function resolve(name, short) {
-  return byName.get(norm(name)) ?? { slug: slugify(name), name, short: short || name, colors: ['#8E8E93', '#C7C7CC'] };
+export const catalog = new Set(teams.keys());
+
+/* Vereine aus dem Verzeichnis des Datenlaufs (clubs.json), dazu die Sportart jedes Vereins. */
+const learned = new Map();
+const learnedNames = new Map();
+const kinds = new Map();
+/** Sportart, Frauenligen getrennt: Dort heißen Vereine in den Quellen manchmal genauso wie die Männer. */
+export const kindOf = (league) => (league.women ? 'women' : league.sport);
+export function learn(clubs) {
+  for (const c of clubs ?? []) {
+    kinds.set(c.slug, c.kind);
+    const team = teams.get(c.slug) ?? c;
+    if (team === c) learned.set(c.slug, c);
+    for (const n of c.names) learnedNames.set(`${c.kind}|${norm(n)}`, team);
+  }
+}
+
+const SUFFIX = { football: 'fussball', women: 'frauen', hockey: 'eishockey', handball: 'handball', basketball: 'basketball', american: 'football' };
+/** Alle bekannten Namen einer Sportart, je [Name, Kürzel] */
+export const namesOf = (kind) => [
+  ...[...byName].filter(([, t]) => kinds.get(t.slug) === kind).map(([n, t]) => [n, t.slug]),
+  ...[...learnedNames].filter(([k]) => k.startsWith(`${kind}|`)).map(([k, t]) => [k.slice(kind.length + 1), t.slug]),
+];
+/** Sportart eines Vereins, sobald er in einer Liga stand */
+export const kindOfSlug = (slug) => kinds.get(slug);
+export const isKnown = (slug) => catalog.has(slug) || learned.has(slug);
+
+/** Findet den Verein zu einem Namen aus einer Datenquelle. Mit `kind` bleiben gleichnamige Vereine verschiedener Sportarten getrennt. */
+export function resolve(name, short, kind) {
+  const fits = (slug) => !kind || !kinds.has(slug) || kinds.get(slug) === kind;
+  const known = byName.get(norm(name));
+  if (known && fits(known.slug)) return known;
+  const seen = learnedNames.get(`${kind}|${norm(name)}`);
+  if (seen) return { slug: seen.slug, name: seen.name, short: seen.short, colors: seen.colors };
+  let slug = slugify(name);
+  if (!fits(slug)) slug += `-${SUFFIX[kind]}`;
+  return teams.get(slug) ?? { slug, name: kind === 'women' && !/Frauen/.test(name) ? `${name} Frauen` : name, short: short || name, colors: ['#8E8E93', '#C7C7CC'] };
 }
 
 const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -602,15 +636,19 @@ const CONTEXT = {
   american: /\bNFL\b|Football|Super Bowl|Quarterback|Touchdown/i,
   basketball: /Basketball|\bBBL\b|Euro(League|Cup)|Körbe/i,
 };
+const WORD = { football: 'Fußball', hockey: 'Eishockey', handball: 'Handball', basketball: 'Basketball', american: 'NFL' };
 /** Ohne eigene Angaben: voller Name reicht, der Kurzname (oft nur die Stadt) braucht die Sportart dazu. */
 export function newsConfig(team, sport = 'football') {
   const x = extras[team.slug] ?? {};
-  const names = [team.name, ...(rows.find((r) => r[0] === team.slug)?.[4].split('|') ?? [])].filter(Boolean);
+  // Bei Vereinen aus dem Verzeichnis ist der Name manchmal nur die Stadt. Der braucht dann die Sportart dazu.
+  const extra = learned.get(team.slug)?.names.filter((n) => /\s/.test(n.trim()));
+  const bare = learned.has(team.slug) && !/\s/.test(team.name);
+  const names = [...(bare && extra.length ? [] : [team.name]), ...(extra ?? rows.find((r) => r[0] === team.slug)?.[4].split('|') ?? [])].filter(Boolean);
   const women = team.slug.endsWith('-frauen');
   const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}${women ? '' : '(?![ -]Frauen)'}`;
   return {
-    queries: x.queries ?? [{ q: women ? `"${team.name.replace(' Frauen', '')}" Frauen` : `"${team.name}"` }],
-    strong: x.strong ?? new RegExp(any(names), 'iu'),
+    queries: x.queries ?? [{ q: women ? `"${team.name.replace(' Frauen', '')}" Frauen` : bare ? `"${team.name}" ${WORD[sport]}` : `"${team.name}"` }],
+    strong: x.strong ?? (bare && !extra.length ? /$^/ : new RegExp(any(names), 'iu')),
     weak: x.queries ? x.weak : new RegExp(any([team.short]), 'u'),
     context: x.queries ? x.context : women ? /Frauen|Spielerin|Trainerin|Stürmerin|Torhüterin/ : CONTEXT[sport],
     hosts: x.hosts ?? [],

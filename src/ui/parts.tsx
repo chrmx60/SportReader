@@ -13,7 +13,7 @@ export function Logo({ team, slug = team?.slug, size = 28 }: { team?: Team; slug
   const [broken, setBroken] = useState(false);
   const scale = size > 60 ? 'small' : 'tiny';
   const series = slug && !team ? seriesOf(slug) : undefined;
-  const url = team?.flag ? `./flags/${team.flag}.svg` : series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale) : null;
+  const url = team?.flag ? `./flags/${team.flag}.svg` : series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale, team?.logo) : null;
   return (
     <span class={`logo${team?.flag && !broken ? ' flag' : ''}${url && !broken && slug && WHITE_LOGOS.has(slug) ? ' white-logo' : ''}`} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
       {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : series?.icon ? <Icon name={series.icon} size={size * 0.72} /> : team?.open ? '' : (series?.mark ?? team?.code ?? team?.short ?? series?.short ?? '').slice(0, 3)}

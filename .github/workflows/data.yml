@@ -1,7 +1,6 @@
 name: Daten aktualisieren
+# Läuft in einer Kette: takt.yml wartet nach jedem Lauf und startet den nächsten, wecker.yml repariert sie.
 on:
-  schedule:
-    - cron: '11,31,51 * * * *'
   workflow_dispatch:
     inputs:
       all_news:
@@ -14,38 +13,67 @@ on:
 permissions:
   contents: write
   actions: write
+  issues: write
 concurrency:
   group: data
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --omit=dev
       # Der letzte Stand liegt auf dem Zweig "data", immer als genau ein Commit.
-      - run: git clone -q --depth 1 --branch data "https://github.com/${{ github.repository }}" public/data || mkdir -p public/data
+      # Klappt das Laden nicht, bricht der Lauf ab, sonst ginge der ganze Stand verloren. Nur ohne Zweig beginnt er leer.
+      - name: Letzten Stand laden
+        id: stand
+        run: |
+          url="https://github.com/${{ github.repository }}"
+          for i in 1 2 3; do
+            rm -rf public/data
+            git clone -q --depth 1 --branch data "$url" public/data && exit 0
+            sleep $((i * 10))
+          done
+          [ -z "$(git ls-remote --heads "$url" data)" ] && mkdir -p public/data
       - run: node scripts/update.mjs
+        timeout-minutes: 11
         env:
           ALL_NEWS: ${{ inputs.all_news }}
       - run: node scripts/stats.mjs
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 5
       - run: node scripts/series.mjs
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 4
+      - name: Aktualität prüfen
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/health.mjs
+      # Auch nach einem abgebrochenen Schritt: Was geladen ist, zählt.
       - name: Stand sichern
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         env:
           TOKEN: ${{ github.token }}
         run: |
           cd public/data
+          node -e 'JSON.parse(require("fs").readFileSync("index.json"))'
+          find . -name '*.tmp' -delete
           rm -rf .git
           git init -q -b data
           git add -A
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Stand $(date -u +%FT%RZ)"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" data
+          for i in 1 2 3; do
+            git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" data && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
       # Hat sich der Spielplan geändert, neu veröffentlichen. Verglichen wird mit dem, was wirklich online ist.
       - name: Kalender veröffentlichen
         continue-on-error: true
@@ -55,8 +83,24 @@ jobs:
           new=$(cat public/data/kalender/*.ics | sha1sum | cut -c1-40)
           old=$(curl -sfL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/kalender/stand.txt?$GITHUB_RUN_ID" || true)
           [ "$new" = "$old" ] || gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+      # Kader und Karrieren alle drei Tage. Nach einem Fehlschlag frühestens zwölf Stunden später wieder.
+      - name: Kader erneuern
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          stand=$(node -p 'JSON.parse(require("fs").readFileSync("public/data/lookup/players.json")).updatedAt' || echo 2000-01-01)
+          lauf=$(gh run list --workflow lookup.yml --limit 1 --json createdAt --jq '.[0].createdAt // "2000-01-01"')
+          alt() { [ $(( $(date +%s) - $(date -d "$1" +%s) )) -gt "$2" ]; }
+          if alt "$stand" 259200 && alt "$lauf" 43200; then gh workflow run lookup.yml --ref main; fi
       - name: Nächsten Lauf vormerken
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run takt.yml --repo "${{ github.repository }}"
+        run: |
+          for i in 1 2 3; do
+            gh workflow run takt.yml --repo "${{ github.repository }}" && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
