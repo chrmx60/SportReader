@@ -7,7 +7,7 @@ import { fromOpenLiga } from '../src/lib/openliga.ts';
 import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsdb.mjs';
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
-import { merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
+import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 import { linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -151,6 +151,7 @@ for (const { team, league } of todo) {
       const url = s.youtube ? `https://www.youtube.com/feeds/videos.xml?channel_id=${s.youtube}` : s.url;
       const body = await (s.bing ? bingText(url) : fetchText(url));
       const items = s.youtube ? parseYouTube(body, s.source) : parseRss(body, s.source);
+      if (s.bing) for (const i of items) i.date = fromBing(i.date, now.getTime());
       fresh.push(...items.filter((i) => s.all || s.youtube || relevant(i, cfg)));
       ok++;
     } catch (e) {
@@ -158,8 +159,13 @@ for (const { team, league } of todo) {
     }
     if (s.bing) await sleep(1500);
   }
+  // Artikel aus der Zeit vor der Korrektur einmalig nachziehen. Feeds tragen die Namen ihrer Quelle.
+  if (old && !old.clock) {
+    const direct = new Set([...cfg.feeds, ...(league.feeds ?? [])].map((f) => f.source));
+    for (const i of old.items) if (i.kind === 'article' && !direct.has(i.source)) i.date = fromBing(i.date, now.getTime());
+  }
   const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || cfg.feeds.some((f) => f.source === i.source) || relevant(i, cfg));
-  if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, rules: ok ? RULES : undefined, items: merge(kept, fresh) });
+  if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, rules: ok ? RULES : undefined, clock: 1, items: merge(kept, fresh) });
 }
 console.log(`Nachrichten für ${todo.length} Vereine aktualisiert`);
 if (failed.length === leagues.length) process.exitCode = 1;

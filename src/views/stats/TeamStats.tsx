@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { League, Match } from '../../lib/types';
+import type { League } from '../../lib/types';
 import { counts, matchesOf, outcome, streak } from '../../lib/table';
 import { ranking, show, type Metric } from '../../lib/metrics';
 import { Menu, Result, Segments } from '../../ui/parts';
-import { MatchSheet } from '../../ui/MatchSheet';
+import { gameUrl } from '../../router';
 import { RankChart } from '../../ui/RankChart';
 import { groupsOf, teamPool, usePeriod, type Period, type Rich } from './data';
 import { MetricSheet } from './MetricSheet';
@@ -13,7 +13,6 @@ import { ShotMap } from './ShotMap';
 export function TeamStats({ slug, league, rich: now }: { slug: string; league: League; rich: Rich | null }) {
   const [period, setPeriod] = useState<Period>('all');
   const { rich, split, loading } = usePeriod(league, now, period);
-  const [match, setMatch] = useState<Match | null>(null);
   const [metric, setMetric] = useState<Metric | null>(null);
   const [against, setAgainst] = useState<'t' | 'a'>('t');
   const pool = useMemo(() => teamPool(league, rich, split), [league, rich, split]);
@@ -29,7 +28,7 @@ export function TeamStats({ slug, league, rich: now }: { slug: string; league: L
       <section><h2>Tabellenplatz</h2><RankChart key={slug} league={league} slug={slug} />
         <div class="row form">
           <span>{run.count} {word[run.count === 1 ? 0 : 1]}</span>
-          <span class="results">{played.slice(-5).map((m) => <button key={m.id} type="button" onClick={() => setMatch(m)}><Result o={outcome(m, slug)} /></button>)}</span>
+          <span class="results">{played.slice(-5).map((m) => <a key={m.id} href={gameUrl(slug, m.id)}><Result o={outcome(m, slug)} /></a>)}</span>
         </div>
       </section>
       <section>
@@ -54,7 +53,6 @@ export function TeamStats({ slug, league, rich: now }: { slug: string; league: L
         </section>
       )}
       {rich && <p class="note source">Spieldaten: <a href="https://www.penny-del.org/statistik" target="_blank" rel="noopener">PENNY DEL</a></p>}
-      {match && <MatchSheet match={match} league={league} own={slug} onClose={() => setMatch(null)} />}
       {metric && <MetricSheet metric={metric} list={pool.list} league={league} own={slug} onClose={() => setMetric(null)} />}
     </>
   );

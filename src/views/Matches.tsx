@@ -3,7 +3,6 @@ import type { Match } from '../lib/types';
 import { matchesOf } from '../lib/table';
 import { month } from '../lib/format';
 import { Empty, isLive, MatchRow, Segments } from '../ui/parts';
-import { MatchSheet } from '../ui/MatchSheet';
 import type { ViewProps } from './Team';
 
 export function Matches({ slug, league }: ViewProps) {
@@ -12,7 +11,6 @@ export function Matches({ slug, league }: ViewProps) {
   const moved = list.filter((m) => m.status === 'postponed');
   const done = list.filter((m) => m.status === 'final').reverse();
   const [which, setWhich] = useState<'next' | 'done'>(next.length ? 'next' : 'done');
-  const [open, setOpen] = useState<Match | null>(null);
   if (!list.length) return <Empty title="Noch kein Spielplan" />;
   const groups = new Map<string, Match[]>();
   for (const m of which === 'next' ? next : done) groups.set(month(m.utc), [...(groups.get(month(m.utc)) ?? []), m]);
@@ -21,9 +19,8 @@ export function Matches({ slug, league }: ViewProps) {
     <>
       <Segments label="Spiele" value={which} onChange={setWhich} options={[{ value: 'next', label: 'Kommend' }, { value: 'done', label: 'Ergebnisse' }]} />
       {[...groups].map(([name, ms]) => (
-        <section key={name}><h3>{name}</h3><div class="list">{ms.map((m) => <MatchRow key={m.id} match={m} league={league} own={slug} onOpen={setOpen} />)}</div></section>
+        <section key={name}><h3>{name}</h3><div class="list">{ms.map((m) => <MatchRow key={m.id} match={m} league={league} own={slug} />)}</div></section>
       ))}
-      {open && <MatchSheet match={open} league={league} own={slug} onClose={() => setOpen(null)} />}
     </>
   );
 }

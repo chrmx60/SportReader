@@ -4,6 +4,7 @@ import type { League, Match, Team } from '../lib/types';
 import { logoUrl } from '../lib/club';
 import { day, suffix, time } from '../lib/format';
 import { outcome, type Outcome } from '../lib/table';
+import { gameUrl } from '../router';
 import { Icon } from './icons';
 
 /** Vereinslogo. Ohne Bild stehen die ersten Buchstaben da. */
@@ -59,7 +60,7 @@ export const isLive = (m: Match) => m.status === 'live';
 const find = (league: League, slug: string) => league.teams.find((t) => t.slug === slug);
 
 /** Spielzeile aus Sicht eines Vereins: nur der Gegner zählt. */
-export function MatchRow({ match: m, league, own, onOpen }: { match: Match; league: League; own: string; onOpen?: (m: Match) => void }) {
+export function MatchRow({ match: m, league, own }: { match: Match; league: League; own: string }) {
   const home = m.home === own;
   const other = find(league, home ? m.away : m.home);
   const body = (
@@ -75,7 +76,7 @@ export function MatchRow({ match: m, league, own, onOpen }: { match: Match; leag
       {m.status === 'final' && <Result o={outcome(m, own)} />}
     </>
   );
-  return onOpen ? <button type="button" class="row match" onClick={() => onOpen(m)}>{body}</button> : <div class="row match">{body}</div>;
+  return <a class="row match" href={gameUrl(own, m.id)}>{body}</a>;
 }
 
 /** Große Anzeige: zwei Logos, dazwischen Uhrzeit oder Ergebnis. */

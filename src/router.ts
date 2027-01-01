@@ -15,18 +15,21 @@ export type Route =
   | { name: 'search'; league?: string }
   | { name: 'player'; id: string }
   | { name: 'facts'; id: string }
+  | { name: 'game'; slug: string; id: string }
   | { name: 'team'; slug: string; tab: Tab };
 
 export function parse(hash: string): Route {
-  const [a, b] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const [a, b, c] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (!a) return { name: 'home' };
   if (a === 'suche') return { name: 'search', league: b || undefined };
   if (a === 'spieler' && b) return { name: 'player', id: b };
   if (a === 'fakten' && b) return { name: 'facts', id: b };
   // Adressen der ersten Fassung (#tabelle) führen zur Startseite.
   if (!hash.startsWith('#/')) return { name: 'home' };
+  if (b === 'spiel' && c) return { name: 'game', slug: a, id: c };
   return { name: 'team', slug: a, tab: TAB_IDS.includes(b as Tab) ? (b as Tab) : 'aktuell' };
 }
+export const gameUrl = (slug: string, id: string) => `#/${slug}/spiel/${id}`;
 export const teamUrl = (slug: string, tab: Tab = 'aktuell') => `#/${slug}/${tab}`;
 
 const scroll = new Map<string, number>();

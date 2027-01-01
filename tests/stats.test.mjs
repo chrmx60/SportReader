@@ -47,6 +47,9 @@ test('DEL-Spiel: Tore, Vorlagen und Werte bei 5 gegen 5', () => {
   assert.deepEqual(Object.keys(r.home.lines).sort(), ['12-13', '14-15-16']);
   assert.ok(r.guest.goalies[21].xga > 0.1 && r.home.goalies[11].xga === 0);
   assert.equal(r.guest.players[24].ppg, 1);
+  // Spielseite: erwartete Tore steigen nur, das Penaltyschießen zählt nicht als Tor.
+  assert.deepEqual([r.course.xg.home.length, r.course.xg.home[8], r.course.xg.home[9] > 0.1, r.course.xg.away.at(-1)], [60, 0, true, 0]);
+  assert.deepEqual(r.course.goals.map((g) => [g.time, g.side, g.by.id, g.kind]), [[602, 'home', 14, null], [2000, 'away', 24, 'PP']]);
 });
 test('DEL-Spiel ohne Wechseldaten: 5 gegen 5 bleibt leer', () => {
   const r = processGame({ ...game, shifts: null });

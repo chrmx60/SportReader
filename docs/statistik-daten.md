@@ -33,6 +33,10 @@ Alle Werte sind Zählwerte. Quoten rechnet die App in `src/lib/metrics.ts`. Dort
 
 Dieselben Zeilen Spiel für Spiel. Aus ihnen entstehen die Summen, deshalb nicht löschen.
 
+## game/del/&lt;tag&gt;-&lt;heim&gt;.json
+
+Ein Spiel für die Spielseite, Tag in deutscher Zeit, Heimverein als slug. `xg` sind die aufsummierten erwarteten Tore nach jeder Minute, noch ohne `scale` (= `xgScale` der Saison). `goals` nennt Sekunde, Seite, Schütze, Vorlagen und Art (`PP`, `SH`, `EN` leeres Tor, `PS` Penalty). `home` und `away` haben je eine Teamzeile `t` und Zeilen für Feldspieler `p` und Torhüter `k`, Spalten in `cols`. Nur die laufende Saison. Fehlt eine Datei, lädt der nächste Lauf das Spiel neu.
+
 ## shots/del.json
 
 Schusskarte: `p` je Spieler, `t` je Team, `a` gegen das Team. Feld = Spalte × 15 + Reihe, 2 × 2 Meter in der Angriffshälfte, Wert `[Versuche, Tore]` ohne geblockte Schüsse.
