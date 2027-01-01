@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { League } from '../../lib/types';
+import { useEffect, useState } from 'preact/hooks';
+import type { League, Team } from '../../lib/types';
 import { counts, sideOf } from '../../lib/table';
 import { scheduleStrength, teamValues, type Split, type Values } from '../../lib/teamstats';
 import { GOALIE, SCORER, SKATER, teamMetrics, type Entity, type Kind, type Metric } from '../../lib/metrics';
@@ -9,30 +9,88 @@ const BASE: string = import.meta.env.VITE_DATA_URL || './data';
 export interface PlayerInfo { id: string; name: string; first: string; last: string; team: string; no: number | null; pos: 'G' | 'D' | 'F'; born: string; nation: string }
 type Table = Record<string, number[]>;
 interface StatsFile {
+  season: number;
   xgScale: number;
   cols: { p: string[]; k: string[]; t: string[]; l: string[] };
   splits: Record<Split, { p: Table; k: Table; t: Table }>;
   lines: Record<string, { ids: string[]; gp: number; v: number[] }[]>;
+  /** nur in abgeschlossenen Saisons */
+  teams?: Team[];
+  results?: Record<Split, Record<string, Values>>;
 }
+interface Career { cols: { p: string[]; k: string[] }; seasons: { season: number; xgScale: number; p: CareerRows; k: CareerRows }[] }
+type CareerRows = Record<string, { team: string; v: number[] }>;
 export type Cells = Record<string, [number, number]>;
 interface ShotFile { p: Record<string, Cells>; t: Record<string, Cells>; a: Record<string, Cells> }
 export interface Rich { stats: StatsFile; players: PlayerInfo[]; shots: ShotFile }
 
 /* Ausführliche Daten gibt es bisher nur für die DEL. */
 const RICH = new Set(['del']);
-const cache = new Map<string, { at: number; data: Promise<Rich> }>();
-function fetchRich(key: string): Promise<Rich> {
+const cache = new Map<string, { at: number; data: Promise<any> }>();
+function cached<T>(key: string, make: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < 10 * 6e4) return hit.data;
-  const get = async (f: string) => {
-    const r = await fetch(`${BASE}/${f}/${key}.json?t=${Math.floor(Date.now() / 6e5)}`);
-    if (!r.ok) throw new Error(`${f}: ${r.status}`);
-    return r.json();
-  };
-  const data = Promise.all([get('stats'), get('players'), get('shots')]).then(([stats, p, shots]) => ({ stats, players: p.players, shots }));
+  const data = make();
   cache.set(key, { at: Date.now(), data });
   data.catch(() => cache.delete(key));
   return data;
+}
+async function file(path: string) {
+  const r = await fetch(`${BASE}/${path}.json?t=${Math.floor(Date.now() / 6e5)}`);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+/* Vereine, die heute nicht mehr in der Liga spielen */
+const former = new Map<string, Team>();
+export const teamIn = (league: League, slug: string) => league.teams.find((t) => t.slug === slug) ?? former.get(slug);
+
+/** Eine Saison mit allen Werten, ohne Jahr die laufende. */
+export const fetchRich = (key: string, year?: number): Promise<Rich> => {
+  const name = year ? `${key}-${year}` : key;
+  return cached(name, async () => {
+    const [stats, p, shots] = await Promise.all([file(`stats/${name}`), file(`players/${name}`), file(`shots/${name}`)]);
+    for (const t of stats.teams ?? []) former.set(t.slug, t);
+    return { stats, players: p.players, shots };
+  });
+};
+export const fetchCareer = (key: string): Promise<Career> => cached(`career/${key}`, () => file(`career/${key}`));
+export function useCareer(league: League): Career | null {
+  const [career, setCareer] = useState<Career | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (RICH.has(league.key)) fetchCareer(league.key).then((c) => on && setCareer(c), () => {});
+    return () => { on = false; };
+  }, [league.key]);
+  return career;
+}
+export const seasonName = (y: number) => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
+
+/** Zusätzliche Saisons für den Vergleich über Jahre. */
+export function useSeasons(league: League, years: number[]): Map<number, Rich> {
+  const [have, setHave] = useState<Map<number, Rich>>(new Map());
+  useEffect(() => {
+    let on = true;
+    for (const y of years) if (!have.has(y)) fetchRich(league.key, y).then((r) => on && setHave((h) => new Map(h).set(y, r)), () => {});
+    return () => { on = false; };
+  }, [years.join(), league.key]);
+  return have;
+}
+
+/** Zeitraum: Teil der laufenden Saison oder eine frühere, als Jahr ihres Beginns. */
+export type Period = Split | `${number}`;
+const isSplit = (p: Period): p is Split => !/^\d/.test(p);
+export function usePeriod(league: League, rich: Rich | null, period: Period): { rich: Rich | null; split: Split; loading: boolean } {
+  const year = isSplit(period) ? 0 : Number(period);
+  const [old, setOld] = useState<{ year: number; rich: Rich } | null>(null);
+  useEffect(() => {
+    if (!year) return;
+    let on = true;
+    fetchRich(league.key, year).then((r) => on && setOld({ year, rich: r }), () => {});
+    return () => { on = false; };
+  }, [year, league.key]);
+  if (isSplit(period)) return { rich, split: period, loading: false };
+  const loading = old?.year !== year;
+  return { rich: loading ? rich : old!.rich, split: 'all', loading };
 }
 
 /** undefined: lädt noch, null: gibt es für diese Liga nicht oder ist nicht erreichbar */
@@ -57,6 +115,11 @@ export function unpack(cols: string[], row: number[], scale: number): Values {
 export interface Pool { kind: Kind; metrics: Metric[]; list: Entity[] }
 
 export function teamPool(league: League, rich: Rich | null, split: Split): Pool {
+  if (rich?.stats.results) {
+    const { cols, splits, xgScale, results, teams } = rich.stats;
+    return { kind: 't', metrics: teamMetrics('hockey').filter((m) => m.id !== 'rest'),
+      list: teams!.map((t) => ({ id: t.slug, name: t.short, team: t.slug, values: { ...unpack(cols.t, splits[split].t[t.slug], xgScale), ...results[split][t.slug] } })) };
+  }
   return {
     kind: 't',
     metrics: teamMetrics(league.sport).filter((m) => rich || league.sport === 'football' || m.group === 'Ergebnisse'),
@@ -105,5 +168,4 @@ export function scorerPool(league: League): Pool {
   return { kind: 'p', metrics: SCORER, list: [...by.values()] };
 }
 
-export const usePool = (make: () => Pool, deps: unknown[]) => useMemo(make, deps);
 export const groupsOf = (metrics: Metric[]) => [...new Set(metrics.map((m) => m.group))];

@@ -1,19 +1,18 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { League, Match } from '../../lib/types';
 import { counts, matchesOf, outcome, streak } from '../../lib/table';
-import type { Split } from '../../lib/teamstats';
 import { ranking, show, type Metric } from '../../lib/metrics';
 import { Menu, Result, Segments } from '../../ui/parts';
 import { MatchSheet } from '../../ui/MatchSheet';
 import { RankChart } from '../../ui/RankChart';
-import { groupsOf, teamPool, type Rich } from './data';
+import { groupsOf, teamPool, usePeriod, type Period, type Rich } from './data';
 import { MetricSheet } from './MetricSheet';
+import { PeriodMenu } from './PeriodMenu';
 import { ShotMap } from './ShotMap';
 
-export const SPLITS: { value: Split; label: string }[] = [{ value: 'all', label: 'Saison' }, { value: 'home', label: 'Heim' }, { value: 'away', label: 'Auswärts' }, { value: 'last10', label: 'Letzte zehn' }];
-
-export function TeamStats({ slug, league, rich }: { slug: string; league: League; rich: Rich | null }) {
-  const [split, setSplit] = useState<Split>('all');
+export function TeamStats({ slug, league, rich: now }: { slug: string; league: League; rich: Rich | null }) {
+  const [period, setPeriod] = useState<Period>('all');
+  const { rich, split, loading } = usePeriod(league, now, period);
   const [match, setMatch] = useState<Match | null>(null);
   const [metric, setMetric] = useState<Metric | null>(null);
   const [against, setAgainst] = useState<'t' | 'a'>('t');
@@ -36,15 +35,16 @@ export function TeamStats({ slug, league, rich }: { slug: string; league: League
       <section>
         <div class="toolbar">
           <Menu label="Bereich" value={group} onChange={setGroup} options={groups.map((g) => ({ value: g, label: g }))} />
-          <Menu label="Zeitraum" value={split} onChange={setSplit} options={SPLITS} />
+          <PeriodMenu league={league} value={period} onChange={setPeriod} />
         </div>
-        <div class="list values">
+        <div class={`list values${loading ? ' waiting' : ''}`}>
           {rows.map(({ m, own }) => (
             <button key={m.id} type="button" class="row" onClick={() => setMetric(m)}>
               <span class="label">{m.label}</span><b>{show(m, own!.value)}</b><span class="place">{own!.rank}.</span>
             </button>
           ))}
         </div>
+        {!rows.length && <p class="note">In dieser Saison nicht in der Liga</p>}
       </section>
       {cells && (
         <section>

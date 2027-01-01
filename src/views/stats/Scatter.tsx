@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { League } from '../../lib/types';
 import { ranking, show, type Entity, type Metric } from '../../lib/metrics';
 import { Icon } from '../../ui/icons';
-import type { Pool } from './data';
+import { teamIn, type Pool } from './data';
 import { MetricSelect } from './PlayerStats';
 
 const START: Record<string, [string, string]> = { p: ['ixg', 'g'], k: ['xga60', 'svp'], t: ['gf', 'ga'], scorer: ['games', 'g'] };
@@ -25,6 +25,11 @@ export function Scatter({ pool, league, picked, full, onAdd }: { pool: Pool; lea
   const H = Math.min(400, Math.max(280, width * 0.9));
   const ys = new Map(ranking(pool.list, my).map((r) => [r.entity.id, r.value]));
   const dots = ranking(pool.list, mx).filter((r) => ys.has(r.entity.id)).map((r) => ({ entity: r.entity, a: r.value, b: ys.get(r.entity.id)! }));
+  /* Jemand aus einer anderen Saison steht nicht in der Liste, gehört aber ins Bild. */
+  for (const { entity } of picked) {
+    const a = mx.value(entity.values), b = my.value(entity.values);
+    if (a != null && b != null && Number.isFinite(a + b) && !dots.some((d) => d.entity.id === entity.id)) dots.push({ entity, a, b });
+  }
   const scale = (m: Metric, v: number[], from: number, to: number) => {
     const lo = Math.min(...v), hi = Math.max(...v), gap = (hi - lo || 1) * 0.05;
     const map = (x: number) => { const f = (x - lo + gap) / (hi - lo + 2 * gap || 1); return from + (m.low ? 1 - f : f) * (to - from); };
@@ -48,7 +53,7 @@ export function Scatter({ pool, league, picked, full, onAdd }: { pool: Pool; lea
       {axis(0, mx, 'Quer')}
       <div class="chart" ref={box}>
         <div class="picked" aria-live="polite">
-          {now && <><span><b>{now.entity.name}</b><small>{league.teams.find((t) => t.slug === now.entity.team)?.short === now.entity.name ? '' : `${league.teams.find((t) => t.slug === now.entity.team)?.short}, `}{show(my, now.b)} / {show(mx, now.a)}</small></span>
+          {now && <><span><b>{now.entity.name}</b><small>{teamIn(league, now.entity.team)?.short === now.entity.name ? '' : `${teamIn(league, now.entity.team)?.short}, `}{show(my, now.b)} / {show(mx, now.a)}</small></span>
             {!now.color && !full && <button type="button" class="text-button" onClick={() => onAdd(now.entity.id)}>Vergleichen</button>}</>}
         </div>
         {dots.length > 1 && (
