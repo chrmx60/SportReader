@@ -13,10 +13,10 @@ export function Logo({ team, slug = team?.slug, size = 28 }: { team?: Team; slug
   const [broken, setBroken] = useState(false);
   const scale = size > 60 ? 'small' : 'tiny';
   const series = slug && !team ? seriesOf(slug) : undefined;
-  const url = series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale) : null;
+  const url = team?.flag ? `./flags/${team.flag}.svg` : series?.logo ? seriesLogo(series.logo, scale) : slug ? logoUrl(slug, scale) : null;
   return (
-    <span class={`logo${url && !broken && slug && WHITE_LOGOS.has(slug) ? ' white-logo' : ''}`} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
-      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : series?.icon ? <Icon name={series.icon} size={size * 0.72} /> : (team?.short ?? series?.short ?? '').slice(0, 3)}
+    <span class={`logo${team?.flag && !broken ? ' flag' : ''}${url && !broken && slug && WHITE_LOGOS.has(slug) ? ' white-logo' : ''}`} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} aria-hidden="true">
+      {url && !broken ? <img src={url} alt="" decoding="async" draggable={false} onError={() => setBroken(true)} /> : series?.icon ? <Icon name={series.icon} size={size * 0.72} /> : team?.open ? '' : (series?.mark ?? team?.code ?? team?.short ?? series?.short ?? '').slice(0, 3)}
     </span>
   );
 }
@@ -63,7 +63,7 @@ export const Result = ({ o }: { o: Outcome }) => <span class={`result r-${o}`} a
 export const Live = () => <span class="live">Live</span>;
 
 export const isLive = (m: Match) => m.status === 'live';
-const find = (league: League, slug: string) => league.teams.find((t) => t.slug === slug);
+const find = (league: Pick<League, 'teams'>, slug: string) => league.teams.find((t) => t.slug === slug);
 
 /** Spielzeile aus Sicht eines Vereins: nur der Gegner zählt. */
 export function MatchRow({ match: m, league, own }: { match: Match; league: League; own: string }) {
@@ -86,7 +86,7 @@ export function MatchRow({ match: m, league, own }: { match: Match; league: Leag
 }
 
 /** Große Anzeige: zwei Logos, dazwischen Uhrzeit oder Ergebnis. */
-export function Duel({ match: m, league }: { match: Match; league: League }) {
+export function Duel({ match: m, league, note = suffix(m) }: { match: Match; league: Pick<League, 'teams'>; note?: string }) {
   const side = (slug: string) => (
     <span class="duel-side"><Logo team={find(league, slug)} size={72} /><span>{find(league, slug)?.short}</span></span>
   );
@@ -96,7 +96,7 @@ export function Duel({ match: m, league }: { match: Match; league: League }) {
       <span class="duel-mid">
         {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.status === 'scheduled' && !m.tentative ? <strong class="clock">{time(m.utc)}</strong> : null}
         <span>{isLive(m) ? <Live /> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
-        {m.decided && <span>{suffix(m)}</span>}
+        {m.decided && <span>{note}</span>}
       </span>
       {side(m.away)}
     </span>

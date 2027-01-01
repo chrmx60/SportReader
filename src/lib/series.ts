@@ -1,10 +1,15 @@
 import list from '../../config/series.json';
 import type { IconName } from '../ui/icons';
+import type { Cup } from './types';
 
 /* Sportarten ohne Vereine: Rennserien, Touren, Weltcups. Format: docs/sportarten.md */
 
 export interface SeriesInfo {
   key: string; name: string; short: string; sport: string; colors: string[]; logo?: string;
+  /** Buchstaben statt eines Logos */
+  mark?: string;
+  /** Turnier mit Begegnungen statt Terminen */
+  cup?: boolean;
   /** Wie ein Termin heißt, für die Überschriften: Rennen, Turnier */
   event: string;
   /** statt eines Logos */
@@ -32,7 +37,7 @@ export interface SeriesEvent {
 }
 export interface RankingRow { rank: number; name: string; sub?: string; points: number }
 export interface Ranking { name: string; season: number | string; /** gehört auf die erste Seite, sonst nur die erste */ lead?: boolean; rows: RankingRow[] }
-export interface Series { key: string; updatedAt: string; events: SeriesEvent[]; rankings: Ranking[] }
+export interface Series { key: string; updatedAt: string; events: SeriesEvent[]; rankings: Ranking[]; cup?: Cup }
 
 export interface ResultRow { pos: number | null; name: string; sub?: string; value?: string }
 /** Ergebnisse eines Termins, das wichtigste zuerst */

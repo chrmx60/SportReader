@@ -5,15 +5,17 @@
  * Eine lange Ergebnisliste zählt für ein Rennen nur, wenn ihr Podest mit dem im Kalender übereinstimmt.
  */
 import { surname } from '../../src/lib/format.ts';
+import { countryOf } from '../lib/country.mjs';
 import { pages } from '../lib/wiki.mjs';
 import { nation, plain, tables } from '../lib/wikitable.mjs';
 
 const HOUR = 36e5;
-const LAND = { ALB: 'Albanien', AND: 'Andorra', ARG: 'Argentinien', ARM: 'Armenien', AUS: 'Australien', AUT: 'Österreich', BEL: 'Belgien', BIH: 'Bosnien-Herzegowina', BLR: 'Belarus', BRA: 'Brasilien', BUL: 'Bulgarien', BGR: 'Bulgarien', CAN: 'Kanada', CHE: 'Schweiz', SUI: 'Schweiz', CHL: 'Chile', CHI: 'Chile', CHN: 'China', CRO: 'Kroatien', HRV: 'Kroatien', CYP: 'Zypern', CZE: 'Tschechien', DEU: 'Deutschland', GER: 'Deutschland', DNK: 'Dänemark', DEN: 'Dänemark', ESP: 'Spanien', EST: 'Estland', FIN: 'Finnland', FRA: 'Frankreich', GBR: 'Großbritannien', GEO: 'Georgien', GRC: 'Griechenland', GRE: 'Griechenland', HUN: 'Ungarn', IRL: 'Irland', ISL: 'Island', ISR: 'Israel', ITA: 'Italien', JPN: 'Japan', KAZ: 'Kasachstan', KOR: 'Südkorea', LAT: 'Lettland', LVA: 'Lettland', LIE: 'Liechtenstein', LTU: 'Litauen', LUX: 'Luxemburg', MDA: 'Moldau', MKD: 'Nordmazedonien', MNE: 'Montenegro', MON: 'Monaco', MCO: 'Monaco', NED: 'Niederlande', NLD: 'Niederlande', NOR: 'Norwegen', NZL: 'Neuseeland', POL: 'Polen', POR: 'Portugal', PRT: 'Portugal', ROU: 'Rumänien', RUS: 'Russland', SLO: 'Slowenien', SVN: 'Slowenien', SRB: 'Serbien', SVK: 'Slowakei', SWE: 'Schweden', TUR: 'Türkei', UKR: 'Ukraine', USA: 'USA' };
+/** Kurze Namen, wo der amtliche zu lang ist oder fehlt */
+const LAND = { AND: 'Andorra', BIH: 'Bosnien-Herzegowina', GBR: 'Großbritannien', MCO: 'Monaco', MDA: 'Moldau', MON: 'Monaco', USA: 'USA' };
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 
 const pad = (n) => String(n).padStart(2, '0');
-const country = (raw) => { const c = nation(raw); return c && (LAND[c] ?? c); };
+const country = (raw) => { const c = nation(raw); return c && (LAND[c] ?? countryOf(c)?.name ?? c); };
 const person = (s) => s.replace(/ \([^)]*\)$/, '').replace(/\u00a0/g, ' ').trim();
 const slug = (s) => s.toLowerCase().replace(/ß/g, 'ss').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[^a-z0-9 -]/g, '').trim().replace(/[ -]+/g, '-');
 const number = (s) => { const m = /^\d+(?:[.,]\d+)?/.exec(s.replace(/\s/g, '')); return m ? Number(m[0].replace(',', '.')) : null; };

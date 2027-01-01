@@ -2,8 +2,9 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { clubStyle } from '../lib/club';
 import { day, span, surname, time } from '../lib/format';
-import type { Match } from '../lib/types';
+import type { Cup, Match } from '../lib/types';
 import { matchesOf, outcome, standings } from '../lib/table';
+import { coming, currentStage, ownTeam, results, stagesOf } from '../lib/cup';
 import { isOn, lastEvent, moment, nextEvent, seriesOf } from '../lib/series';
 import { sportUrl, teamUrl } from '../router';
 import { leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
@@ -54,6 +55,28 @@ function Slot({ slug, name, colors, url, editing, children }: { slug: string; na
   );
 }
 
+/** Turnier: letztes Ergebnis und nächstes Spiel, solange das eigene Team dabei ist von diesem. */
+function CupLines({ cup }: { cup: Cup }) {
+  const own = ownTeam(cup, useStore().followed);
+  const fits = (m: Match) => !own || m.home === own || m.away === own;
+  const team = (s: string) => cup.teams.find((t) => t.slug === s);
+  const next = coming(cup).find(fits);
+  const shown = [results(cup).findLast(fits), next].filter((x): x is Match => !!x);
+  if (!shown.length && cup.start) return <span class="club-next"><span>{span(`${cup.start}T12:00:00Z`, `${cup.end}T12:00:00Z`)}</span></span>;
+  return <>{shown.map((m) => {
+    const [a, b] = [team(m.home), team(m.away)];
+    // Vereine erkennt man am Logo, Länder und Spieler brauchen ihr Kürzel.
+    const side = (t: typeof a) => (t?.open ? 'Offen' : t?.code);
+    return (
+      <span class="club-next cup-line" key={m.id}>
+        {isLive(m) ? <Live /> : <span>{m.status === 'final' || m.tentative ? day(m.utc) : `${day(m.utc)}, ${time(m.utc)}`}</span>}
+        <span class="club-other">{side(a)}{(cup.sport !== 'darts') && <Logo team={a} size={26} />}<b>{m.hs != null ? `${m.hs}:${m.as}` : '–'}</b>{(cup.sport !== 'darts') && <Logo team={b} size={26} />}{side(b)}</span>
+      </span>
+    );
+  })}</>;
+}
+const stageName = (cup: Cup) => { const s = stagesOf(cup)[currentStage(cup)]; return s?.knockout ? coming(cup)[0]?.roundName?.replace(/\s*(Hin|Rück)spiele$/, '') ?? 'Beendet' : s?.name; };
+
 /** Sportart ohne Vereine: letzter Sieger und nächster Termin. */
 function SeriesCard({ slug, editing }: { slug: string; editing: boolean }) {
   const info = seriesOf(slug)!;
@@ -62,8 +85,9 @@ function SeriesCard({ slug, editing }: { slug: string; editing: boolean }) {
   const on = next?.sessions?.some((s) => isOn(s));
   return (
     <Slot slug={slug} name={info.name} colors={info.colors} url={sportUrl(slug)} editing={editing}>
-      <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{info.name}</strong><span class="club-sub">{info.sport}</span></span></span>
+      <span class="club-id"><Logo slug={slug} size={60} /><span><strong class="club-name">{info.name}</strong><span class="club-sub">{data?.cup?.matches.length ? stageName(data.cup) : info.sport}</span></span></span>
       <span class="club-games">
+        {data?.cup && <CupLines cup={data.cup} />}
         {last && <span class="club-next"><span>{last.name}</span><span class="club-other"><b>{last.what ? surname(last.top![0]) : last.top![0]}</b></span></span>}
         {next && <span class="club-next">{on ? <Live /> : <span>{next.sessions?.length && !next.minor ? `${day(moment(next))}, ${time(moment(next))}` : span(next.start, next.end)}</span>}<span class="club-other">{next.name}</span></span>}
       </span>
@@ -99,6 +123,7 @@ export function Home() {
           <p>Skispringen, Ski alpin und Biathlon aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p>
           <p>DEL-Statistiken von <a href="https://www.penny-del.org/statistik" target="_blank" rel="noopener">PENNY DEL</a>.</p>
           <p>Kader, Profile und Fakten aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0) und <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0), Fotos von <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
+          <p>Flaggen von <a href="https://github.com/HatScripts/circle-flags" target="_blank" rel="noopener">circle-flags</a> (MIT).</p>
           <p>Logos gehören den jeweiligen Vereinen und Veranstaltern.</p>
         </Info>
       </footer>

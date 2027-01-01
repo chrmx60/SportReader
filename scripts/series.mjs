@@ -9,7 +9,7 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { bingText, bingUrl } from './lib/bing.mjs';
-import { seriesCalendar } from './lib/calendar.mjs';
+import { cupCalendar, seriesCalendar } from './lib/calendar.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 
@@ -26,17 +26,17 @@ async function results(cfg) {
   const dir = `sport/${cfg.key}`;
   await mkdir(`${OUT}/${dir}`, { recursive: true });
   const previous = await read(`${dir}.json`);
-  const { events, rankings, details, state } = await load(cfg, {
+  const { events, rankings, details, state, cup } = await load(cfg, {
     previous, state: (await read(`${dir}/_state.json`)) ?? {}, now,
     detail: (id) => read(`${dir}/${id}.json`),
     max: Number(process.env.SERIES_MAX ?? 6), // Ergebnisse pro Lauf, der Rest folgt beim nächsten
   });
   for (const [id, file] of details) await write(`${dir}/${id}.json`, file);
-  await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings });
+  await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings, cup });
   await write(`${dir}/_state.json`, state);
   await mkdir(`${OUT}/kalender`, { recursive: true });
-  await writeFile(`${OUT}/kalender/${cfg.key}.ics`, seriesCalendar(cfg, events));
-  console.log(`${cfg.key}: ${events.length} Termine, ${details.size} Ergebnisse neu`);
+  await writeFile(`${OUT}/kalender/${cfg.key}.ics`, cup ? cupCalendar(cfg, cup) : seriesCalendar(cfg, events));
+  console.log(`${cfg.key}: ${cup ? `${cup.matches.length} Spiele` : `${events.length} Termine, ${details.size} Ergebnisse neu`}`);
 }
 
 const RULES = 1; // hochzählen, wenn `strong` oder `weak` strenger wird

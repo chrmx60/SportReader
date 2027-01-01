@@ -1,4 +1,5 @@
 /** Kalender eines Vereins zum Abonnieren (iCalendar, RFC 5545). */
+import { roundOf } from '../../src/lib/cup.ts';
 import { MINUTES } from '../../src/lib/sports.ts';
 
 const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -56,5 +57,27 @@ export function seriesCalendar(cfg, events) {
     for (const s of list) add(`-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, `${e.name}: ${s.name}`, [`DTSTART:${stamp(Date.parse(s.start))}`, `DTEND:${stamp(Date.parse(s.end))}`]);
     if (!list.length) add('', e.what ? `${e.name}: ${e.what}` : e.name, [`DTSTART;VALUE=DATE:${date(Date.parse(e.start))}`, `DTEND;VALUE=DATE:${nextDay(date(Date.parse(e.end)))}`, 'TRANSP:TRANSPARENT']);
   }
+  return `${[...lines, 'END:VCALENDAR'].map(fold).join('\r\n')}\r\n`;
+}
+
+const LATE = /^(Achtelfinale|Viertelfinale|Halbfinale|Finale|Spiel um Platz 3)$/;
+/** Spiele eines Turniers im Kalender: alle des eigenen Teams und alle ab dem Achtelfinale. So wird das Abo nicht zugeschüttet. */
+export function cupCalendar(cfg, cup) {
+  const team = new Map(cup.teams.map((t) => [t.slug, t]));
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SportReader//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    `NAME:${text(cfg.name)}`, `X-WR-CALNAME:${text(cfg.name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
+  const add = (id, name, when, place) => lines.push('BEGIN:VEVENT', `UID:${id}@sportreader`, `DTSTAMP:${cup.season}0101T000000Z`, ...when,
+    `SUMMARY:${text(name)}`, ...(place ? [`LOCATION:${text(place)}`] : []), 'END:VEVENT');
+  const whole = (from, to) => [`DTSTART;VALUE=DATE:${from}`, `DTEND;VALUE=DATE:${nextDay(to)}`, 'TRANSP:TRANSPARENT'];
+  for (const m of cup.matches) {
+    const own = cup.own && [m.home, m.away].includes(cup.own);
+    if (!own && !LATE.test(roundOf(m))) continue;
+    const begin = Date.parse(m.utc), names = [m.home, m.away].map((s) => team.get(s));
+    const round = `${cfg.short}, ${m.roundName}`;
+    // Der Kalender nennt beim Verschieben denselben Eintrag, auch wenn die Teams erst später feststehen.
+    add(m.id, names.some((t) => t && !t.open) ? `${names.map((t) => t?.short ?? 'Offen').join(' – ')} (${round})` : round,
+      m.tentative || m.status === 'postponed' ? whole(date(begin), date(begin)) : [`DTSTART:${stamp(begin)}`, `DTEND:${stamp(begin + MINUTES[cup.sport] * 6e4)}`], m.venue);
+  }
+  if (!cup.matches.length && cup.start) add(cfg.key, cfg.name, whole(cup.start.replaceAll('-', ''), cup.end.replaceAll('-', '')), cup.place);
   return `${[...lines, 'END:VCALENDAR'].map(fold).join('\r\n')}\r\n`;
 }

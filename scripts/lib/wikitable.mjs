@@ -8,7 +8,7 @@ const START = /^[:*]*\{\|/;
 export function tables(text) {
   const out = [], open = [];
   let heading = '', path = [];
-  for (const line of text.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>/]*\/>|<ref[\s\S]*?<\/ref>/g, '').split('\n')) {
+  for (const line of text.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g, '').split('\n')) {
     const h = /^(=+)\s*(.*?)\s*\1\s*$/.exec(line);
     if (h && !open.length) { heading = plain(h[2]); path = [...path.filter((p) => p.level < h[1].length), { level: h[1].length, heading }]; }
     if (START.test(line)) { open.push({ heading, path: path.map((p) => p.heading), lines: [] }); continue; }
@@ -21,7 +21,7 @@ export function tables(text) {
 }
 
 /** Trennt am Zeichen, aber nicht innerhalb von [[…]] oder {{…}}. */
-function cut(s, by) {
+export function cut(s, by) {
   const out = [''];
   for (let i = 0, deep = 0; i < s.length; i++) {
     const two = s.slice(i, i + 2);
@@ -53,6 +53,28 @@ function grid(lines) {
       x += wide;
     }
   });
+  return out;
+}
+
+/** Alle Vorlagen, deren Name zu `name` passt, mit Parametern und den Überschriften, unter denen sie stehen. */
+export function templates(source, name) {
+  const text = source.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/g, '');
+  const out = [], path = [];
+  const marks = /^(=+)[ \t]*(.*?)[ \t]*\1[ \t]*$|\{\{/gm;
+  for (let m; (m = marks.exec(text));) {
+    if (m[1]) { path.length = m[1].length; path[m[1].length] = plain(m[2]); continue; }
+    let deep = 0, end = m.index;
+    for (; end < text.length; end++) {
+      const two = text.slice(end, end + 2);
+      if (two === '{{') { deep++; end++; } else if (two === '}}') { deep--; end++; if (!deep) break; }
+    }
+    const [title, ...args] = cut(text.slice(m.index + 2, end - 1), '|');
+    if (!name.test(title.trim())) continue;
+    const params = {};
+    for (const a of args) { const at = a.indexOf('='); if (at > 0) params[a.slice(0, at).trim()] = a.slice(at + 1).trim(); }
+    out.push({ name: title.trim(), params, path: path.filter(Boolean) });
+    marks.lastIndex = end + 1;
+  }
   return out;
 }
 
