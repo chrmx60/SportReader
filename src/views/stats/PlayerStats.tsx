@@ -1,52 +1,62 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { League } from '../../lib/types';
-import { ranking, type Entity, type Kind } from '../../lib/metrics';
+import { ranking, type Kind } from '../../lib/metrics';
+import { playerUrl } from '../../router';
+import { teamOf, useStore } from '../../store';
 import { Icon } from '../../ui/icons';
-import { Empty, Logo, Menu, Segments } from '../../ui/parts';
-import { goaliePool, groupsOf, skaterPool, teamIn, usePeriod, type Period, type Pool, type Rich } from './data';
+import { Empty, Logo, Menu, Segments, Sheet } from '../../ui/parts';
+import { goaliePool, groupsOf, seasonName, skaterPool, teamIn, usePeriod, type Period, type Pool, type Rich } from './data';
 import { RankList } from './MetricSheet';
-import { PeriodMenu } from './PeriodMenu';
-import { PlayerSheet } from './PlayerSheet';
+import { PeriodMenu, SPLITS } from './PeriodMenu';
 
 type Show = 'all' | 'F' | 'D' | 'G' | 'lines';
-export type CompareKind = 'skaters' | 'goalies' | 'scorers';
+const WHO: { value: Show; label: string }[] = [{ value: 'all', label: 'Feldspieler' }, { value: 'F', label: 'Sturm' }, { value: 'D', label: 'Abwehr' }, { value: 'G', label: 'Tor' }, { value: 'lines', label: 'Reihen' }];
+interface View { period: Period; scope: 'team' | 'league'; who: Show; chosen: Partial<Record<Kind, string>> }
+/* Bleibt stehen, wenn man einen Spieler öffnet und zurückkommt. */
+const kept = new Map<string, View>();
 const LIMIT = 50;
 
-export function PlayerStats({ slug, league, rich: now, scorers, onCompare }: { slug: string; league: League; rich: Rich | null; scorers: Pool | null; onCompare: (kind: CompareKind, ids: string[]) => void }) {
-  const [period, setPeriod] = useState<Period>('all');
+export function PlayerStats({ slug, league, rich: now, scorers}: { slug: string; league: League; rich: Rich | null; scorers: Pool | null }) {
+  const s = useStore();
+  const [view, setView] = useState<View>(kept.get(slug) ?? { period: 'all', scope: 'team', who: 'all', chosen: {} });
+  const change = (part: Partial<View>) => { const next = { ...view, ...part }; kept.set(slug, next); setView(next); };
+  const { period, scope, who, chosen } = view;
   const { rich, split, loading } = usePeriod(league, now, period);
-  const [scope, setScope] = useState<'team' | 'league'>('team');
-  const [who, setWho] = useState<Show>('all');
-  const [chosen, setChosen] = useState<Partial<Record<Kind, string>>>({});
-  const [open, setOpen] = useState<Entity | null>(null);
+  const [filter, setFilter] = useState(false);
   const pool = useMemo(() => (!rich ? scorers! : who === 'G' ? goaliePool(rich, split) : skaterPool(rich, split, who === 'F' || who === 'D' ? who : undefined)), [rich, scorers, who, split]);
   const metric = pool.metrics.find((m) => m.id === chosen[pool.kind]) ?? pool.metrics[0];
   const rows = ranking(pool.list, metric).filter((r) => scope === 'league' || r.entity.team === slug);
-  const kind: CompareKind = !rich ? 'scorers' : who === 'G' ? 'goalies' : 'skaters';
+  const year = /^\d/.test(period) ? period : undefined;
+  const active = [who !== 'all' && WHO.find((w) => w.value === who)!.label, period !== 'all' && (year ? seasonName(Number(year)) : SPLITS.find((x) => x.value === period)!.label)].filter(Boolean).join(', ');
   const short = league.teams.find((t) => t.slug === slug)!.short;
   return (
     <>
       <section>
+        <Segments label="Umfang" value={scope} onChange={(x) => change({ scope: x })} options={[{ value: 'team', label: short }, { value: 'league', label: 'Ganze Liga' }]} />
         <div class="toolbar">
-          {rich && <Menu label="Spieler" value={who} onChange={setWho} options={[{ value: 'all', label: 'Feldspieler' }, { value: 'F', label: 'Sturm' }, { value: 'D', label: 'Abwehr' }, { value: 'G', label: 'Tor' }, { value: 'lines', label: 'Reihen' }]} />}
-          {rich && <PeriodMenu league={league} value={period} onChange={setPeriod} />}
-        </div>
-        <Segments label="Umfang" value={scope} onChange={setScope} options={[{ value: 'team', label: short }, { value: 'league', label: 'Ganze Liga' }]} />
-        {who !== 'lines' && (
-          <div class="toolbar metric-bar">
+          {who === 'lines' ? <span /> : (
             <label class="menu">
-              <MetricSelect label={metric.label} value={metric.id} pool={pool} onChange={(id) => setChosen({ ...chosen, [pool.kind]: id })} />
+              <MetricSelect label={metric.label} value={metric.id} pool={pool} onChange={(id) => change({ chosen: { ...chosen, [pool.kind]: id } })} />
               <Icon name="updown" size={14} />
             </label>
-          </div>
-        )}
+          )}
+          {rich && <button type="button" class="filter-button" onClick={() => setFilter(true)}>{active || <span class="sr">Filter</span>}<Icon name="filter" size={20} /></button>}
+        </div>
         <div class={loading ? 'waiting' : ''}>
         {who === 'lines' && rich ? <Lines rich={rich} league={league} slug={scope === 'team' ? slug : null} />
-          : rows.length ? <RankList rows={rows.slice(0, LIMIT)} metric={metric} league={league} own={scope === 'league' ? slug : undefined} plain={scope === 'team'} onPick={setOpen} />
+          : rows.length ? <RankList rows={rows.slice(0, LIMIT)} metric={metric} league={league} own={scope === 'league' ? slug : undefined} plain={scope === 'team'} onPick={(e) => { location.hash = playerUrl(teamOf(s, e.team) ? e.team : slug, e.id, year); }} />
           : <Empty title="Keine Werte" />}
         </div>
       </section>
-      {open && <PlayerSheet entity={open} kind={kind} league={league} rich={rich} pool={pool} onClose={() => setOpen(null)} year={/^\d/.test(period) ? Number(period) : null} onCompare={(ids) => { setOpen(null); onCompare(kind, ids); }} />}
+      {filter && (
+        <Sheet title="Filter" fit onClose={() => setFilter(false)}>
+          <div class="list filters">
+            <div class="row"><span>Spieler</span><Menu label="Spieler" value={who} onChange={(x) => change({ who: x })} options={WHO} /></div>
+            <div class="row"><span>Zeitraum</span><PeriodMenu league={league} value={period} onChange={(x) => change({ period: x })} /></div>
+          </div>
+          {active && <button type="button" class="big-button" onClick={() => change({ who: 'all', period: 'all' })}>Zurücksetzen</button>}
+        </Sheet>
+      )}
     </>
   );
 }

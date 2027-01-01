@@ -1,33 +1,39 @@
 import { useState } from 'preact/hooks';
 import { clubStyle } from '../lib/club';
 import { day, time } from '../lib/format';
-import { matchesOf, standings } from '../lib/table';
+import type { Match } from '../lib/types';
+import { matchesOf, outcome, standings } from '../lib/table';
 import { teamUrl } from '../router';
 import { leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
-import { Info, isLive, Logo } from '../ui/parts';
+import { Info, isLive, Live, Logo } from '../ui/parts';
 
 function Card({ slug, editing }: { slug: string; editing: boolean }) {
   const s = useStore();
   const team = teamOf(s, slug);
   const league = leagueOf(s, slug);
-  if (!team) return s.index ? null : <li class="club-card waiting" aria-hidden="true" />;
+  if (!team) return s.index ? null : <li class="club-card blank" aria-hidden="true" />;
   const list = league ? matchesOf(league, slug) : [];
-  const m = list.find(isLive) ?? list.find((x) => x.status === 'scheduled') ?? list.findLast((x) => x.status === 'final');
+  const next = list.find(isLive) ?? list.find((x) => x.status === 'scheduled');
+  const shown = [list.findLast((x) => x.status === 'final'), next].filter((x): x is Match => !!x);
   const rank = league && standings(league).find((r) => r.slug === slug);
-  const other = m && league!.teams.find((t) => t.slug === (m.home === slug ? m.away : m.home));
   const body = (
     <>
       <span class="club-id">
         <Logo team={team} size={60} />
         <span><strong class="club-name">{team.name}</strong><span class="club-sub">{rank?.played ? `Platz ${rank.rank}` : league?.name ?? ''}</span></span>
       </span>
-      {m && other && (
-        <span class="club-next">
-          <span>{isLive(m) ? 'Live' : m.status === 'final' ? day(m.utc) : m.tentative ? day(m.utc) : `${day(m.utc)}, ${time(m.utc)}`}</span>
-          <span class="club-other">{m.hs != null && <b>{m.hs}:{m.as}</b>}{other.short}<Logo team={other} size={28} /></span>
-        </span>
-      )}
+      <span class="club-games">
+        {shown.map((m) => {
+          const other = league!.teams.find((t) => t.slug === (m.home === slug ? m.away : m.home));
+          return (
+            <span class="club-next" key={m.id}>
+              {isLive(m) ? <Live /> : <span>{m.status === 'final' || m.tentative ? day(m.utc) : `${day(m.utc)}, ${time(m.utc)}`}</span>}
+              <span class="club-other">{m.hs != null && <b>{m.status === 'final' ? `${outcome(m, slug)} ` : ''}{m.hs}:{m.as}</b>}{other?.short}<Logo team={other} size={28} /></span>
+            </span>
+          );
+        })}
+      </span>
     </>
   );
   return (

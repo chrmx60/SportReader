@@ -7,7 +7,6 @@
 .person h1 { font-size: 1.647rem; overflow-wrap: anywhere; }
 .person p { margin-top: 4px; color: var(--secondary); }
 .portrait { flex: none; width: 96px; height: 120px; border-radius: 20px; object-fit: cover; object-position: 50% 15%; background: var(--fill); }
-.person-team { border-bottom: 0.5px solid var(--line); font-weight: 600; }
 
 .facts .row { justify-content: space-between; align-items: baseline; }
 .facts dt { flex: none; color: var(--secondary); }
@@ -31,3 +30,7 @@
 .seasons tbody .name { font-weight: 600; }
 .seasons td, .seasons thead th + th { padding-left: 10px; min-width: 2.4rem; }
 .search + section { margin-top: 20px; }
+.sub-title { font-size: 1.647rem; margin: 8px 0 20px; }
+.sub-title + section { margin-top: 0; }
+.slim .person { margin-top: 8px; }
+.about { margin-top: 12px; }

@@ -4,13 +4,13 @@ import { ranking, show, SCORER, type Entity, type Metric } from '../../lib/metri
 import { Icon } from '../../ui/icons';
 import { Logo, Menu, Sheet } from '../../ui/parts';
 import { goaliePool, groupsOf, seasonName, skaterPool, teamIn, teamPool, useCareer, usePeriod, useSeasons, type Period, type Pool, type Rich } from './data';
-import type { CompareKind } from './PlayerStats';
+import type { Numbers } from './PlayerNumbers';
 import { MetricSheet } from './MetricSheet';
 import { Scatter } from './Scatter';
 import { PeriodMenu } from './PeriodMenu';
 import { Strip } from './Strip';
 
-type What = 'teams' | CompareKind;
+type What = 'teams' | Numbers['kind'];
 const MAX = 3;
 /* Farbe gehört zum Platz in der Auswahl. Vereinsfarben wären oft nicht zu unterscheiden (Rot gegen Rot). */
 const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)'];

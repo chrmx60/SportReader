@@ -4,6 +4,7 @@ import type { League, Match, Team } from '../lib/types';
 import { logoUrl } from '../lib/club';
 import { day, suffix, time } from '../lib/format';
 import { outcome, type Outcome } from '../lib/table';
+import { gameUrl } from '../router';
 import { Icon } from './icons';
 
 /** Vereinslogo. Ohne Bild stehen die ersten Buchstaben da. */
@@ -55,11 +56,14 @@ export function Info({ title, children }: { title: string; children: ComponentCh
 const WORD: Record<Outcome, string> = { S: 'Sieg', U: 'Unentschieden', N: 'Niederlage' };
 export const Result = ({ o }: { o: Outcome }) => <span class={`result r-${o}`} aria-label={WORD[o]}>{o}</span>;
 
+/** Umgekehrte Farben heben es von Ergebnis, Link und Vereinsfarbe ab. */
+export const Live = () => <span class="live">Live</span>;
+
 export const isLive = (m: Match) => m.status === 'live';
 const find = (league: League, slug: string) => league.teams.find((t) => t.slug === slug);
 
 /** Spielzeile aus Sicht eines Vereins: nur der Gegner zählt. */
-export function MatchRow({ match: m, league, own, onOpen }: { match: Match; league: League; own: string; onOpen?: (m: Match) => void }) {
+export function MatchRow({ match: m, league, own }: { match: Match; league: League; own: string }) {
   const home = m.home === own;
   const other = find(league, home ? m.away : m.home);
   const body = (
@@ -67,7 +71,7 @@ export function MatchRow({ match: m, league, own, onOpen }: { match: Match; leag
       <Logo team={other} size={36} />
       <span class="what"><span class="name">{other?.short}</span><small>{day(m.utc)}, {home ? 'Heim' : 'Auswärts'}</small></span>
       <span class="state">
-        {isLive(m) ? <><b>{m.hs}:{m.as}</b><small class="live">Live</small></>
+        {isLive(m) ? <><b>{m.hs}:{m.as}</b><Live /></>
           : m.status === 'postponed' ? <small>verlegt</small>
           : m.status === 'scheduled' ? !m.tentative && <span>{time(m.utc)}</span>
           : <><b>{m.hs}:{m.as}</b>{m.decided && <small>{suffix(m)}</small>}</>}
@@ -75,7 +79,7 @@ export function MatchRow({ match: m, league, own, onOpen }: { match: Match; leag
       {m.status === 'final' && <Result o={outcome(m, own)} />}
     </>
   );
-  return onOpen ? <button type="button" class="row match" onClick={() => onOpen(m)}>{body}</button> : <div class="row match">{body}</div>;
+  return <a class="row match" href={gameUrl(own, m.id)}>{body}</a>;
 }
 
 /** Große Anzeige: zwei Logos, dazwischen Uhrzeit oder Ergebnis. */
@@ -88,7 +92,7 @@ export function Duel({ match: m, league }: { match: Match; league: League }) {
       {side(m.home)}
       <span class="duel-mid">
         {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.status === 'scheduled' && !m.tentative ? <strong class="clock">{time(m.utc)}</strong> : null}
-        <span>{isLive(m) ? <span class="live">Live</span> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
+        <span>{isLive(m) ? <Live /> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
         {m.decided && <span>{suffix(m)}</span>}
       </span>
       {side(m.away)}

@@ -8,7 +8,6 @@
   --fill: rgb(118 118 128 / 0.12);
   --segment: #fff;
   --accent: #0a5fc4;
-  --live: #d70015;
   --win: #1b7a35;
   --loss: #c4001a;
   --bar: rgb(255 255 255 / 0.82);
@@ -25,7 +24,6 @@
     --fill: rgb(118 118 128 / 0.26);
     --segment: #636366;
     --accent: #4ba0ff;
-    --live: #ff5a52;
     --win: #3ecf62;
     --loss: #ff6961;
     --bar: rgb(28 28 30 / 0.82);
@@ -67,6 +65,7 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 
 .page { max-width: 680px; margin: auto; padding: calc(env(safe-area-inset-top) + 12px) var(--gutter) calc(64px + env(safe-area-inset-bottom)); }
 .team .page { padding-top: 28px; padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+.team .page.slim { padding-top: 16px; }
 .page section { margin-top: 36px; }
 .page > section:first-child { margin-top: 0; }
 .page section > h2 { margin-bottom: 4px; }
@@ -79,7 +78,8 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 .note { color: var(--secondary); font-size: 0.824rem; }
 .empty { padding: 72px 0; text-align: center; }
 .empty p { margin-top: 4px; }
-.live { color: var(--live); font-weight: 600; }
+.live { display: inline-block; padding: 2px 8px; border-radius: 10px; background: var(--label); color: var(--bg); font-size: 0.765rem; line-height: 1.3; font-weight: 700; }
+.club-card .live { background: var(--on-club); color: var(--club); font-size: 0.882rem; padding: 3px 10px; border-radius: 13px; }
 
 /* Logos: im Dunkeln auf heller Scheibe, sonst verschwinden die schwarzen */
 .logo { flex: none; display: inline-grid; place-items: center; font-weight: 700; color: var(--secondary); }
@@ -93,15 +93,16 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 .home-head h1 { margin-right: auto; }
 .home-head .icon-button { margin-right: -11px; margin-left: 4px; }
 .clubs { display: grid; gap: 14px; }
-.club-card { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 168px; padding: 20px; border-radius: 30px; background: var(--club); color: var(--on-club); transition: scale 0.35s var(--spring); }
+.club-card { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 184px; padding: 20px; border-radius: 30px; background: var(--club); color: var(--on-club); transition: scale 0.35s var(--spring); }
 a.club-card:active { scale: 0.965; transition-duration: 0.12s; }
 .club-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .club-id > span:last-child { min-width: 0; display: grid; gap: 2px; }
 .club-name { font-size: 1.412rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
 .club-sub { font-size: 0.882rem; }
+.club-games { display: grid; gap: 8px; }
 .club-next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 0.941rem; font-variant-numeric: tabular-nums; }
-.club-other { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.club-card.waiting { background: var(--fill); }
+.club-other { margin-left: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.club-card.blank { background: var(--fill); }
 .remove { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .remove::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
 .remove .icon { position: relative; color: #d70015; }
@@ -162,14 +163,15 @@ button.row:active, a.row:active { opacity: 0.5; transition-duration: 0s; }
 .r-S { color: var(--win); } .r-N { color: var(--loss); } .r-U { color: var(--secondary); }
 
 /* Spiel groß */
-@media (max-width: 359px) { .duel-side { font-size: 0.824rem; } .duel { gap: 4px; } }
+.squad-link { margin-top: 20px; border: solid var(--line); border-width: 0.5px 0; font-weight: 600; }
+@media (max-width: 359px) { .duel-side { font-size: 0.765rem; } .duel { gap: 4px; } }
 .duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; text-align: center; font-variant-numeric: tabular-nums; }
 .duel-side { display: grid; justify-items: center; gap: 10px; min-width: 0; font-weight: 600; }
 .duel-side > span:last-child { max-width: 100%; }
 .duel-mid { display: grid; justify-items: center; min-width: 76px; color: var(--secondary); font-size: 0.882rem; }
 .duel-mid strong { font-size: 2.353rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
 .duel-mid .clock { font-size: 1.647rem; }
-.duel-button { display: block; width: 100%; padding: 12px 0 8px; transition: scale 0.35s var(--spring); }
+.duel-button { display: block; color: inherit; width: 100%; padding: 12px 0 8px; transition: scale 0.35s var(--spring); }
 .duel-button:active { scale: 0.97; }
 .duel-box { text-align: center; }
 .duel-box p { margin-top: 16px; color: var(--secondary); font-size: 0.882rem; }
@@ -237,9 +239,14 @@ th, td { font-weight: 400; text-align: right; padding: 0; white-space: nowrap; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: var(--spring); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
 ::view-transition-old(club), ::view-transition-new(club) { height: 100%; width: 100%; object-fit: cover; object-position: top; }
-/* Nur die neue Fassung zeigen, sonst steht der Text während der Bewegung doppelt da. */
-::view-transition-old(club), ::view-transition-old(club-name), ::view-transition-old(club-sub), ::view-transition-old(club-logo) { display: none; }
-::view-transition-new(club), ::view-transition-new(club-name), ::view-transition-new(club-sub), ::view-transition-new(club-logo) { animation: none; }
+/* Karte wird Kopf und umgekehrt: Nur die neue Fassung zeigen, sonst steht der Text doppelt da. */
+html:is([data-nav='open'], [data-nav='close'])::view-transition-old(club), html:is([data-nav='open'], [data-nav='close'])::view-transition-old(club-name), html:is([data-nav='open'], [data-nav='close'])::view-transition-old(club-sub), html:is([data-nav='open'], [data-nav='close'])::view-transition-old(club-logo) { display: none; }
+html:is([data-nav='open'], [data-nav='close'])::view-transition-new(club), html:is([data-nav='open'], [data-nav='close'])::view-transition-new(club-name), html:is([data-nav='open'], [data-nav='close'])::view-transition-new(club-sub), html:is([data-nav='open'], [data-nav='close'])::view-transition-new(club-logo) { animation: none; }
+/* Unterseiten schieben sich von rechts herein und dorthin zurück. */
+html[data-nav='push']::view-transition-new(root) { animation: from-right 0.36s var(--spring), fade 0.2s; }
+html[data-nav='pop']::view-transition-old(root) { animation: from-right 0.3s var(--spring) reverse, fade 0.2s reverse; }
+html[data-nav='pop']::view-transition-new(root) { animation: fade 0.2s; }
+@keyframes from-right { from { transform: translateX(64px); } }
 ::view-transition-new(club-name), ::view-transition-new(club-sub) { height: 100%; width: auto; }
 html[data-nav='tab']::view-transition-group(*), html[data-nav='tab']::view-transition-old(*), html[data-nav='tab']::view-transition-new(*) { animation-duration: 0.18s; }
 

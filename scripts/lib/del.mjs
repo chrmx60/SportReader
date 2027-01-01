@@ -10,6 +10,8 @@ export const TEAM = ['gp', 'gf1', 'gf2', 'gf3', 'ga1', 'ga2', 'ga3', 'first', 'f
   'xgf', 'xga', 'toi5', 'cf5', 'ca5', 'sf5', 'sa5', 'xgf5', 'xga5', 'gf5', 'ga5', 'ppn', 'ppg', 'pps', 'pkn', 'ppga', 'shg', 'shga',
   'eng', 'enga', 'fow', 'fol', 'pim', 'blk', 'crowd'];
 export const LINE = ['toi', 'cf', 'ca', 'xgf', 'xga', 'gf', 'ga'];
+/** Was die Spielseite je Spieler zeigt */
+export const GAME = ['g', 'a1', 'a2', 'plus', 'minus', 'pim', 'sog', 'slot', 'ixg', 'blk', 'fow', 'fol', 'toi', 'toipp', 'toish', 'cf', 'ca', 'xgf', 'xga'];
 
 /** Schusskarte: Felder von 2 × 2 Metern in der Angriffshälfte, Feld = Spalte * 15 + Reihe. */
 export const cell = (p) => Math.min(14, Math.floor(p.x / 2)) * 15 + Math.max(0, Math.min(14, Math.floor((p.y + 15) / 2)));
@@ -109,6 +111,7 @@ export function processGame(raw) {
   const empty = (s, t) => goals.some((g) => g.data.en && sideOf(g.data.team) === s && Math.abs(g.time - t) <= 5);
 
   const scoredAt = [];
+  const chances = { home: [], guest: [] }; // erwartete Tore je angefangener Minute
   let last = null;
   for (const x of [...raw.shots].sort((a, b) => a.time - b.time)) {
     if (x.time >= 3900) continue; // Penaltyschießen
@@ -124,6 +127,8 @@ export function processGame(raw) {
     const own = out[s].team, opp = out[other(s)].team;
     own.att++; opp.atta++;
     own.xgf += value; opp.xga += value;
+    const minute = Math.max(0, Math.ceil(x.time / 60) - 1);
+    chances[s][minute] = (chances[s][minute] ?? 0) + value;
     own.slot += slot; opp.slota += slot;
     const me = skater(x.player_id);
     if (me) { me.ixg += value; me.slot += slot; }
@@ -194,5 +199,17 @@ export function processGame(raw) {
     for (const k of Object.values(out[s].goalies)) if (k.toi >= 1800 && k.sa) k.qs = k.sa - k.ga >= k.sa * 0.9 ? 1 : 0;
     for (const [key, l] of Object.entries(out[s].lines)) if (l.toi < 30) delete out[s].lines[key];
   }
-  return out;
+
+  /* Für die Spielseite: aufsummierte erwartete Tore nach jeder Minute und die Tore mit Vorlagen. */
+  const minutes = Math.max(60, ...goals.map((g) => Math.ceil(g.time / 60)), chances.home.length, chances.guest.length);
+  const name = (q) => ({ id: q.playerId, name: [q.name, q.surname].filter(Boolean).join(' ') });
+  const climb = (s) => { let at = 0; return Array.from({ length: minutes }, (_, i) => round(at += chances[s][i] ?? 0)); };
+  const course = {
+    xg: { home: climb('home'), away: climb('guest') },
+    goals: goals.map(({ time, data: g }) => ({
+      time, side: g.team === 'home' ? 'home' : 'away', by: g.scorer ? name(g.scorer) : null, assists: (g.assistants ?? []).map(name),
+      kind: g.en ? 'EN' : g.shooting ? 'PS' : g.balance.startsWith('PP') ? 'PP' : g.balance.startsWith('SH') ? 'SH' : null,
+    })),
+  };
+  return { ...out, course };
 }

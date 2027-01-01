@@ -15,7 +15,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
 - **Prognose**: `scripts/lib/forecast.mjs` schätzt je Verein Angriff und Abwehr aus den Ergebnissen und spielt den Rest der Saison 10.000-mal durch. Ziele je Liga stehen als `goals` in `config/leagues.json`. `npm run backtest` prüft das Verfahren an früheren Saisons.
 - **Kalender-Abo**: Der Datenlauf schreibt je Verein `kalender/<verein>.ics` auf den Zweig `data`. Ändert sich der Spielplan, veröffentlicht er die App neu, denn nur GitHub Pages liefert die Dateien mit dem richtigen Typ aus.
-- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
+- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
 - **Logos**: Dateinamen in `config/logos.json`, geladen von TheSportsDB. Sie gehören den Vereinen.
 - **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
 
