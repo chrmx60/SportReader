@@ -54,10 +54,18 @@ test('Playoffs: Bester gegen Schlechtesten, wer immer gewinnt, holt den Titel', 
   assert.equal(playoffs(table, (h, a) => (h > a ? [1, 0] : [0, 1]), DEL), 9);
 });
 
-const cal = (over) => calendar({ name: 'Regionalliga Bayern', season: 2026, sport: 'football',
+const cal = (over) => calendar([{ name: 'Regionalliga Bayern', season: 2026, sport: 'football',
   teams: [{ slug: 'a', name: 'TSV A', short: 'A' }, { slug: 'b', name: 'SV B', short: 'B' }],
-  matches: [{ id: 's1', round: 23, roundName: '23. Spieltag', utc: '2027-02-20T13:00:00Z', home: 'a', away: 'b', status: 'scheduled', venue: 'Stadion, Nord', ...over }] },
+  matches: [{ id: 's1', round: 23, roundName: '23. Spieltag', utc: '2027-02-20T13:00:00Z', home: 'a', away: 'b', status: 'scheduled', venue: 'Stadion, Nord', ...over }] }],
 { slug: 'a', name: 'TSV A' });
+test('Kalender enthält alle Wettbewerbe nach Datum', () => {
+  const game = (id, utc) => ({ id, utc, home: 'a', away: 'b', status: 'scheduled', venue: null });
+  const teams = [{ slug: 'a', name: 'A', short: 'A' }, { slug: 'b', name: 'B', short: 'B' }];
+  const of = (name, ...matches) => ({ name, season: 2026, sport: 'football', teams, matches });
+  const text = calendar([of('Liga', game('1', '2027-01-09T15:00:00Z'), game('3', '2027-02-09T15:00:00Z')), of('Europa League', game('2', '2027-01-20T20:00:00Z'))], teams[0]);
+  assert.deepEqual([...text.matchAll(/UID:(\d)/g)].map((x) => x[1]), ['1', '2', '3']);
+  assert.match(text, /DESCRIPTION:Europa League/);
+});
 test('Kalender: feste Zeit, offene Zeit, verlegt', () => {
   const fixed = cal({});
   assert.match(fixed, /DTSTART:20270220T130000Z\r\nDTEND:20270220T145000Z/);

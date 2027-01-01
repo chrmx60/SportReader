@@ -4,7 +4,7 @@
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fromOpenLiga } from '../src/lib/openliga.ts';
-import { correct, corrections, fromSportsDb, roundsToFetch } from './lib/sportsdb.mjs';
+import { correct, corrections, fromSportsDb, roundsToFetch, shareRounds } from './lib/sportsdb.mjs';
 import { markTentative } from './lib/tentative.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
@@ -47,7 +47,7 @@ async function load(cfg, year, previous) {
     return { matches: raw.map((m) => fromOpenLiga(m)), roundsAt: undefined };
   }
   const prev = previous?.season === year ? previous : null;
-  const rounds = roundsToFetch(prev, cfg.rounds, Date.now(), PER_LEAGUE);
+  const rounds = prev ? plan.get(cfg.key) : roundsToFetch(null, cfg.rounds);
   const fresh = new Map();
   for (const r of rounds) {
     try {
@@ -64,8 +64,14 @@ async function load(cfg, year, previous) {
 
 const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
 // Die freie Quelle drosselt schnell: Alle Ligen von dort teilen sich die Abrufe eines Laufs.
-const PER_LEAGUE = Math.max(2, Math.floor(16 / leagues.filter((l) => l.provider === 'thesportsdb').length));
+const plan = new Map();
+{
+  const files = new Map();
+  for (const l of leagues) if (l.provider === 'thesportsdb') files.set(l.key, await read(`league-${l.key}.json`));
+  for (const [key, rounds] of shareRounds([...files].map(([key, previous]) => ({ key, previous, total: leagues.find((l) => l.key === key).rounds })), now.getTime())) plan.set(key, rounds);
+}
 const index = [];
+const loaded = [];
 /** Erwartete Tore der DEL aus der Statistik des letzten Laufs */
 async function withXg(league) {
   if (league.key !== 'del') return league;
@@ -105,35 +111,48 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones: cfg.zones ?? [], split: cfg.split, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
+      zones: cfg.zones ?? [], cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, adjustments: cfg.adjustments?.[year] ?? {}, goals: cfg.goals,
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches].map(place)).sort((a, b) => a.utc.localeCompare(b.utc)),
     };
     const full = { ...(await withXg(data)), playoffs: cfg.playoffs };
     data.forecast = cfg.goals && forecast(full);
     data.bracket = data.forecast && cfg.playoffs ? bracketOdds(full, data.forecast) : undefined;
-    for (const t of data.teams) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(data, t));
     await write(file, data);
     console.log(`${cfg.key}: ${data.matches.length} Spiele, ${data.teams.length} Vereine`);
   } catch (e) {
     failed.push(cfg.key);
     console.warn(`${cfg.key}: ${e.message}`);
   }
-  if (data) index.push({ key: data.key, name: data.name, sport: data.sport, teams: data.teams });
+  if (data) { loaded.push(data); index.push({ key: data.key, name: data.name, sport: data.sport, cup: data.cup, teams: data.teams }); }
 }
 if (!index.length) throw new Error('Keine einzige Liga geladen');
-await write('index.json', { updatedAt: stamp, leagues: index });
+// Nationale Pokale kommen aus scripts/series.mjs, hier zählt der Stand des letzten Laufs.
+const cups = {};
+const known = new Set(index.flatMap((l) => l.teams).map((t) => t.slug));
+for (const c of JSON.parse(await readFile('config/series.json', 'utf8').catch(() => '[]'))) {
+  if (!c.cup || c.teams !== 'club') continue;
+  const cup = (await read(`sport/${c.key}.json`))?.cup;
+  if (!cup) continue;
+  cups[c.key] = cup.teams.map((t) => t.slug).filter((s) => known.has(s));
+  loaded.push({ name: c.name, season: cup.season, sport: cup.sport, teams: cup.teams, matches: cup.matches });
+}
+await write('index.json', { updatedAt: stamp, leagues: index, cups });
+for (const t of new Map(index.flatMap((l) => l.teams).map((t) => [t.slug, t])).values()) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(loaded.filter((l) => l.teams.some((x) => x.slug === t.slug)), t));
 
 // Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.
-const entries = index.flatMap((l) => l.teams.map((team) => ({ team, league: leagues.find((c) => c.key === l.key) })));
+const entries = [...new Map([...index].sort((a, b) => Number(!!b.cup) - Number(!!a.cup)).flatMap((l) => l.teams.map((team) => [team.slug, { team, league: leagues.find((c) => c.key === l.key) }]))).values()];
 const rest = entries.filter((e) => !priority.includes(e.team.slug));
-const SLICES = Math.ceil(rest.length / 11); // elf Vereine pro Lauf, egal wie viele Ligen dazukommen
-const slot = Math.floor(now.getTime() / (20 * 6e4)) % SLICES;
+const tick = Math.floor(now.getTime() / (20 * 6e4));
 const todo = [];
 let extra = 12; // Vereine ganz ohne News vorziehen, etwa Aufsteiger
-for (const [i, e] of rest.entries()) {
-  const empty = !(await read(`news/${e.team.slug}.json`))?.updatedAt;
-  if (i % SLICES === slot || process.env.ALL_NEWS === 'true' || (empty && extra-- > 0)) todo.push(e);
+// Zwei Runden nebeneinander, damit ausländische Ligen die übrigen nicht ausbremsen.
+for (const [list, size] of [[rest.filter((e) => !e.league.abroad), 11], [rest.filter((e) => e.league.abroad), 6]]) {
+  const slices = Math.ceil(list.length / size);
+  for (const [i, e] of list.entries()) {
+    const empty = !(await read(`news/${e.team.slug}.json`))?.updatedAt;
+    if (i % slices === tick % slices || process.env.ALL_NEWS === 'true' || (empty && extra-- > 0)) todo.push(e);
+  }
 }
 todo.unshift(...entries.filter((e) => priority.includes(e.team.slug)));
 

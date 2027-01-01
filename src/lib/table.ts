@@ -33,6 +33,25 @@ function upperGroup(league: League, until: number): Set<string> | null {
   return new Set(table.slice(0, size).map((r) => r.slug));
 }
 
+/**
+ * Direkter Vergleich (Spanien, Italien): Punkte und Tordifferenz aus den Spielen der Punktgleichen untereinander.
+ * Er gilt erst, wenn alle diese Spiele gespielt sind, bis dahin entscheidet die Tordifferenz.
+ */
+function duels(league: League, rows: Row[], until: number): Map<string, number> {
+  const out = new Map(rows.map((r) => [r.slug, 0]));
+  for (const points of new Set(rows.map((r) => r.points))) {
+    const tied = new Set(rows.filter((r) => r.points === points).map((r) => r.slug));
+    if (tied.size < 2) continue;
+    const games = league.matches.filter((m) => tied.has(m.home) && tied.has(m.away) && counts(m) && Date.parse(m.utc) <= until);
+    if (games.length < tied.size * (tied.size - 1)) continue;
+    for (const m of games) for (const side of ['home', 'away'] as Side[]) {
+      const diff = side === 'home' ? m.hs! - m.as! : m.as! - m.hs!;
+      out.set(m[side], out.get(m[side])! + pointsFor(m, side, league.sport) * 1000 + diff);
+    }
+  }
+  return out;
+}
+
 export function standings(league: League, scope: Scope = 'all', until = Infinity): Row[] {
   const rows = new Map<string, Row>();
   for (const t of league.teams) {
@@ -62,12 +81,20 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
   const group = (r: Row) => (upper && !upper.has(r.slug) ? 1 : 0);
   for (const r of list) r.diff = r.gf - r.ga;
   const name = new Map(league.teams.map((t) => [t.slug, t.name]));
-  list.sort((a, b) => group(a) - group(b) || b.points - a.points || b.diff - a.diff || b.gf - a.gf || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
+  // Ligaphase der Europapokale: nach Toren zählen Auswärtstore, Siege und Auswärtssiege.
+  const away = league.cup && scope === 'all' ? new Map(standings(league, 'away', until).map((r) => [r.slug, r])) : null;
+  const uefa = (a: Row, b: Row) => (away ? away.get(b.slug)!.gf - away.get(a.slug)!.gf || b.won - a.won || away.get(b.slug)!.won - away.get(a.slug)!.won : 0);
+  const duel = league.duel && scope === 'all' ? duels(league, list, until) : null;
+  list.sort((a, b) => group(a) - group(b) || b.points - a.points || (duel ? duel.get(b.slug)! - duel.get(a.slug)! : 0) || b.diff - a.diff || b.gf - a.gf || uefa(a, b) || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
   list.forEach((r, i) => (r.rank = i + 1));
   return list;
 }
 
 export const matchesOf = (league: League, slug: string) => league.matches.filter((m) => m.home === slug || m.away === slug);
+/** Spiele aus allen Wettbewerben eines Vereins, nach Beginn sortiert */
+export interface Fixture { match: Match; league: League }
+export const fixtures = (leagues: League[], slug: string): Fixture[] =>
+  leagues.flatMap((league) => matchesOf(league, slug).map((match) => ({ match, league }))).sort((a, b) => a.match.utc.localeCompare(b.match.utc));
 export const sideOf = (m: Match, slug: string): Side => (m.home === slug ? 'home' : 'away');
 
 export function outcome(m: Match, slug: string): Outcome {

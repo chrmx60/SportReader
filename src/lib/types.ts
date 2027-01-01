@@ -40,12 +40,18 @@ export interface League {
   key: string;
   name: string;
   sport: Sport;
+  /** Wettbewerb neben der Liga, etwa ein Europapokal */
+  cup?: boolean;
+  /** Kurzform für Spielzeilen */
+  short?: string;
   provider: 'openligadb' | 'thesportsdb';
   season: number;
   updatedAt: string;
   zones: Zone[];
   /** Teilung nach dem Grunddurchgang: die ersten `size` Vereine spielen unter sich weiter */
   split?: { after: number; size: number };
+  /** Bei Punktgleichheit zählt zuerst der direkte Vergleich */
+  duel?: boolean;
   adjustments: Record<string, number>;
   goals?: Target[];
   /** je Verein, fehlt zu Saisonbeginn und nach dem letzten Spieltag */
@@ -80,4 +86,4 @@ export interface NewsItem {
   also?: { source: string; url: string }[];
 }
 export interface NewsFile { updatedAt: string; items: NewsItem[] }
-export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; teams: Team[] }[] }
+export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; cup?: boolean; teams: Team[] }[]; /** Turniere aus config/series.json mit den Vereinen, die dort spielen */ cups?: Record<string, string[]> }

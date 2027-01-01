@@ -1,11 +1,12 @@
 /**
  * Kader und Karrieren für das Nachschlagen. Läuft einmal pro Woche.
  *   lookup/players.json   alle Spieler der App, klein genug für die Suche
- *   lookup/profiles.json  Steckbrief und Stationen, Schlüssel ist die Wikidata-Nummer
+ *   lookup/profiles-<n>.json  Steckbrief, Stationen und frühere Mitspieler, Schlüssel ist die Wikidata-Nummer
  *   lookup/ids.json       ID aus der Statistik → Spieler-ID
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { readBio } from '../src/lib/bio.ts';
+import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
 import { careerQuery, merge, profileQuery, readProfiles } from '../src/lib/wikidata.ts';
 import { articles, second, templates } from '../config/lookup.mjs';
 import { slugify } from '../config/teams.mjs';
@@ -23,7 +24,9 @@ await mkdir(`${OUT}/lookup`, { recursive: true });
 
 const { leagues } = await read('index.json');
 const old = await read('lookup/players.json');
-const teams = leagues.flatMap((l) => l.teams.map((t) => ({ ...t, sport: l.sport, league: l.key, title: second[t.slug] ?? articles[t.slug] ?? t.name })));
+// Vereine im Europapokal stehen auch in ihrer Liga, die Liga geht vor.
+const home = new Map([...leagues].sort((a, b) => Number(!!b.cup) - Number(!!a.cup)).flatMap((l) => l.teams.map((t) => [t.slug, l.key])));
+const teams = leagues.flatMap((l) => l.teams.filter((t) => home.get(t.slug) === l.key).map((t) => ({ ...t, sport: l.sport, league: l.key, title: second[t.slug] ?? articles[t.slug] ?? t.name })));
 
 // 1. Kader
 const docs = await pages([...new Set(teams.map((t) => t.title))]);
@@ -113,6 +116,11 @@ if (players.size < 0.7 * (old?.players.length ?? 1000)) throw new Error(`nur ${p
 
 const stamp = new Date().toISOString();
 await write('players.json', { updatedAt: stamp, clubs, players: [...players.values()] });
-await write('profiles.json', { updatedAt: stamp, profiles });
+const mates = findMates([...players.values()], (id) => profiles[id]?.career);
+for (let n = 0; n < SHELVES; n++) {
+  const part = (o) => Object.fromEntries(Object.entries(o).filter(([id]) => shelf(id) === n));
+  await write(`profiles-${n}.json`, { updatedAt: stamp, profiles: part(profiles), mates: part(mates) });
+}
+await rm(`${OUT}/lookup/profiles.json`, { force: true });
 await write('ids.json', ids);
 console.log(`${players.size} Spieler, ${Object.keys(profiles).length} mit Steckbrief, ${Object.values(profiles).filter((p) => p.career?.length).length} mit Stationen`);
