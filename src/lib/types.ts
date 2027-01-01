@@ -29,6 +29,8 @@ export interface League {
   season: number;
   updatedAt: string;
   zones: Zone[];
+  /** Teilung nach dem Grunddurchgang: die ersten `size` Vereine spielen unter sich weiter */
+  split?: { after: number; size: number };
   adjustments: Record<string, number>;
   teams: Team[];
   matches: Match[];

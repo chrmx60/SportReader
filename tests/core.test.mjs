@@ -52,6 +52,14 @@ test('Fußball zählt 3/1/0, Punktabzug wirkt nur in der Gesamttabelle', () => {
   assert.equal(standings(l)[0].points, 3);
   assert.equal(standings(l, 'away').find((r) => r.slug === 'a').points, 3);
 });
+test('Ligateilung: obere Gruppe bleibt oben, Punkte bleiben ganz', () => {
+  const first = [m('a', 'c', 1, 0), m('b', 'd', 1, 0), m('a', 'd', 1, 0), m('b', 'c', 1, 0)].map((x) => ({ ...x, round: 1 }));
+  const later = [1, 2, 3].map((i) => ({ ...m('c', 'd', 3, 0, null, `2026-11-0${i}T18:00:00Z`), round: 2 }));
+  const l = { ...league([...first, ...later], 'football'), split: { after: 1, size: 2 } };
+  assert.deepEqual(standings(l).map((r) => [r.slug, r.points]), [['a', 6], ['b', 6], ['c', 9], ['d', 0]]);
+  const open = { ...l, matches: [...first.slice(1), { ...first[0], status: 'scheduled' }, ...later] };
+  assert.equal(standings(open)[0].slug, 'c');
+});
 test('Playoffs zählen nicht zur Tabelle', () => {
   assert.equal(standings(league([{ ...m('a', 'b', 1, 0), roundName: 'Viertelfinale' }]))[0].points, 0);
 });
@@ -101,7 +109,7 @@ test('Vereinskatalog ist eindeutig', () => {
 });
 test('Platzhalterzeiten werden als vorläufig markiert', () => {
   const s = (utc, round = 22) => ({ utc, round, status: 'scheduled' });
-  const cfg = { sport: 'football', provider: 'thesportsdb' };
+  const cfg = { sport: 'football', key: 'regio-bayern' };
   const out = markTentative(cfg, [s('2027-02-16T13:00:00Z'), s('2027-02-16T18:00:00Z'), s('2027-04-10T12:00:00Z'), s('2027-01-09T13:00:00Z')], now);
   assert.deepEqual(out.map((m) => !!m.tentative), [true, false, true, false]);
   const t = '2027-03-06T14:30:00Z';

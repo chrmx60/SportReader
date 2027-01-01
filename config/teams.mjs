@@ -39,6 +39,19 @@ const rows = [
   ['krefeld', 'Krefeld Pinguine', 'Krefeld', '#111111 #FFD100', ''],
   ['loewen-frankfurt', 'Löwen Frankfurt', 'Frankfurt', '#12284B #E87722', ''],
   ['wolfsburg-grizzlys', 'Grizzlys Wolfsburg', 'Wolfsburg', '#F58220 #111111', ''],
+  // Bundesliga Österreich
+  ['rapid-wien', 'SK Rapid Wien', 'Rapid', '#00843D #FFFFFF', 'Rapid Wien|Rapid Vienna'],
+  ['salzburg', 'FC Red Bull Salzburg', 'Salzburg', '#FFFFFF #D50032', 'Red Bull Salzburg|RB Salzburg'],
+  ['lask', 'LASK', 'LASK', '#111111 #FFFFFF', 'LASK Linz'],
+  ['sturm-graz', 'SK Sturm Graz', 'Sturm Graz', '#111111 #FFFFFF', 'Sturm Graz'],
+  ['hartberg', 'TSV Hartberg', 'Hartberg', '#0A4DA2 #FFFFFF', ''],
+  ['ried', 'SV Ried', 'Ried', '#111111 #1E8A3C', ''],
+  ['altach', 'SCR Altach', 'Altach', '#FFD800 #111111', 'Rheindorf Altach'],
+  ['wsg-tirol', 'WSG Tirol', 'WSG Tirol', '#1E8A3C #FFFFFF', 'WSG Swarovski Tirol'],
+  ['austria-wien', 'FK Austria Wien', 'Austria Wien', '#5B2A86 #FFFFFF', 'Austria Wien|Austria Vienna'],
+  ['austria-lustenau', 'SC Austria Lustenau', 'Lustenau', '#1E8A3C #FFFFFF', 'Austria Lustenau'],
+  ['gak', 'Grazer AK', 'GAK', '#D0021B #FFFFFF', 'GAK 1902|Grazer AK 1902'],
+  ['wac', 'Wolfsberger AC', 'WAC', '#111111 #FFFFFF', ''],
   // Bundesliga
   ['leverkusen', 'Bayer 04 Leverkusen', 'Leverkusen', '#E32221 #111111', ''],
   ['freiburg', 'SC Freiburg', 'Freiburg', '#D0021B #FFFFFF', ''],
@@ -119,6 +132,19 @@ const extras = {
       ['Website', 'https://1860muenchen.com/'],
     ],
   },
+  'rapid-wien': {
+    query: '"Rapid Wien" OR "SK Rapid"',
+    match: '\\bRapid\\b',
+    feeds: [{ youtube: 'UCq5b1tgLbHM4DWzXdxxM1yQ', source: 'SK Rapid' }],
+    links: [
+      ['Instagram', 'https://www.instagram.com/skrapid1899/'],
+      ['Facebook', 'https://www.facebook.com/skrapid/'],
+      ['YouTube', 'https://www.youtube.com/@skrapidtv'],
+      ['TikTok', 'https://www.tiktok.com/@skrapid1899'],
+      ['X', 'https://x.com/skrapid'],
+      ['Website', 'https://www.skrapid.at/'],
+    ],
+  },
   aev: {
     nick: 'AEV',
     query: '"Augsburger Panther"',
@@ -165,4 +191,4 @@ export const linksOf = (slug) => (extras[slug]?.links ?? []).map(([label, url]) 
 export const nickOf = (slug) => extras[slug]?.nick;
 
 /** Diese Vereine werden bei jedem Lauf aktualisiert, alle anderen reihum. */
-export const priority = ['1860', 'aev'];
+export const priority = ['1860', 'aev', 'rapid-wien'];

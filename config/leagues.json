@@ -10,6 +10,11 @@
     "feeds": [{ "url": "https://newsfeed.kicker.de/news/eishockey", "source": "kicker" }]
   },
   {
+    "key": "at1", "name": "Bundesliga Österreich", "sport": "football", "provider": "thesportsdb", "id": "4621", "rounds": 32,
+    "split": { "after": 22, "size": 6 },
+    "zones": [{ "to": 6, "label": "Meistergruppe" }, { "to": 11, "label": "Qualifikationsgruppe" }, { "to": 12, "label": "Qualifikationsgruppe, Abstiegsplatz" }]
+  },
+  {
     "key": "bl1", "name": "Bundesliga", "sport": "football", "provider": "openligadb", "id": "bl1",
     "zones": [{ "to": 4, "label": "Champions League" }, { "to": 5, "label": "Europa League" }, { "to": 6, "label": "Conference League" }, { "to": 15 }, { "to": 16, "label": "Relegation" }, { "to": 18, "label": "Abstieg" }]
   },

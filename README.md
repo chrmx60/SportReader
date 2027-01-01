@@ -19,7 +19,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 | Inhalt | Quelle |
 |---|---|
 | PENNY DEL, 1. bis 3. Liga | [OpenLigaDB](https://www.openligadb.de), ODbL 1.0 |
-| Regionalliga Bayern | [TheSportsDB](https://www.thesportsdb.com) |
+| Regionalliga Bayern, Bundesliga Österreich | [TheSportsDB](https://www.thesportsdb.com) |
 | Artikel | Bing News, kicker, sechzger.de, Presse Augsburg |
 | Videos | YouTube-Kanäle der Vereine |
 

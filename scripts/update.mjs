@@ -86,7 +86,7 @@ for (const cfg of leagues) {
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
-      zones: cfg.zones ?? [], adjustments: cfg.adjustments?.[year] ?? {},
+      zones: cfg.zones ?? [], split: cfg.split, adjustments: cfg.adjustments?.[year] ?? {},
       teams: [...teams.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       matches: markTentative(cfg, [...(got.kept ?? []), ...matches]).sort((a, b) => a.utc.localeCompare(b.utc)),
     };

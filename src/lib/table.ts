@@ -20,6 +20,19 @@ export function pointsFor(m: Match, side: Side, sport: League['sport']): number 
   return own > other ? (extra ? 2 : 3) : extra ? 1 : 0;
 }
 
+/**
+ * Österreich: Nach 22 Runden teilt sich die Liga. Ab dann bleibt die obere Gruppe vor der unteren,
+ * egal wie viele Punkte dazukommen. Punkte werden seit 2026/27 nicht mehr halbiert.
+ */
+function upperGroup(league: League, until: number): Set<string> | null {
+  if (!league.split) return null;
+  const { after, size } = league.split;
+  const first = league.matches.filter((m) => (m.round ?? 0) <= after);
+  if (!first.length || first.some((m) => m.status !== 'final' || Date.parse(m.utc) > until)) return null;
+  const table = standings({ ...league, split: undefined, matches: first }, 'all', until);
+  return new Set(table.slice(0, size).map((r) => r.slug));
+}
+
 export function standings(league: League, scope: Scope = 'all', until = Infinity): Row[] {
   const rows = new Map<string, Row>();
   for (const t of league.teams) {
@@ -45,9 +58,11 @@ export function standings(league: League, scope: Scope = 'all', until = Infinity
     }
   }
   const list = [...rows.values()];
+  const upper = scope === 'all' ? upperGroup(league, until) : null;
+  const group = (r: Row) => (upper && !upper.has(r.slug) ? 1 : 0);
   for (const r of list) r.diff = r.gf - r.ga;
   const name = new Map(league.teams.map((t) => [t.slug, t.name]));
-  list.sort((a, b) => b.points - a.points || b.diff - a.diff || b.gf - a.gf || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
+  list.sort((a, b) => group(a) - group(b) || b.points - a.points || b.diff - a.diff || b.gf - a.gf || name.get(a.slug)!.localeCompare(name.get(b.slug)!, 'de'));
   list.forEach((r, i) => (r.rank = i + 1));
   return list;
 }

@@ -2,7 +2,7 @@ const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour
 
 /**
  * Fußballspieltage werden erst einige Wochen vorher zeitgenau angesetzt. Bis dahin tragen die Quellen
- * einen Platzhalter ein: TheSportsDB immer 14:00, OpenLigaDB für den ganzen Spieltag dieselbe Zeit.
+ * einen Platzhalter ein: in der Regionalliga Bayern 14:00, sonst für den ganzen Spieltag dieselbe Zeit.
  * Solche Termine werden als vorläufig markiert, damit niemand mit der falschen Uhrzeit plant.
  */
 export function markTentative(league, matches, now = Date.now()) {
@@ -11,9 +11,8 @@ export function markTentative(league, matches, now = Date.now()) {
   return matches.map(({ tentative: _, ...m }) => {
     if (m.status !== 'scheduled' || Date.parse(m.utc) < now + 14 * 864e5) return m;
     const round = matches.filter((x) => x.round === m.round);
-    const open = league.provider === 'thesportsdb'
-      ? clock.format(new Date(m.utc)) === '14:00'
-      : m.round < last - 1 && round.length > 1 && round.every((x) => x.utc === m.utc);
+    const same = m.round < last - 1 && round.length > 1 && round.every((x) => x.utc === m.utc);
+    const open = same || (league.key === 'regio-bayern' && clock.format(new Date(m.utc)) === '14:00');
     return open ? { ...m, tentative: true } : m;
   });
 }
