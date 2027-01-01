@@ -20,8 +20,8 @@ async function request(url, init = {}) {
   throw last;
 }
 
-/** Wikitext und Wikidata-Nummer zu Seitentiteln. Ergebnis: angefragter Titel → { title, item, text }. */
-export async function pages(titles, { text = true, lang = 'de' } = {}) {
+/** Wikitext und Wikidata-Nummer zu Seitentiteln. Ergebnis: angefragter Titel → { title, item, text }. `other`: dazu der Titel in dieser Sprache. */
+export async function pages(titles, { text = true, lang = 'de', other } = {}) {
   const out = new Map();
   for (let i = 0; i < titles.length; i += 50) {
     const part = titles.slice(i, i + 50);
@@ -29,7 +29,7 @@ export async function pages(titles, { text = true, lang = 'de' } = {}) {
     do {
       const body = new URLSearchParams({
         action: 'query', format: 'json', formatversion: '2', redirects: '1', titles: part.join('|'),
-        prop: text ? 'pageprops|revisions' : 'pageprops', ppprop: 'wikibase_item', ...(text && { rvprop: 'content', rvslots: 'main' }), ...next,
+        prop: ['pageprops', text && 'revisions', other && 'langlinks'].filter(Boolean).join('|'), ppprop: 'wikibase_item', ...(text && { rvprop: 'content', rvslots: 'main' }), ...(other && { lllang: other, lllimit: '500' }), ...next,
       });
       const r = await request(`https://${lang}.wikipedia.org/w/api.php`, { method: 'POST', body });
       const via = new Map([...(r.query?.normalized ?? []), ...(r.query?.redirects ?? [])].map((x) => [x.from, x.to]));
@@ -40,7 +40,7 @@ export async function pages(titles, { text = true, lang = 'de' } = {}) {
         const p = byTitle.get(to);
         if (!p || p.missing) continue;
         const old = out.get(t);
-        out.set(t, { title: p.title, item: p.pageprops?.wikibase_item ?? old?.item, text: p.revisions?.[0].slots.main.content ?? old?.text });
+        out.set(t, { title: p.title, item: p.pageprops?.wikibase_item ?? old?.item, text: p.revisions?.[0].slots.main.content ?? old?.text, other: p.langlinks?.[0]?.title ?? old?.other });
       }
       next = r.continue;
       await sleep(7000);

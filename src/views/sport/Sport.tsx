@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { isDone, lastEvent, nextEvent, seriesOf, type Series, type SeriesInfo } from '../../lib/series';
+import { isDone, isRunning, lastEvent, nextEvent, seriesOf, type Series, type SeriesInfo } from '../../lib/series';
 import { eventUrl, sportUrl, type Route, type SportTab } from '../../router';
 import { refresh, useStore, visit } from '../../store';
 import { Frame, Missing } from '../../ui/Frame';
@@ -10,7 +10,7 @@ import { News, NewsRow } from '../News';
 import { CupMatch, CupMatches, CupNow, CupStages } from '../cup/Cup';
 import { Calendar, EventRow, Program } from './Calendar';
 import { EventPage } from './Event';
-import { Rankings } from './Rankings';
+import { points, Rankings } from './Rankings';
 import './sport.css';
 
 export interface SportProps { slug: string; info: SeriesInfo; series: Series }
@@ -58,11 +58,13 @@ function Now({ slug, info, series }: SportProps) {
   const news = (s.news[slug]?.items ?? []).filter((i) => i.kind === 'article').slice(0, 3);
   const leads = series.rankings.some((r) => r.lead) ? series.rankings.filter((r) => r.lead) : series.rankings.slice(0, 1);
   // Wo ein Termin genau ein Wettbewerb ist, stehen mehrere an: an einem Tag fahren oft Männer und Frauen.
-  const single = series.events.some((e) => e.what);
-  const coming = series.events.filter((e) => !isDone(e) && !e.minor).slice(0, 4);
+  const single = !!info.tour || series.events.some((e) => e.what);
+  const running = info.tour ? series.events.filter((e) => isRunning(e)) : [];
+  const coming = series.events.filter((e) => !isDone(e) && !e.minor && !running.includes(e)).slice(0, 4);
   const recent = series.events.filter((e) => e.top).slice(-4).reverse();
   return (
     <>
+      {running.length > 0 && <section><h2>Läuft gerade</h2><div class="list">{running.map((e) => <EventRow key={e.id} event={e} slug={slug} />)}</div></section>}
       {single && coming.length > 0 && <section><h2><a href={sportUrl(slug, 'kalender')}>Als Nächstes<Icon name="chevron" size={16} /></a></h2><div class="list">{coming.map((e) => <EventRow key={e.id} event={e} slug={slug} />)}</div></section>}
       {single && recent.length > 0 && <section><h2>Letzte Ergebnisse</h2><div class="list">{recent.map((e) => <EventRow key={e.id} event={e} slug={slug} />)}</div></section>}
       {!single && next && (
@@ -76,7 +78,7 @@ function Now({ slug, info, series }: SportProps) {
         <section key={main.name}>
           <h2><a href={sportUrl(slug, 'wertung')}>{main.lead ? main.name : `Wertung ${main.season}`}<Icon name="chevron" size={16} /></a></h2>
           <ol class="list">{main.rows.slice(0, 3).map((r) => (
-            <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
+            <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{points(r.points, main)}</b></li>
           ))}</ol>
         </section>
       ))}

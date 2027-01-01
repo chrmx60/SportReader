@@ -49,8 +49,10 @@ export function calendar(league, team) {
 export function seriesCalendar(cfg, events) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SportReader//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     `NAME:${text(cfg.name)}`, `X-WR-CALNAME:${text(cfg.name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
+  // Bei einer Tour mit 60 Turnieren stehen nur die großen im Abo.
+  const some = events.some((e) => e.big);
   for (const e of events) {
-    if (e.cancelled || e.minor) continue;
+    if (e.cancelled || e.minor || (some && !e.big)) continue;
     const add = (id, name, when) => lines.push('BEGIN:VEVENT', `UID:${cfg.key}-${e.id}${id}@sportreader`, `DTSTAMP:${e.season}0101T000000Z`, ...when,
       `SUMMARY:${text(name)}`, `DESCRIPTION:${text(cfg.name)}`, ...(e.place ? [`LOCATION:${text(e.place)}`] : []), 'END:VEVENT');
     const list = (e.sessions ?? []).filter((s) => !s.minor);

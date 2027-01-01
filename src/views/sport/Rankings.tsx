@@ -1,6 +1,10 @@
 import { useState } from 'preact/hooks';
 import { Empty, Menu, Segments } from '../../ui/parts';
+import { fullDate, num } from '../../lib/format';
+import type { Ranking } from '../../lib/series';
 import type { SportProps } from './Sport';
+
+export const points = (n: number, { digits }: Ranking) => (digits ? num(n, digits) : n.toLocaleString('de-DE'));
 
 const chosen = new Map<string, string>();
 export function Rankings({ slug, series: { rankings } }: SportProps) {
@@ -14,9 +18,9 @@ export function Rankings({ slug, series: { rankings } }: SportProps) {
       {options.length > 3 ? <div class="toolbar"><Menu label="Wertung" value={table.name} onChange={pick} options={options} /></div>
         : options.length > 1 && <Segments label="Wertung" value={table.name} onChange={pick} options={options} />}
       <section>
-        <h3>Saison {table.season}</h3>
+        <h3>{table.date ? fullDate(table.date) : `Saison ${table.season}`}</h3>
         <ol class="list">{table.rows.map((r, i) => (
-          <li key={i} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.points.toLocaleString('de-DE')}</b></li>
+          <li key={i} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{points(r.points, table)}</b></li>
         ))}</ol>
       </section>
     </>

@@ -21,17 +21,16 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 
 Ein Modul exportiert `load(cfg, { previous, state, detail, now, max })` und gibt zurück:
 
-- `events`: `{ id, season, name, place, start, end, sessions?, top?, cancelled?, minor? }`, nach Beginn sortiert. Zeiten in UTC. Ohne `sessions` zählt nur der Tag, dann 12:00 UTC eintragen. `top` nennt die ersten drei, sobald das Ergebnis feststeht.
+- `events`: `{ id, season, name, place, start, end, sessions?, top?, cancelled?, minor?, level?, note?, big? }`, nach Beginn sortiert. Zeiten in UTC. Ohne `sessions` zählt nur der Tag, dann 12:00 UTC eintragen. `top` nennt die ersten drei, sobald das Ergebnis feststeht.
   Ist ein Termin genau ein Wettbewerb, steht er in `what` („Abfahrt Männer“), dazu `group` (Männer, Frauen, Mixed) für den Filter im Kalender.
-- `rankings`: `{ name, season, lead?, rows: [{ rank, name, sub?, points }] }`, die wichtigste zuerst. Mit `lead` stehen mehrere auf der ersten Seite.
-- `details`: `Map` von Termin zu `{ parts: [{ name, rows: [{ pos, name, sub?, value? }] }] }`, nur Geändertes
+  Eine Tour (`tour` im Eintrag nennt die Filter des Kalenders) hat je Termin eine Kategorie in `level` („ATP 500“) und eine Zeile in `note` („ATP 500, Hartplatz“). `big` markiert die großen Turniere: Nur sie stehen auf der Startseite und im Kalender-Abo, `subscribe` beschreibt das Abo.
+- `rankings`: `{ name, season, lead?, date?, digits?, rows: [{ rank, name, sub?, points }] }`, die wichtigste zuerst. Mit `lead` stehen mehrere auf der ersten Seite.
+- `details`: `Map` von Termin zu `{ parts: [{ name, rows: [{ pos, name, sub?, value? }] }], draw?, finals? }`, nur Geändertes. `draw` ist ein Turnierbaum mit Satzergebnissen (`scripts/lib/draw.mjs`), den `Draw.tsx` als Baum und als Liste zeigt
 - `state`: was das Modul sich bis zum nächsten Lauf merkt
 
 Termine behalten ihre `id`, sonst bricht das Kalender-Abo. Je Lauf nur laden, was fehlt: Der Datenlauf startet etwa alle 16 Minuten. Die Typen stehen in `src/lib/series.ts`.
 
 Für Wikipedia gibt es `pages()` (`scripts/lib/wiki.mjs`, höchstens 10 Anfragen pro Minute, deshalb alle Artikel in einem Abruf und nur alle paar Stunden) und `tables()` (`scripts/lib/wikitable.mjs`).
-
-Kennt eine Sportart Begegnungen statt Plätze (Tennis, Darts), bekommt `parts` dafür `matches` und `Event.tsx` eine Zeile je Begegnung.
 
 ## Turniere und Pokale
 
@@ -62,6 +61,8 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | Basketball-Bundesliga, DEL2, EHF Champions League | TheSportsDB 4441, 4936, 4980 | Spieltage gefüllt, Vollständigkeit vor dem Einbau prüfen |
 | Darts-WM | OpenLigaDB `PDCDWM` | alle Begegnungen, eingebaut. Das Halbfinale fehlt, bis es jemand einträgt |
 | Skispringen, Ski alpin, Biathlon | deutsche und englische Wikipedia | eingebaut, siehe unten |
+| Tennis, ATP und WTA | deutsche Wikipedia, Ranglisten englisch | eingebaut, siehe unten |
+| Golf, PGA Tour, DP World Tour, LPGA Tour | englische Wikipedia | eingebaut, siehe unten |
 | MotoGP | deutsche Wikipedia, „Motorrad-Weltmeisterschaft 2027“ | Kalender, Podest |
 
 ### Wintersport
@@ -73,12 +74,18 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 - **Wertungen**: Mehrere Artikel führen denselben Stand, der mit den meisten Punkten an der Spitze gilt. Den Gesamtweltcup der Skispringer gibt es nur englisch und nur die ersten zehn.
 - **Nicht benutzt**: Die Schnittstelle der IBU verlangt eine Anmeldung (401). Die FIS verbietet das Auslesen ihrer Website. Ihre [öffentliche Schnittstelle](https://www.fis-ski.com/inside-fis/document-library/fis-data-access-for-developers) ist für nichtkommerzielle Apps erlaubt und enthält den Kalender, aber keine Ergebnisse. Die Weitergabe der Daten ist nicht automatisch erlaubt, `robots.txt` sperrt alles. Vor einer Nutzung bei der FIS anfragen.
 
+### Tennis und Golf
+
+Geprüft an allen Turnieren von 2026. Beide zeigen das laufende und das vorige Jahr, ab November auch das nächste. Abruf alle sechs Stunden, während eines Turniers alle zwei. Ein Lauf lädt höchstens 50 Artikel, der Rest folgt im nächsten.
+
+- **Tennis** (`scripts/providers/tennis.mjs`): Kalender und Sieger aus „ATP Tour 2027“ und „WTA Tour 2027“, Turnierbäume der Einzel aus den Turnierartikeln. Ist ein Artikel im Kalender noch nicht verlinkt, wird sein Name aus dem Vorjahr abgeleitet. Widerspricht das Finale dem Sieger im Kalender, bleibt der Baum weg. Doppel, Mixed und Qualifikation werden übergangen. Uhrzeiten und Livestände gibt es nicht. 2026 fehlen die Bäume von Delray Beach (ATP), Seoul und Peking (WTA).
+- **Ranglisten im Tennis** kommen aus „Current tennis rankings“ (englisch), die deutschen Namen aus den Sprachlinks.
+- **Golf** (`scripts/providers/golf.mjs`): Kalender und Sieger aus „2027 PGA Tour“, „2027 European Tour“ und „2027 LPGA Tour“. Ergebnislisten mit allen Runden gibt es für die Majors und die Players Championship, bei vier Majors der Frauen nur die Spitze. Während einer Runde steht dort nichts Verlässliches, also kein Leaderboard live. Die Weltrangliste nennt zehn Plätze.
+
 ### Mit Lücken
 
 | Sport | Quelle | Was fehlt |
 |---|---|---|
-| Tennis, ATP und WTA | deutsche Wikipedia, „ATP Tour 2027“ | Kalender, Sieger und Finale ja, einzelne Begegnungen und Uhrzeiten nein |
-| Golf | englische Wikipedia, „2027 PGA Tour“, „2027 European Tour“ | Kalender und Sieger ja, kein Leaderboard |
 | Radsport | deutsche Wikipedia, „UCI WorldTour 2027“ | Kalender und Sieger ja, Etappen nur in eigenen Artikeln |
 | NFL, NHL | TheSportsDB 4391, 4380, je Woche | Conferences und Divisions, sehr viele Spiele, drosselt |
 | Handball-WM und Eishockey-WM 2027 | deutsche Wikipedia | eingebaut, aber von Hand gepflegt: keine Livestände, Ergebnisse einige Minuten nach Schluss |

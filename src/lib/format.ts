@@ -17,6 +17,9 @@ export const dayMonth = (iso: string) => dm.format(new Date(iso));
 export const num = (n: number, digits = 2) => n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
+const full = f({ day: 'numeric', month: 'long', year: 'numeric' });
+export const fullDate = (iso: string) => full.format(new Date(iso));
+
 /** Heute, Morgen, Gestern, sonst Wochentag und Datum. */
 export function day(iso: string, long = false, now = new Date()): string {
   const d = new Date(iso);

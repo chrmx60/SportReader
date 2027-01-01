@@ -192,5 +192,320 @@
         { "youtube": "UCJntLh-ohrjRV-6KTCTR6NQ", "source": "Biathlonworld" }
       ]
     }
+  },
+  {
+    "key": "atp",
+    "name": "Tennis Herren",
+    "short": "ATP",
+    "sport": "Tennis",
+    "colors": [
+      "#00205B",
+      "#FFFFFF"
+    ],
+    "logo": "league/badge/q7aej51769857150.png",
+    "provider": "tennis",
+    "event": "Turnier",
+    "tour": [
+      "Grand Slam",
+      "ATP 1000",
+      "ATP 500",
+      "ATP 250",
+      "Finals"
+    ],
+    "subscribe": "Im Abo stehen Grand Slams, 1000er und die ATP Finals.",
+    "source": {
+      "name": "Wikipedia",
+      "url": "https://de.wikipedia.org",
+      "license": "CC BY-SA 4.0"
+    },
+    "side": {
+      "tour": "ATP",
+      "sub": "Herren",
+      "slam": "Herreneinzel"
+    },
+    "links": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/atptour/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@TennisTV"
+      },
+      {
+        "label": "X",
+        "url": "https://x.com/atptour"
+      },
+      {
+        "label": "Website",
+        "url": "https://www.atptour.com/"
+      }
+    ],
+    "news": {
+      "queries": [
+        {
+          "q": "Tennis ATP"
+        },
+        {
+          "q": "Tennis Zverev",
+          "order": "best"
+        },
+        {
+          "q": "Tennis Herren Grand Slam Alcaraz Sinner"
+        },
+        {
+          "q": "ATP Turnier Finale Tennis"
+        }
+      ],
+      "strong": "\\bATP\\b|Zverev|Alcaraz|Jannik Sinner|Djokovi[cć]|Jan-Lennard Struff|Hanfmann|Daniel Altmaier|Medwedew|Davis[ -]Cup|Laver Cup",
+      "feeds": [
+        {
+          "url": "https://newsfeed.kicker.de/news/tennis",
+          "source": "kicker"
+        }
+      ]
+    }
+  },
+  {
+    "key": "wta",
+    "name": "Tennis Damen",
+    "short": "WTA",
+    "sport": "Tennis",
+    "colors": [
+      "#4B1E78",
+      "#FFFFFF"
+    ],
+    "logo": "league/badge/bddhun1768230678.png",
+    "provider": "tennis",
+    "event": "Turnier",
+    "tour": [
+      "Grand Slam",
+      "WTA 1000",
+      "WTA 500",
+      "WTA 250",
+      "Finals"
+    ],
+    "subscribe": "Im Abo stehen Grand Slams, 1000er und die WTA Finals.",
+    "source": {
+      "name": "Wikipedia",
+      "url": "https://de.wikipedia.org",
+      "license": "CC BY-SA 4.0"
+    },
+    "side": {
+      "tour": "WTA",
+      "sub": "Damen",
+      "slam": "Dameneinzel"
+    },
+    "links": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/wta/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@WTA"
+      },
+      {
+        "label": "X",
+        "url": "https://x.com/WTA"
+      },
+      {
+        "label": "Website",
+        "url": "https://www.wtatennis.com/"
+      }
+    ],
+    "news": {
+      "queries": [
+        {
+          "q": "Tennis WTA"
+        },
+        {
+          "q": "Tennis Damen Grand Slam",
+          "order": "best"
+        },
+        {
+          "q": "Tennis Lys Siegemund Maria Korpatsch"
+        },
+        {
+          "q": "Tennis Sabalenka Rybakina Swiatek Gauff"
+        }
+      ],
+      "strong": "\\bWTA\\b|Sabalenka|Rybakina|Swiatek|Świątek|Coco Gauff|Andrejewa|Pegula|Eva Lys|Siegemund|Tatjana Maria|Korpatsch|Bencic|Billie[ -]Jean[ -]King",
+      "feeds": [{"url": "https://newsfeed.kicker.de/news/tennis", "source": "kicker"}]
+    }
+  },
+  {
+    "key": "pga-tour",
+    "name": "PGA Tour",
+    "short": "PGA Tour",
+    "sport": "Golf",
+    "colors": [
+      "#0A3161",
+      "#FFFFFF"
+    ],
+    "logo": "league/badge/quvqqr1423564787.png",
+    "provider": "golf",
+    "event": "Turnier",
+    "tour": [
+      "Major",
+      "Signature Event",
+      "Playoffs"
+    ],
+    "subscribe": "Im Abo stehen Majors, Signature Events, Playoffs und der Ryder Cup.",
+    "source": {
+      "name": "Wikipedia",
+      "url": "https://de.wikipedia.org",
+      "license": "CC BY-SA 4.0"
+    },
+    "article": "PGA Tour",
+    "links": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/pgatour/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@PGATOUR"
+      },
+      {
+        "label": "X",
+        "url": "https://x.com/PGATOUR"
+      },
+      {
+        "label": "Website",
+        "url": "https://www.pgatour.com/"
+      }
+    ],
+    "news": {
+      "queries": [
+        {
+          "q": "\"PGA Tour\""
+        },
+        {
+          "q": "Golf Scheffler McIlroy",
+          "order": "best"
+        },
+        {
+          "q": "Golf Major Masters US Open"
+        },
+        {
+          "q": "Golf Ryder Cup"
+        }
+      ],
+      "strong": "PGA[ -]Tour|PGA Championship|Scheffler|McIlroy|Ryder[ -]Cup|FedEx[ -]?Cup|Schauffele|Stephan Jäger|Matti Schmid",
+      "feeds": [{"url": "https://www.golfpost.de/feed/", "source": "Golf Post"}]
+    }
+  },
+  {
+    "key": "dp-world-tour",
+    "name": "DP World Tour",
+    "short": "DP World Tour",
+    "sport": "Golf",
+    "colors": [
+      "#14213D",
+      "#FFFFFF"
+    ],
+    "logo": "league/badge/3cj95h1778512316.png",
+    "provider": "golf",
+    "event": "Turnier",
+    "tour": [
+      "Major",
+      "Rolex Series"
+    ],
+    "subscribe": "Im Abo stehen Majors, Rolex Series und der Ryder Cup.",
+    "source": {
+      "name": "Wikipedia",
+      "url": "https://de.wikipedia.org",
+      "license": "CC BY-SA 4.0"
+    },
+    "article": "European Tour",
+    "links": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/dpworldtour/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@DPWorldTour"
+      },
+      {
+        "label": "X",
+        "url": "https://x.com/DPWorldTour"
+      },
+      {
+        "label": "Website",
+        "url": "https://www.europeantour.com/"
+      }
+    ],
+    "news": {
+      "queries": [
+        {
+          "q": "\"DP World Tour\""
+        },
+        {
+          "q": "Golf deutsche Golfer Turnier"
+        },
+        {
+          "q": "Golf Ryder Cup Europa"
+        }
+      ],
+      "strong": "DP World Tour|European Tour|Ryder[ -]Cup|Race to Dubai|Dellingshausen|Marcel Siem|Martin Kaymer|Marcel Schneider|Matti Schmid|BMW International Open",
+      "feeds": [{"url": "https://www.golfpost.de/feed/", "source": "Golf Post"}, {"url": "https://www.golftime.de/feed/", "source": "Golf Time"}]
+    }
+  },
+  {
+    "key": "lpga-tour",
+    "name": "LPGA Tour",
+    "short": "LPGA Tour",
+    "sport": "Golf",
+    "colors": [
+      "#00365F",
+      "#FFFFFF"
+    ],
+    "logo": "league/badge/hdnc211555580691.png",
+    "provider": "golf",
+    "event": "Turnier",
+    "tour": [
+      "Major"
+    ],
+    "subscribe": "Im Abo stehen die Majors und der Solheim Cup.",
+    "source": {
+      "name": "Wikipedia",
+      "url": "https://de.wikipedia.org",
+      "license": "CC BY-SA 4.0"
+    },
+    "article": "LPGA Tour",
+    "links": [
+      {
+        "label": "Instagram",
+        "url": "https://www.instagram.com/lpga_tour/"
+      },
+      {
+        "label": "YouTube",
+        "url": "https://www.youtube.com/@LPGA"
+      },
+      {
+        "label": "X",
+        "url": "https://x.com/LPGA"
+      },
+      {
+        "label": "Website",
+        "url": "https://www.lpga.com/"
+      }
+    ],
+    "news": {
+      "queries": [
+        {
+          "q": "\"LPGA\" Golf"
+        },
+        {
+          "q": "Golferin Turnier LPGA"
+        },
+        {
+          "q": "Golf Esther Henseleit"
+        }
+      ],
+      "strong": "\\bLPGA\\b|Solheim[ -]Cup|Nelly Korda|Henseleit|Golferin"
+    }
   }
 ]

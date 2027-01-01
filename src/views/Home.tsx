@@ -81,7 +81,9 @@ const stageName = (cup: Cup) => { const s = stagesOf(cup)[currentStage(cup)]; re
 function SeriesCard({ slug, editing }: { slug: string; editing: boolean }) {
   const info = seriesOf(slug)!;
   const data = useStore().series[slug];
-  const last = data && lastEvent(data), next = data && nextEvent(data);
+  // Von einer Tour zeigt die Karte nur die großen Turniere, sonst stünde dort jede Woche ein anderes.
+  const shown = data && info.tour ? { ...data, events: data.events.filter((e) => e.big) } : data;
+  const last = shown && lastEvent(shown), next = shown && nextEvent(shown);
   const on = next?.sessions?.some((s) => isOn(s));
   return (
     <Slot slug={slug} name={info.name} colors={info.colors} url={sportUrl(slug)} editing={editing}>
@@ -120,7 +122,7 @@ export function Home() {
         <Info title="Quellen">
           <p>Spieldaten von <a href="https://www.openligadb.de" target="_blank" rel="noopener">OpenLigaDB</a>, lizenziert unter ODbL 1.0, und <a href="https://www.thesportsdb.com" target="_blank" rel="noopener">TheSportsDB</a>.</p>
           <p>Formel 1 von <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a>, lizenziert unter CC BY-NC-SA 4.0.</p>
-          <p>Skispringen, Ski alpin und Biathlon aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p>
+          <p>Wintersport, Tennis und Golf aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p>
           <p>DEL-Statistiken von <a href="https://www.penny-del.org/statistik" target="_blank" rel="noopener">PENNY DEL</a>.</p>
           <p>Kader, Profile und Fakten aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0) und <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0), Fotos von <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
           <p>Flaggen von <a href="https://github.com/HatScripts/circle-flags" target="_blank" rel="noopener">circle-flags</a> (MIT).</p>
