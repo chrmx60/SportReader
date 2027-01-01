@@ -6,7 +6,8 @@
  * Die Stärken sind selbst nur geschätzt. Deshalb streuen sie in jedem Durchgang um ihre Unsicherheit,
  * sonst wären die Prognosen zu sicher. Prüfung an früheren Saisons: scripts/backtest.mjs.
  */
-import { counts, isRegular, standings } from '../../src/lib/table.ts';
+import { race } from '../../src/lib/divisions.ts';
+import { counts, isRegular, pointsFor, standings } from '../../src/lib/table.ts';
 
 /**
  * spread: wie weit Vereine einer Liga auseinanderliegen (logarithmisch).
@@ -21,7 +22,11 @@ export const MODEL = {
   football: { spread: 0.25, drift: 0.1, tie: 0.07, half: 240, single: true },
   hockey: { spread: 0.2, drift: 0.02, tie: 0.15, xg: 0.5 },
   handball: { spread: 0.14, drift: 0.02, tie: 0, noise: 0.35, single: true },
+  basketball: { spread: 0.08, drift: 0.02, tie: 0, noise: 0.85, single: true },
+  american: { spread: 0.2, drift: 0.05, tie: 0, noise: 3.8, single: true },
 };
+/** Ohne Unentschieden: Steht es nach der regulären Spielzeit gleich, gewinnt einer in der Verlängerung. */
+const EXTRA = ['hockey', 'basketball', 'american'];
 
 /** Kleiner Zufallsgenerator mit festem Startwert: Ohne neues Ergebnis ändert sich keine Zahl. */
 export function random(seed) {
@@ -110,6 +115,7 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
   const left = open.map((m) => [at.get(m.home), at.get(m.away)]);
   const fit = strengths(league, done, model);
   const now = standings({ ...league, split: undefined });
+  const clear = new Int32Array(n), cleared = teams.map((t) => now.find((r) => r.slug === t).won);
   const base = { pts: new Int32Array(n), gf: new Int32Array(n), ga: new Int32Array(n) };
   for (const r of now) { const i = at.get(r.slug); base.pts[i] = r.points; base.gf[i] = r.gf; base.ga[i] = r.ga; }
 
@@ -126,7 +132,8 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
   const normal = normals(rand);
   const poisson = (mean) => { const stop = Math.exp(-mean); let k = 0, p = rand(); while (p > stop) { k++; p *= rand(); } return k; };
   const goals = model.noise ? (mean) => Math.max(0, Math.round(mean + normal() * Math.sqrt(model.noise * mean))) : poisson;
-  const win = league.sport === 'handball' ? 2 : 3;
+  const overtime = EXTRA.includes(league.sport);
+  const win = pointsFor({ hs: 1, as: 0 }, 'home', league);
 
   const attack = new Float64Array(n), defence = new Float64Array(n);
   const pts = new Int32Array(n), gf = new Int32Array(n), ga = new Int32Array(n);
@@ -135,32 +142,43 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
     const ea = Math.exp(fit.away + attack[a] - defence[h]);
     let x = goals(eh), y = goals(ea), extra = false;
     if (Math.abs(x - y) === 1 && rand() < model.tie) { if (x > y) x--; else y--; }
-    if (x === y && hockey) { extra = true; if (rand() < eh / (eh + ea)) x++; else y++; }
+    if (x === y && overtime) { extra = true; if (rand() < eh / (eh + ea)) x++; else y++; }
     return [x, y, extra];
   };
   const score = (h, a) => {
     const [x, y, extra] = play(h, a);
     gf[h] += x; ga[h] += y; gf[a] += y; ga[a] += x;
     if (x === y) { pts[h]++; pts[a]++; }
-    else { const [w, l] = x > y ? [h, a] : [a, h]; pts[w] += extra ? 2 : win; if (extra) pts[l]++; }
+    else { const [w, l] = x > y ? [h, a] : [a, h]; pts[w] += extra ? 2 : win; if (extra && hockey) pts[l]++; if (!extra) clear[w]++; }
+    return [x, y];
   };
+  const results = [];
   const luck = new Float64Array(n);
   const order = (list) => list.sort((a, b) => pts[b] - pts[a] || gf[b] - ga[b] - gf[a] + ga[a] || gf[b] - gf[a] || luck[a] - luck[b]);
   const all = teams.map((_, i) => i);
 
   const ranks = teams.map(() => new Int32Array(n));
   const total = new Float64Array(n);
-  const stages = league.playoffs ? teams.map(() => ({ quarter: 0, semi: 0, final: 0, title: 0 })) : null;
+  const stages = league.playoffs ? teams.map(() => ({ ...(league.conferences && { division: 0, playoffs: 0 }), quarter: 0, semi: 0, final: 0, title: 0 })) : null;
+  const bracketed = league.conferences && divided(league, at);
   const real = seriesScore(league);
-  const live = { score: (a, b) => real(teams[a], teams[b]), reach: (i, stage) => stages[i][stage]++ };
+  const live = { score: (a, b) => real(teams[a], teams[b]), reach: (i, stage) => stages[i][stage]++, better: (a, b) => (pts[a] - pts[b] || clear[a] - clear[b] || luck[b] - luck[a]) > 0 };
   for (let run = 0; run < runs; run++) {
-    pts.set(base.pts); gf.set(base.gf); ga.set(base.ga);
+    clear.set(cleared); pts.set(base.pts); gf.set(base.gf); ga.set(base.ga);
     for (let i = 0; i < n; i++) {
       attack[i] = fit.attack[i] + normal() * fit.error.attack[i];
       defence[i] = fit.defence[i] + normal() * fit.error.defence[i];
       luck[i] = rand();
     }
-    for (const [h, a] of left) score(h, a);
+    left.forEach(([h, a], i) => { results[i] = score(h, a); });
+    if (bracketed) {
+      const games = league.sport === 'american' ? left.map(([h, a], i) => ({ ...open[i], status: 'final', hs: results[i][0], as: results[i][1] })) : null;
+      const { places, seeds } = bracketed(games ? { ...league, matches: [...done, ...games] } : null, (list) => list.sort((a, b) => pts[b] - pts[a] || clear[b] - clear[a] || gf[b] - ga[b] - gf[a] + ga[a] || luck[a] - luck[b]));
+      places.forEach((list) => list.forEach((i, r) => { ranks[i][r]++; total[i] += pts[i]; if (!r) stages[i].division++; }));
+      seeds.forEach((list) => list.flat().forEach((i) => stages[i].playoffs++));
+      (league.sport === 'american' ? nflPlayoffs : nhlPlayoffs)(seeds, play, league.playoffs, live);
+      continue;
+    }
     let final;
     if (groups) final = groups.flatMap((g) => order([...g]));
     else if (split) {
@@ -171,10 +189,10 @@ export function simulate(league, { runs = 10000, model = MODEL[league.sport], se
       });
     } else final = order([...all]);
     final.forEach((i, r) => { ranks[i][r]++; total[i] += pts[i]; });
-    if (stages) playoffs(final, play, league.playoffs, live);
+    if (stages) (league.playoffs.playin ? bblPlayoffs : playoffs)(final, play, league.playoffs, live);
   }
   return teams.map((slug, i) => ({
-    slug, points: total[i] / runs, ranks: [...ranks[i]].map((x) => x / runs),
+    slug, points: total[i] / runs, ranks: [...ranks[i]].slice(0, bracketed ? league.conferences[0].divisions[0].teams.length : n).map((x) => x / runs),
     stages: stages ? Object.fromEntries(Object.entries(stages[i]).map(([k, x]) => [k, x / runs])) : undefined,
   }));
 }
@@ -212,6 +230,87 @@ export function playoffs(table, play, { byes, wins }, { score = () => [0, 0], re
   return field[0];
 }
 
+/** Serie auf `need` Siege, der Bessere beginnt zu Hause. Schon gespielte Partien zählen mit. */
+function decide(a, b, need, play, score, order) {
+  let [x, y] = score(a, b);
+  while (x < need && y < need) {
+    const away = order ? order[x + y] === 'a' : (x + y) % 2 === 1;
+    const [h, w] = away ? play(b, a) : play(a, b);
+    if (away ? w > h : h > w) x++; else y++;
+  }
+  return x === need ? a : b;
+}
+const NHL = 'hhaahah';
+
+/** Basketball: Plätze 7 bis 10 spielen zwei Plätze aus, danach ein fester Baum. Der Erste trifft erst im Finale auf den Zweiten. */
+export function bblPlayoffs(table, play, { playin, wins }, { score, reach }) {
+  const one = (a, b) => decide(a, b, 1, play, score);
+  const [a, b, c, d] = table.slice(playin - 4, playin);
+  const seventh = one(a, b), eighth = one(seventh === a ? b : a, one(c, d));
+  const seed = new Map([...table.slice(0, playin - 4), seventh, eighth].map((t, i) => [i + 1, t]));
+  const at = new Map([...seed].map(([i, t]) => [t, i]));
+  let field = [1, 8, 4, 5, 2, 7, 3, 6].map((i) => seed.get(i));
+  field.forEach((t) => reach(t, 'quarter'));
+  for (const need of wins) {
+    field = field.flatMap((t, i) => (i % 2 ? [] : [decide(...[t, field[i + 1]].sort((x, y) => at.get(x) - at.get(y)), need, play, score)]));
+    field.forEach((t) => reach(t, stageOf[field.length]));
+  }
+}
+
+/**
+ * NFL und NHL: Wer steht wo in seiner Division, und wer kommt je Conference in welcher Reihenfolge in die Playoffs?
+ * In der NFL gelten die Regeln der App bei Gleichstand (src/lib/divisions.ts), dafür braucht es alle Spiele.
+ */
+function divided(league, at) {
+  const { division, wild } = league.spots;
+  const own = league.conferences.map((c) => c.divisions.map((d) => d.teams.map((t) => at.get(t))));
+  return (played, sort) => {
+    const places = [], seeds = [];
+    league.conferences.forEach((c, k) => {
+      if (played) {
+        const order = race(played, c.name)[0].rows.map((r) => at.get(r.slug));
+        for (const d of own[k]) places.push([...d].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+        seeds.push(order.slice(0, c.divisions.length * division + wild));
+      } else {
+        const lists = own[k].map((d) => sort([...d]));
+        places.push(...lists);
+        const rest = sort(lists.flatMap((l) => l.slice(division)));
+        // Der bessere Sieger einer Division spielt gegen die zweite Wild Card.
+        const [first, second] = sort(lists.map((l) => l[0]));
+        const of = (t) => lists.find((l) => l[0] === t);
+        seeds.push([[...of(first).slice(0, division), rest[1]], [...of(second).slice(0, division), rest[0]]]);
+      }
+    });
+    return { places, seeds };
+  };
+}
+/** Ein Spiel je Runde beim Besseren, der Erste hat frei, danach trifft immer der Beste auf den Schlechtesten. Das Finale ist auf neutralem Platz. */
+export function nflPlayoffs(seeds, play, _, { score, reach }) {
+  const champions = seeds.map((seed) => {
+    const round = (field) => { field.sort((a, b) => seed.indexOf(a) - seed.indexOf(b)); return field.slice(0, field.length / 2).map((t, i) => decide(t, field[field.length - 1 - i], 1, play, score)); };
+    let field = [seed[0], ...round(seed.slice(1))];
+    field.forEach((t) => reach(t, 'quarter'));
+    field = round(field); field.forEach((t) => reach(t, 'semi'));
+    return round(field)[0];
+  });
+  champions.forEach((t) => reach(t, 'final'));
+  reach(decide(...champions, 1, play, score), 'title');
+}
+/** Je Division 1 gegen Wild Card und 2 gegen 3, danach ein fester Baum, immer vier Siege. Heimrecht hat, wer in der Hauptrunde besser war. */
+export function nhlPlayoffs(seeds, play, { wins }, { score, reach, better }) {
+  const need = wins[0];
+  const win = (a, b) => decide(...(better(a, b) ? [a, b] : [b, a]), need, play, score, NHL);
+  const champions = seeds.map((sides) => {
+    const pair = sides.map(([a, b, c, w]) => [decide(a, w, need, play, score, NHL), decide(b, c, need, play, score, NHL)]);
+    pair.flat().forEach((t) => reach(t, 'quarter'));
+    const two = pair.map(([a, b]) => win(a, b));
+    two.forEach((t) => reach(t, 'semi'));
+    return win(two[0], two[1]);
+  });
+  champions.forEach((t) => reach(t, 'final'));
+  reach(win(...champions), 'title');
+}
+
 /** Siege je Serie aus den schon gespielten Playoffs. Zwei Vereine treffen sich je Saison höchstens in einer Serie. */
 function seriesScore(league) {
   const won = new Map();
@@ -223,6 +322,8 @@ function seriesScore(league) {
   return (a, b) => [won.get(`${a}/${b}`) ?? 0, won.get(`${b}/${a}`) ?? 0];
 }
 
+/** Mit allen Regeln bei Gleichstand dauert ein Durchgang der NFL länger, dort reichen weniger. */
+const RUNS = { american: 2000 };
 const EARLY = 5; // Spiele je Verein, vorher sagen die Ergebnisse zu wenig
 
 /** Prognose für die App, oder nichts, solange oder sobald es nichts zu schätzen gibt. */
@@ -237,11 +338,11 @@ export function forecast(league, options) {
     if (!league.playoffs) return undefined;
     const need = league.playoffs.wins.at(-1);
     const real = seriesScore(league);
-    const finals = league.matches.filter((m) => /^finale/i.test(m.roundName ?? '') && m.status === 'final');
+    const finals = league.matches.filter((m) => /^(finale|super bowl)/i.test(m.roundName ?? '') && m.status === 'final');
     if (finals.some((m) => Math.max(...real(m.home, m.away)) >= need)) return undefined;
   }
   const short = (x) => Math.round(x * 1e4) / 1e4;
-  return Object.fromEntries(simulate(league, options).map((t) => [t.slug, {
+  return Object.fromEntries(simulate(league, { runs: RUNS[league.sport], ...options }).map((t) => [t.slug, {
     points: Math.round(t.points), ranks: t.ranks.map(short),
     ...(t.stages && Object.fromEntries(Object.entries(t.stages).map(([k, x]) => [k, short(x)]))),
   }]));

@@ -33,11 +33,11 @@ export interface Match {
 /** Sportarten mit Vereinen und Tabelle */
 export type Sport = 'football' | 'hockey' | 'handball' | 'basketball' | 'american' | 'darts';
 export interface Zone { to: number; label?: string }
-export type Stage = 'quarter' | 'semi' | 'final' | 'title';
+export type Stage = 'division' | 'playoffs' | 'quarter' | 'semi' | 'final' | 'title';
 /** Ziel der Saisonprognose: Plätze `from` bis `to`, oder eine Runde der Playoffs */
 export interface Target { label: string; from?: number; to?: number; stage?: Stage; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
-/** Häufigkeit jedes Platzes am Saisonende, erster Platz zuerst */
-export interface Forecast { points: number; ranks: number[]; quarter?: number; semi?: number; final?: number; title?: number }
+/** Häufigkeit jedes Platzes am Saisonende, erster Platz zuerst. In NFL und NHL ist es der Platz in der Division. */
+export interface Forecast extends Partial<Record<Stage, number>> { points: number; ranks: number[] }
 /** Playoffbaum: geschätzte Setzliste und Chance auf den Seriensieg, odds[nötige Siege][Besserer][Schlechterer] nach Platz in `order` */
 export interface Bracket { order: string[]; byes: number; wins: number[]; odds: Record<number, number[][]> }
 export interface League {

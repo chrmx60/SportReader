@@ -156,3 +156,36 @@ test('Prognose Handball: zwei Punkte je Sieg, Ergebnisse nah an den echten', () 
   assert.ok(Math.abs(total(r.map((t) => t.points)) - 264) < 1e-6);
   assert.ok(r[0].ranks[0] > 0.6);
 });
+
+/** 16 Teams, zwei Conferences zu zwei Divisionen, t0 ist das beste. */
+const split4 = (k) => ({ conferences: ['A', 'B'].map((name, c) => ({ name, divisions: [0, 1].map((d) => ({ name: `${name}${d}`, teams: Array.from({ length: k }, (_, i) => `t${4 * i + 2 * c + d}`) })) })) });
+const sumOf = (r, k) => total(Object.values(r).map((t) => t[k]));
+
+test('NFL: Division, sieben je Conference, laufende Playoffs', () => {
+  const league = { ...season(16, 0.5, split4(4)), sport: 'american', spots: { division: 1, wild: 5 }, playoffs: { wins: [1] } };
+  const r = forecast(league, { runs: 40 });
+  for (const [k, x] of [['division', 4], ['playoffs', 14], ['quarter', 8], ['semi', 4], ['final', 2], ['title', 1]]) assert.ok(Math.abs(sumOf(r, k) - x) < 0.01, k);
+  assert.equal(r.t0.ranks.length, 4);
+  // Nach der Hauptrunde: t0 hat frei und verliert sein erstes Spiel
+  const full = { ...season(16, 1, split4(4)), sport: 'american', spots: { division: 1, wild: 5 }, playoffs: { wins: [1] } };
+  assert.equal(forecast(full, { runs: 20 }).t0.quarter, 1);
+  const out = ['t1', 't4', 't5', 't8', 't9', 't12'].map((a) => ({ id: a, home: 't0', away: a, hs: 0, as: 9, roundName: 'Divisional', status: 'final', utc: '2027-01-20T18:00:00Z', goals: [], decided: null }));
+  assert.equal(forecast({ ...full, matches: [...full.matches, ...out] }, { runs: 20 }).t0.semi, 0);
+  const bowl = { ...out[0], away: 't2', roundName: 'Super Bowl' };
+  assert.equal(forecast({ ...full, matches: [...full.matches, bowl] }, { runs: 5 }), undefined);
+});
+
+test('NHL: drei je Division und zwei Wild Cards', () => {
+  const r = forecast({ ...season(24, 0.5, split4(6)), sport: 'hockey', spots: { division: 3, wild: 2 }, playoffs: { wins: [4] } }, { runs: 60 });
+  for (const [k, x] of [['division', 4], ['playoffs', 16], ['quarter', 8], ['semi', 4], ['final', 2], ['title', 1]]) assert.ok(Math.abs(sumOf(r, k) - x) < 0.01, k);
+  for (const t of Object.values(r)) assert.ok(t.playoffs >= t.quarter && t.quarter >= t.semi && t.final >= t.title);
+});
+
+test('Basketball: Play-in, kein Unentschieden, zwei Punkte je Sieg', () => {
+  const r = forecast({ ...season(18, 1), sport: 'basketball', playoffs: { playin: 10, wins: [3, 3, 3] } }, { runs: 300 });
+  assert.equal(r.t5.quarter, 1);
+  assert.equal(r.t10.quarter, 0);
+  assert.ok(r.t6.quarter > r.t9.quarter);
+  for (const [k, x] of [['quarter', 8], ['semi', 4], ['final', 2], ['title', 1]]) assert.ok(Math.abs(sumOf(r, k) - x) < 0.01, k);
+  assert.equal(r.t0.points, 68);
+});
