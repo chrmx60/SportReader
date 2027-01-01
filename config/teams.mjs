@@ -165,7 +165,7 @@ const rows = [
   ['levante', 'UD Levante', 'Levante', '#B4053F #005CA5', 'Levante UD', 'Levante'],
   ['racing-santander', 'Racing Santander', 'Santander', '#00803C #FFFFFF', 'Racing de Santander'],
   ['villarreal', 'FC Villarreal', 'Villarreal', '#FFE667 #005187', 'Villarreal CF', 'Villarreal'],
-  ['la-coruna', 'Deportivo La Coruña', 'La Coruña', '#0068B4 #FFFFFF', 'Deportivo de A Coruña|Deportivo La Coruna'],
+  ['la-coruna', 'Deportivo La Coruña', 'La Coruña', '#0068B4 #FFFFFF', 'Deportivo de A Coruña|Deportivo A Coruña|Deportivo La Coruna'],
   ['elche', 'FC Elche', 'Elche', '#FFFFFF #05642C', 'Elche CF', 'Elche'],
   ['atletico', 'Atlético Madrid', 'Atlético', '#CB3524 #272E61', 'Atletico Madrid'],
   ['malaga', 'FC Málaga', 'Málaga', '#0A77C4 #FFFFFF', 'Málaga CF|FC Malaga', 'Málaga'],
