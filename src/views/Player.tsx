@@ -1,44 +1,106 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { honours, section, sections } from '../lib/article';
 import { readBio, type Stint } from '../lib/bio';
-import { article, factsUrl, isItem, mates, person, players, resolveId, seasonsOf, useLoad, type Mate, type Player as Entry } from '../lib/lookup';
+import { article, factsUrl, isItem, mates, person, players, resolveId, sameName, seasonsOf, statIds, useLoad, type Mate, type Player as Entry } from '../lib/lookup';
 import { nationName } from '../lib/nation';
 import { merge, type Profile } from '../lib/wikidata';
-import { back, teamUrl } from '../router';
+import type { Entity } from '../lib/metrics';
+import type { League } from '../lib/types';
+import { back, playerUrl, replace } from '../router';
 import { leagueKeyOf, teamOf, useStore } from '../store';
 import { Icon } from '../ui/icons';
-import { Empty, Logo, Sheet } from '../ui/parts';
+import { Empty, Logo, Segments, Sheet } from '../ui/parts';
 import { Credit, Facts, Links, Loading, Story } from './lookup/parts';
 import { Seasons } from './lookup/Seasons';
+import { PlayerNumbers, useNumbers } from './stats/PlayerNumbers';
 import './search.css';
 
 const POS: Record<string, string> = { G: 'Tor', D: 'Abwehr', M: 'Mittelfeld', F: 'Angriff' };
+type Part = 'numbers' | 'profile';
+let lastPart: Part = 'numbers';
 const dateLong = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const age = (born: string, now = new Date()) => now.getFullYear() - Number(born.slice(0, 4)) - (now.toISOString().slice(5, 10) < born.slice(5, 10) ? 1 : 0);
 
-export function Player({ id: raw }: { id: string }) {
-  const s = useStore();
-  const found = useLoad(raw, async () => {
-    const id = await resolveId(raw);
-    const [list, profile] = await Promise.all([players().catch(() => null), person(id).catch(() => null)]);
+/** Nummer in der Statistik („verein/Name“ bei Torschützen) oder bei Wikidata. */
+function useProfile(raw: string) {
+  return useLoad(raw, async () => {
+    const list = await players().catch(() => null);
+    const [team, scorer] = raw.includes('/') ? raw.split('/') : [];
+    const id = scorer ? sameName(scorer, list?.players.filter((p) => p.team === team) ?? [])?.id : await resolveId(raw);
+    const profile = id ? await person(id).catch(() => null) : null;
     const entry = list?.players.find((p) => p.id === id);
-    if (!entry && !profile) throw new Error('unbekannt');
-    return { id, entry, profile, article: profile?.article };
+    const squad = entry && list!.players.filter((p) => p.team === entry.team);
+    const ids = new Set([raw, ...(id ? await statIds(id) : [])]);
+    if (!entry && !profile) return { id: id ?? raw, ids };
+    return { id: id!, ids, entry, squad, profile, article: profile?.article };
   });
+}
+
+/** Spieler ohne Verein in der App. Alle anderen öffnen in ihrem Verein. */
+export function Player({ id }: { id: string }) {
+  const s = useStore();
+  const found = useProfile(id);
   const d = found.data;
+  const home = d?.entry && teamOf(s, d.entry.team)?.slug;
+  useEffect(() => { if (home) replace(playerUrl(home, id)); }, [home]);
+  return (
+    <main class="page">
+      <header class="page-head"><button type="button" class="icon-button" aria-label="Zurück" onClick={back}><Icon name="back" size={22} /></button></header>
+      {found.failed || (d && !d.entry && !d.profile) ? <Empty title="Spieler nicht gefunden" /> : d && !home ? <><Head d={d} /><About d={d} /></> : <Loading />}
+    </main>
+  );
+}
+
+/** Spieler im Verein: oben wer er ist, darunter Zahlen oder Steckbrief. */
+export function PlayerPage({ id, slug, league, year }: { id: string; slug: string; league?: League; year?: string }) {
+  return league ? <Page id={id} slug={slug} league={league} year={year} /> : <Loading />;
+}
+function Page({ id, slug, league, year }: { id: string; slug: string; league: League; year?: string }) {
+  const found = useProfile(id);
+  const d = found.data;
+  const match = useMemo(() => d && ((e: Entity) => d.ids.has(e.id) || (!!d.entry && e.id.includes('/') && e.team === d.entry.team && sameName(e.name, d.squad!)?.id === d.id)), [d]);
+  const numbers = useNumbers(league, match ?? undefined, year);
+  const [chosen, setChosen] = useState<Part>(lastPart);
+  if (found.failed) return <Empty title="Spieler nicht gefunden" />;
+  if (!d || numbers === undefined) return <Loading />;
+  const known = !!d.entry || !!d.profile;
+  if (!known && !numbers) return <Empty title="Spieler nicht gefunden" />;
+  const part = !numbers ? 'profile' : !known ? 'numbers' : chosen;
+  return (
+    <>
+      <Head d={d} name={numbers?.entity.name} info={numbers?.info} />
+      {numbers && known && <Segments label="Ansicht" value={part} onChange={(p) => { lastPart = p; setChosen(p); }} options={[{ value: 'numbers', label: 'Statistik' }, { value: 'profile', label: 'Steckbrief' }]} />}
+      {part === 'numbers' ? <PlayerNumbers of={numbers!} slug={slug} league={league} year={year} /> : <div class="about"><About d={d} /></div>}
+    </>
+  );
+}
+
+type Found = NonNullable<ReturnType<typeof useProfile>['data']>;
+function Head({ d, name, info }: { d: Found; name?: string; info?: { pos: string; no: number | null; born: string } }) {
+  const pos = d.entry?.pos ?? info?.pos, no = d.entry?.no ?? info?.no, born = d.entry?.born ?? d.profile?.born ?? info?.born;
+  const title = d.entry?.name ?? d.profile?.name ?? name ?? '';
+  return (
+    <div class="person">
+      <Photo profile={d.profile} name={title} />
+      <div>
+        <h1>{title}</h1>
+        <p>{[pos && POS[pos], no && `Nummer ${no}`, born && `${age(born)} Jahre`].filter(Boolean).join(', ')}</p>
+      </div>
+    </div>
+  );
+}
+
+function About({ d }: { d: Found }) {
+  const s = useStore();
   const text = useLoad(d?.article, () => article(d!.article!));
   const old = useLoad(d && isItem(d.id) ? `m:${d.id}` : null, () => mates(d!.id));
   const seasons = useMemo(() => (text.data ? seasonsOf(text.data) : null), [text.data]);
   const live = useMemo(() => (text.data && d ? merge(d.profile ?? undefined, readBio(text.data.wiki)) : null), [text.data]);
   const [all, setAll] = useState<'mates' | 'honours' | null>(null);
 
-  const head = <header class="page-head"><button type="button" class="icon-button" aria-label="Zurück" onClick={back}><Icon name="back" size={22} /></button></header>;
-  if (!d) return <main class="page">{head}{found.failed ? <Empty title="Spieler nicht gefunden" /> : <Loading />}</main>;
-
   const { entry } = d;
   // Der Datenlauf ist höchstens eine Woche alt, der Artikel selbst ist immer neuer.
-  const profile = live ?? d.profile;
-  const team = entry && teamOf(s, entry.team);
+  const profile = live ?? d.profile ?? null;
   const hockey = s.index?.leagues.find((l) => l.key === (entry && leagueKeyOf(s, entry.team)))?.sport === 'hockey' || !!profile?.ids?.ep;
   const name = entry?.name ?? profile?.name ?? '';
   const born = entry?.born ?? profile?.born;
@@ -60,16 +122,7 @@ export function Player({ id: raw }: { id: string }) {
   const story = section(parts, /^(Karriere|Spielerkarriere|Sportliche Karriere|Werdegang|Laufbahn|Leben|Vereinskarriere)/i);
   const titles = text.data ? honours(text.data.wiki) : [];
   return (
-    <main class="page">
-      {head}
-      <div class="person">
-        <Photo profile={profile} name={name} />
-        <div>
-          <h1>{name}</h1>
-          {entry && <p>{[POS[entry.pos ?? ''], entry.no && `Nummer ${entry.no}`].filter(Boolean).join(', ')}</p>}
-        </div>
-      </div>
-      {team && <a class="row person-team" href={teamUrl(team.slug)}><Logo team={team} size={28} /><span class="name">{team.name}</span><Icon name="chevron" size={14} /></a>}
+    <>
       <Facts rows={facts} />
       <Career title="Stationen" stints={profile?.career} />
       <Career title="Nationalmannschaft" stints={profile?.national} />
@@ -99,7 +152,7 @@ export function Player({ id: raw }: { id: string }) {
           </ul>
         </Sheet>
       )}
-    </main>
+    </>
   );
 }
 
@@ -132,7 +185,7 @@ function Career({ title, stints }: { title: string; stints?: Stint[] }) {
 function MateRow({ mate: m }: { mate: Mate }) {
   const s = useStore();
   return (
-    <li><a class="row" href={`#/spieler/${m.player.id}`}>
+    <li><a class="row" href={playerUrl(m.player.team, m.player.id)}>
       <Logo team={teamOf(s, m.player.team)} size={28} />
       <span class="what"><span class="name">{m.player.name}</span><small>{m.club}, {m.from} bis {m.to}</small></span>
       <Icon name="chevron" size={14} />

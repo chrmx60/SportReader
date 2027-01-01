@@ -16,7 +16,7 @@ function App() {
   const title = route.name === 'team' ? teamOf(s, route.slug)?.name : null;
   useEffect(() => { document.title = title ?? 'SportReader'; }, [title]);
   if (!s.index && s.error) return <main class="page"><Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty></main>;
-  if (route.name === 'team') return <TeamPage key={route.slug} slug={route.slug} tab={route.tab} />;
+  if (route.name === 'team') return <TeamPage key={route.slug} route={route} />;
   if (route.name === 'search') return <Search key={route.league} league={route.league} />;
   if (route.name === 'player') return <Player key={route.id} id={route.id} />;
   if (route.name === 'facts') return <Facts key={route.id} id={route.id} />;

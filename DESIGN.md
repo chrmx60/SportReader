@@ -19,10 +19,11 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 ## 3. Farbe
 
 - Hintergrund Weiß oder Schwarz, Text in zwei Stufen, eine Akzentfarbe für Bedienbares.
-- **Die Vereinsfarbe ist der Auftritt des Vereins.** Sie füllt genau zwei Flächen: die Karte auf der Startseite und den Kopf der Vereinsansicht. Immer einfarbig, nie als Verlauf oder Randstreifen. `clubStyle()` wählt lesbare Schrift dazu.
+- **Die Vereinsfarbe ist der Auftritt des Vereins.** Sie füllt genau zwei Flächen: die Karte auf der Startseite und den Kopf des Vereins. Immer einfarbig, nie als Verlauf oder Randstreifen. `clubStyle()` wählt lesbare Schrift dazu.
 - Im Verein ist die Vereinsfarbe zugleich der Akzent, in der Helligkeit an Hell und Dunkel angepasst.
 - **Logos** stehen immer über `<Logo>`: unverzerrt, auf Farbe und im Dunkeln in einer hellen Scheibe.
-- Rot heißt live, sonst nichts. Sieg und Niederlage tragen immer auch einen Buchstaben (S, U, N).
+- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), nirgends sonst gibt es gefüllte Kapseln. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen.
+- Grün und Rot stehen nur für Sieg und Niederlage und tragen immer einen Buchstaben (S, U, N). Auf Vereinsfarbe steht nur der Buchstabe.
 - Textkontrast mindestens 4,5:1, in hell und dunkel getrennt geprüft.
 
 ## 4. Raum und Form
@@ -37,14 +38,18 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 
 - Startseite, darunter je Verein eine eigene Ansicht. Vereine werden nie in einer Ansicht gemischt.
 - Fünf Tabs nur im Verein, Symbol und ein Wort. „Zurück“ führt aus dem Verein, nicht durch die Tabs.
-- Logo und Name wandern beim Scrollen in die Leiste.
+- Nur „Aktuell“ hat den großen Kopf, er schrumpft beim Scrollen zur Leiste. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
+- **Unterseiten** (Kader, Spieler) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
+- **Seite oder Sheet:** Was man teilen, weiter antippen oder von mehreren Orten erreichen kann, ist eine Unterseite. Ein Sheet ist für Auswahl, Hinweis und einzelnen Wert.
+- Listen mit mehr als zwei Einstellungen: Umfang und Wert bleiben sichtbar, der Rest liegt hinter dem Filtersymbol. Gesetzte Filter stehen als Text daneben.
 - Suche liegt hinter der Lupe auf der Startseite, sonst nirgends.
 - Zwei bis drei gleichrangige Ansichten: `Segments`. Filter und Nebensachen: `Menu`.
-- Details öffnen als Sheet, „Fertig“ schließt.
+- „Fertig“ schließt ein Sheet, ebenso Ziehen nach unten.
 
 ## 6. Bewegung
 
 - Nur als Antwort auf eine Handlung, höchstens 420 ms, Federkurve `--spring`. Die Karte wächst zum Kopf des Vereins, Druck gibt leicht nach. Nichts blendet beim Scrollen ein.
+- Unterseiten schieben sich von rechts herein und dorthin zurück.
 - „Bewegung reduzieren“ schaltet alles ab.
 
 ## 7. Sprache
@@ -52,6 +57,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - Kurz, deutsch, aus Fansicht verständlich. „Nächstes Spiel“, nicht „Upcoming Match“.
 - Zeiten so, wie man sie sagt: Heute, Morgen, Sa. 2. Jan.
 - **Keine Erklärtexte.** Wie etwas berechnet wird, woher es kommt oder wann es geladen wurde, steht nicht da. Ist es wirklich wichtig und nicht offensichtlich (Punktabzug, Auf- und Abstieg), kommt es hinter `<Info>`, höchstens eines pro Abschnitt.
+- **Laden:** Bekanntes steht sofort da, aus dem Speicher des Geräts. Sonst halten ruhige Flächen in der späteren Größe den Platz. Erst nach einer halben Sekunde erscheint „Lädt …“. Nie der leere Zustand, solange noch geladen wird.
 - Fehler nennen Ursache und nächsten Schritt.
 
 ## 8. Das kommt nicht vor
@@ -80,7 +86,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 
 ## 10. Bausteine
 
-Aus `src/ui/parts.tsx`, nicht nachbauen: `Logo`, `Info`, `Sheet`, `Segments`, `Menu`, `MatchRow`, `Duel`, `Result`, `Empty`. Klassen: `.list` mit `.row`, `.icon-button`, `.text-button`, `.big-button`. Eigene Stile je Bereich in `src/views/<bereich>.css`.
+Aus `src/ui/parts.tsx`, nicht nachbauen: `Logo`, `Info`, `Sheet`, `Segments`, `Menu`, `MatchRow`, `Duel`, `Result`, `Live`, `Empty`. Klassen: `.list` mit `.row`, `.icon-button`, `.text-button`, `.big-button`. Eigene Stile je Bereich in `src/views/<bereich>.css`.
 
 ## Quellen
 

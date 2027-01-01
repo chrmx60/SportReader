@@ -37,6 +37,20 @@ export const factsUrl = (title: string) => `#/fakten/${encodeURIComponent(title.
 /** Die Statistik verlinkt mit eigenen IDs, die hier übersetzt werden. */
 export const resolveId = async (id: string) => (isItem(id) ? id : (await file<Record<string, string>>('ids.json').catch(() => ({} as Record<string, string>)))[id] ?? id);
 
+/** Umgekehrt: unter welchen IDs der Spieler in der Statistik steht. */
+export const statIds = async (item: string) => Object.entries(await file<Record<string, string>>('ids.json').catch(() => ({} as Record<string, string>))).flatMap(([id, x]) => (x === item ? [id] : []));
+
+const plain = (n: string) => n.normalize('NFD').replace(/[^a-zA-Z ]/g, '').toLowerCase().trim();
+/** Torschützen heißen in den Ergebnisdaten mal „Haugen“, mal „Kevin Volland“. Nur eindeutige Treffer zählen. */
+export function sameName(name: string, all: Player[]): Player | undefined {
+  const n = plain(name);
+  const hits = all.filter((p) => plain(p.name) === n);
+  if (hits.length) return hits[0];
+  const last = n.split(' ').at(-1)!;
+  const near = all.filter((p) => plain(p.name).split(' ').at(-1) === last);
+  return near.length === 1 && (!n.includes(' ') || plain(near[0].name)[0] === n[0]) ? near[0] : undefined;
+}
+
 const api = (host: string, params: Record<string, string>) =>
   json(`https://${host}/w/api.php?${new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params })}`);
 const sparql = async (query: string): Promise<Row[]> => {
