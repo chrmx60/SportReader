@@ -1,0 +1,9 @@
+/** Artikel der Vereine in der deutschsprachigen Wikipedia, falls sie anders heißen als in teams.mjs. */
+export const articles = {
+  'aev': 'Augsburger Panther', 'bremerhaven': 'Fischtown Pinguins Bremerhaven', 'landsberg': 'TSV Landsberg', 'ansbach': 'SpVgg Ansbach 09',
+  'gak': 'Grazer AK', 'bremen': 'Werder Bremen', 'bielefeld': 'Arminia Bielefeld', 'dresden': 'Dynamo Dresden', 'ried': 'SV Ried',
+};
+/** Zweite Mannschaften stehen im Artikel des Vereins. */
+export const second = { 'nuernberg-ii': '1. FC Nürnberg', 'augsburg-ii': 'FC Augsburg', 'fc-bayern-ii': 'FC Bayern München', 'fuerth-ii': 'SpVgg Greuther Fürth', 'hoffenheim-ii': 'TSG 1899 Hoffenheim', 'stuttgart-ii': 'VfB Stuttgart' };
+/** Im Eishockey kommt der Kader aus einer Vorlage statt aus dem Artikel. */
+export const templates = (title) => ['der', 'des', 'von'].map((w) => `Vorlage:Navigationsleiste Kader ${w} ${title}`);
