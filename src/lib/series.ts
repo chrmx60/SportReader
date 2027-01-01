@@ -46,7 +46,9 @@ export interface SeriesEvent {
 }
 export interface RankingRow { rank: number; name: string; sub?: string; points: number; /** statt der Punkte, etwa der Rückstand */ value?: string }
 export interface Ranking { name: string; season: number | string; /** Stichtag einer Weltrangliste, sonst gilt die Saison */ date?: string; /** Nachkommastellen */ digits?: number; /** gehört auf die erste Seite, sonst nur die erste */ lead?: boolean; rows: RankingRow[] }
-export interface Series { key: string; updatedAt: string; events: SeriesEvent[]; rankings: Ranking[]; cup?: Cup }
+/** Chancen auf den Endstand einer Wertung, je Ziel in `goals` eine Zahl in `chances` */
+export interface Outlook { name: string; goals: string[]; /** Rennen, die noch kommen */ left: number; rows: { name: string; sub?: string; points: number; chances: number[] }[] }
+export interface Series { key: string; updatedAt: string; events: SeriesEvent[]; rankings: Ranking[]; forecast?: Outlook[]; cup?: Cup }
 
 export interface ResultRow { pos: number | null; name: string; sub?: string; value?: string }
 /** Ergebnisse eines Termins, das wichtigste zuerst */

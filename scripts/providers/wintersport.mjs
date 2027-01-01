@@ -10,6 +10,7 @@ import { pages } from '../lib/wiki.mjs';
 import { nation, plain, tables } from '../lib/wikitable.mjs';
 
 const HOUR = 36e5;
+const RULES = 2; // hochzählen, wenn mehr gelesen wird als bisher: Dann lädt der nächste Lauf sofort neu
 /** Kurze Namen, wo der amtliche zu lang ist oder fehlt */
 const LAND = { AND: 'Andorra', BIH: 'Bosnien-Herzegowina', GBR: 'Großbritannien', MCO: 'Monaco', MDA: 'Moldau', MON: 'Monaco', USA: 'USA' };
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
@@ -136,9 +137,27 @@ const off = (cells) => cells.some((c) => /abgesagt|gestrichen/i.test(c?.text ?? 
 const host = (text, season) => new RegExp(`weltmeisterschaften ${season + 1}[^\\]]*\\]\\]\\s+i[nm]\\s+(?:\\S+\\s+)?\\[\\[(?:[^\\]|]*\\|)?([^\\]|]+)`, 'i').exec(text)?.[1];
 
 /* ---------- Skispringen ---------- */
+/** Plätze je Springen und Gesamtstand der Männer aus dem polnischen Artikel */
+export function polish(list) {
+  const name = (raw) => { const m = /\{\{sortname\|([^|}]+)\|([^|}]+)/.exec(raw); return m ? `${m[1]} ${m[2]}` : person(plain(raw)); };
+  const grid = list.find((t) => t.path.includes('Statystyki indywidualne') && t.rows.length > 40);
+  const head = grid?.rows.findIndex((r) => /Zawodnik/.test(r[0]?.text)) ?? -1;
+  const races = (grid?.rows[head] ?? []).slice(1).map(() => []);
+  let from;
+  for (const r of head < 0 ? [] : grid.rows.slice(head + 1)) {
+    const flag = /\{\{reprezentacja\|([A-Z]{3})/.exec(r[0].raw)?.[1];
+    if (flag) { from = LAND[flag] ?? countryOf(flag)?.name; continue; }
+    races.forEach((rows, i) => { const pos = /^\d+$/.test(r[i + 1]?.text ?? '') ? Number(r[i + 1].text) : null; if (pos) rows.push({ pos, name: name(r[0].raw), sub: from, value: undefined }); });
+  }
+  const table = list.find((t) => t.path.includes('Klasyfikacja indywidualna') && t.rows.length > 10);
+  const total = (table?.rows ?? []).map((r) => ({ name: name(r[1]?.raw ?? ''), sub: country((r[2]?.raw ?? '').replace('flaga|', '')), points: number(r.at(-1).text) })).filter((r) => r.points && r.name);
+  total.forEach((r, i) => { r.rank = i && total[i - 1].points === r.points ? total[i - 1].rank : i + 1; });
+  return { lists: races.filter((r) => r.length > 3).map((r) => r.sort((a, b) => a.pos - b.pos)), total };
+}
+
 const jumping = {
-  titles: (y) => ({ de: [`Skisprung-Weltcup ${y}`, `Vierschanzentournee ${y}`, `Nordische Skiweltmeisterschaften ${Number(y.slice(0, 4)) + 1}`], en: [`${y.slice(0, 4)}–${y.slice(5)} FIS Ski Jumping World Cup`] }),
-  read([cup, tour, worlds, en], season) {
+  titles: (y) => ({ de: [`Skisprung-Weltcup ${y}`, `Vierschanzentournee ${y}`, `Nordische Skiweltmeisterschaften ${Number(y.slice(0, 4)) + 1}`], en: [`${y.slice(0, 4)}–${y.slice(5)} FIS Ski Jumping World Cup`], pl: [`Puchar Świata w skokach narciarskich ${y.slice(0, 4)}/${Number(y.slice(0, 4)) + 1}`] }),
+  read([cup, tour, worlds, en, pl = []], season) {
     const events = [];
     for (const t of cup.filter((x) => /^(Datum)$/.test(x.rows[0]?.[0]?.text))) {
       const group = t.path.includes('Männer') ? 'Männer' : t.path.includes('Frauen') ? 'Frauen' : t.path.includes('Mixed') ? 'Mixed' : null;
@@ -168,13 +187,16 @@ const jumping = {
     for (const g of ['Männer', 'Frauen']) {
       lists[g].push(...under(cup, g, 'Einzelergebnisse').flatMap((t) => columns(t)), ...joined(under(tour, g, 'Austragungsorte')));
     }
+    // Alle Plätze der Männer führt nur die polnische Wikipedia, nach Ländern geordnet.
+    const men = polish(pl);
+    lists.Männer.push(...men.lists);
     const rank = (g, path, ...more) => newest([...under(en, g === 'Männer' ? /^Men's Individual/ : /^Women's Individual/, path).map((t) => standings(t)), ...more]);
     const nations = (g) => { const parts = under(cup, g, 'Wertungen').map((t) => standings(t)); return newest([parts.flat().sort((a, b) => b.points - a.points).map((r, i) => ({ ...r, rank: i + 1 })), rank(g, 'Nations Cup')]); };
     const sexes = ['Männer', 'Frauen'];
     return {
       events, lists,
       rankings: [
-        ...sexes.map((g) => ({ name: `Gesamtweltcup ${g}`, lead: true, rows: rank(g, 'Overall', ...under(cup, g, 'Einzelergebnisse').map((t) => standings(t))) })),
+        ...sexes.map((g) => ({ name: `Gesamtweltcup ${g}`, lead: true, rows: rank(g, 'Overall', ...under(cup, g, 'Einzelergebnisse').map((t) => standings(t)), ...(g === 'Männer' ? [men.total] : [])) })),
         ...sexes.map((g) => ({ name: `Vierschanzentournee ${g}`, rows: rank(g, 'Four Hills Tournament', ...under(tour, g).filter((t) => t.rows[0].length === 3 && !t.path.some((h) => /Gesamtweltcup/.test(h))).map((t) => standings(t))) })),
         ...sexes.map((g) => ({ name: `Skifliegen ${g}`, rows: rank(g, 'Ski flying') })),
         ...sexes.map((g) => ({ name: `Nationen ${g}`, rows: nations(g) })),
@@ -323,13 +345,15 @@ export function wait(events, now) {
 
 export async function load(cfg, { previous, state, detail, now }) {
   const before = { events: previous?.events ?? [], rankings: previous?.rankings ?? [], details: new Map(), state };
-  if (now - (state.at ?? 0) < wait(before.events, now)) return before;
+  if (state.rules === RULES && now - (state.at ?? 0) < wait(before.events, now)) return before;
   const d = new Date(now);
   const year = d.getUTCFullYear() - (d.getUTCMonth() < 6 ? 1 : 0);
   const season = async (y) => {
-    const { de, en = [] } = SPORTS[cfg.key].titles(`${y}/${pad((y + 1) % 100)}`);
+    const { de, en = [], pl = [] } = SPORTS[cfg.key].titles(`${y}/${pad((y + 1) % 100)}`);
     const a = await pages(de), b = en.length ? await pages(en, { lang: 'en' }) : new Map();
-    return parse(cfg.key, y, [...de.map((t) => a.get(t)?.text), ...en.map((t) => b.get(t)?.text)]);
+    // Fehlt dieser Artikel, bleibt es bei den Männern beim Podest.
+    const c = pl.length ? await pages(pl, { lang: 'pl' }).catch(() => new Map()) : new Map();
+    return parse(cfg.key, y, [...de.map((t) => a.get(t)?.text), ...en.map((t) => b.get(t)?.text), ...pl.map((t) => c.get(t)?.text)]);
   };
   let result = await season(year);
   const fresh = result.events.some((e) => e.top);
@@ -341,5 +365,5 @@ export async function load(cfg, { previous, state, detail, now }) {
   if (fresh) for (const r of before.rankings) if (r.season === result.rankings[0]?.season && !result.rankings.some((x) => x.name === r.name)) result.rankings.push(r);
   const details = new Map();
   for (const [id, file] of result.details) if (JSON.stringify(await detail(id)) !== JSON.stringify(file)) details.set(id, file);
-  return { events: result.events, rankings: result.rankings, details, state: { at: now } };
+  return { events: result.events, rankings: result.rankings, details, state: { at: now, rules: RULES } };
 }

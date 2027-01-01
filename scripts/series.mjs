@@ -10,6 +10,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { cupCalendar, seriesCalendar } from './lib/calendar.mjs';
+import { seriesForecast } from './lib/seriescast.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { sourceList } from './lib/sources.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
@@ -22,6 +23,15 @@ const write = (f, d) => writeFile(`${OUT}/${f}`, JSON.stringify(d));
 const only = process.argv[2];
 const all = JSON.parse(await readFile('config/series.json', 'utf8')).filter((c) => !only || c.key === only);
 
+/** Neu gerechnet wird nur, wenn sich Termine, Stände oder Ergebnisse geändert haben. */
+async function outlook(cfg, dir, events, rankings, previous, changed) {
+  if (!changed && previous?.forecast && JSON.stringify([events, rankings]) === JSON.stringify([previous.events, previous.rankings])) return previous.forecast;
+  const files = new Map();
+  for (const e of events) if (e.top) { const f = await read(`${dir}/${e.id}.json`); if (f) files.set(e.id, f); }
+  const list = seriesForecast(cfg.key, { events, rankings }, files);
+  return list.length ? list : undefined;
+}
+
 async function results(cfg) {
   const { load } = await import(`./providers/${cfg.provider}.mjs`);
   const dir = `sport/${cfg.key}`;
@@ -33,7 +43,8 @@ async function results(cfg) {
     max: Number(process.env.SERIES_MAX ?? 6), // Ergebnisse pro Lauf, der Rest folgt beim nächsten
   });
   for (const [id, file] of details) await write(`${dir}/${id}.json`, file);
-  await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings, cup });
+  const forecast = await outlook(cfg, dir, events, rankings, previous, details.size > 0);
+  await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings, cup, forecast });
   await write(`${dir}/_state.json`, state);
   await mkdir(`${OUT}/kalender`, { recursive: true });
   await writeFile(`${OUT}/kalender/${cfg.key}.ics`, cup ? cupCalendar(cfg, cup) : seriesCalendar(cfg, events));

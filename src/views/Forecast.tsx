@@ -11,7 +11,7 @@ import './forecast.css';
 const chance = (f: Values, t: Target) => (t.stage ? f[t.stage] ?? 0 : f.ranks.slice((t.from ?? 1) - 1, t.to).reduce((a, b) => a + b, 0));
 const allowed = (team: Team, t: Target) => t.reserves !== false || !/ II$/.test(team.name);
 /** Nie 0 oder 100 %, solange gespielt wird: Genauer ist eine Schätzung nicht. */
-const percent = (p: number) => (p < 0.01 ? '< 1 %' : p > 0.99 ? '> 99 %' : `${num(p * 100, 0)} %`);
+export const percent = (p: number) => (p < 0.01 ? '< 1 %' : p > 0.99 ? '> 99 %' : `${num(p * 100, 0)} %`);
 
 /** Häufigkeit jedes Platzes am Saisonende. */
 function Places({ values, league }: { values: Values; league: League }) {
