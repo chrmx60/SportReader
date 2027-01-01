@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Forecast as Values, League, Target, Team } from '../lib/types';
 import { num } from '../lib/format';
 import { teamUrl } from '../router';
+import { useStore } from '../store';
 import { Info, Logo, Menu } from '../ui/parts';
 import { PlayoffTree } from './PlayoffTree';
 import type { ViewProps } from './Team';
@@ -41,6 +42,7 @@ function Places({ values, league }: { values: Values; league: League }) {
 }
 
 export function Forecast({ slug, league }: Pick<ViewProps, 'slug' | 'league'>) {
+  const { followed } = useStore();
   const goals = league.goals ?? [];
   const [which, setWhich] = useState('0');
   const all = league.forecast!;
@@ -73,7 +75,7 @@ export function Forecast({ slug, league }: Pick<ViewProps, 'slug' | 'league'>) {
           <thead><tr><th scope="col"><span class="sr">Verein</span></th><th scope="col"><abbr title="Punkte am Saisonende, geschätzt">Pkt</abbr></th><th scope="col">Chance</th></tr></thead>
           <tbody>
             {rows.map(({ team, points, p }) => (
-              <tr key={team.slug} class={team.slug === slug ? 'own' : ''}>
+              <tr key={team.slug} class={(slug ? team.slug === slug : followed.includes(team.slug)) ? 'own' : ''}>
                 <th scope="row"><a class="club" href={teamUrl(team.slug)}><Logo team={team} size={28} /><span class="name">{team.short}</span></a></th>
                 <td>{points}</td><td class="points">{percent(p)}</td>
               </tr>

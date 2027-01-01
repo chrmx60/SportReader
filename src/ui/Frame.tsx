@@ -4,6 +4,7 @@ import { clubStyle } from '../lib/club';
 import { back, switchTab } from '../router';
 import { toggle, useStore } from '../store';
 import { Icon, type IconName } from './icons';
+import { Pull } from './Pull';
 
 export interface FrameTab { id: string; label: string; icon: IconName; url: string }
 interface Props {
@@ -18,13 +19,17 @@ interface Props {
   /** eine Unterseite ist offen; `titled`, wenn sie selbst eine Überschrift der Ebene 1 hat */
   inner?: boolean;
   titled?: boolean;
+  /** Zeitpunkt der Daten */
+  at?: string;
+  /** was Ziehen zusätzlich lädt */
+  also?: () => Promise<unknown>;
   tabs: FrameTab[];
   tab: string;
   children: ComponentChildren;
 }
 
 /** Kopf und Tabbar für alles, dem man folgen kann: Vereine und Sportarten. */
-export function Frame({ slug, name, short, sub, colors, logo, big, inner, titled, tabs, tab, children }: Props) {
+export function Frame({ slug, name, short, sub, colors, logo, big, inner, titled, at, also, tabs, tab, children }: Props) {
   const followed = useStore().followed.includes(slug);
   const hero = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -44,6 +49,7 @@ export function Frame({ slug, name, short, sub, colors, logo, big, inner, titled
           {followed ? <span class="icon-button" /> : <button type="button" class="icon-button" aria-label={`${name} hinzufügen`} onClick={() => toggle(slug)}><Icon name="plus" size={22} /></button>}
         </div>
       </header>
+      <Pull at={at} also={also} />
       {big ? (
         <div class="club-hero" ref={hero}>
           <div class="club-id">

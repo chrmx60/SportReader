@@ -1,0 +1,12 @@
+/* Ziehen zum Aktualisieren: schiebt den Inhalt nach unten, die Leiste im Verein bleibt stehen */
+.pull { height: 0; overflow: hidden; position: relative; color: var(--secondary); transition: height 0.35s var(--spring); }
+.pull > div { position: absolute; inset: auto 0 0; height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.882rem; }
+.pull line { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; opacity: clamp(0, var(--pulled, 0) * 8 - var(--i), 1); }
+.pull.load svg { animation: spin 0.8s steps(8) infinite; }
+.pull.load line { opacity: calc(0.25 + var(--i) * 0.107); }
+.pull:is(.done, .failed) svg { display: none; }
+@keyframes spin { to { rotate: 360deg; } }
+/* Ohne Leiste liegt die Anzeige unter der Uhr des Telefons */
+.pull:not(.team .pull) { overflow: visible; }
+.pull:not(.team .pull) > div { bottom: calc(-1 * env(safe-area-inset-top)); opacity: var(--pulled, 0); }
+.team:has(.club-hero) .pull { background: var(--club); color: var(--on-club); }

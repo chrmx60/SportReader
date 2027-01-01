@@ -3,7 +3,8 @@ import { flushSync } from 'preact/compat';
 
 /*
  * #/                     Startseite
- * #/suche, #/suche/del   Nachschlagen
+ * #/sportart/<name>      alle Wettbewerbe einer Sportart
+ * #/liga/<kürzel>        Tabelle und Spiele einer Liga
  * #/spieler/<id>         Spielerprofil
  * #/fakten/<id>          Kader und Steckbrief, id = unser Kürzel oder Wikidata-Nummer
  * #/<verein>/kader         Unterseiten im Verein: Kopf und Tabs bleiben stehen
@@ -21,7 +22,8 @@ export const SPORT_TABS = ['aktuell', 'kalender', 'wertung', 'news'] as const;
 export type SportTab = (typeof SPORT_TABS)[number];
 export type Route =
   | { name: 'home' }
-  | { name: 'search'; league?: string }
+  | { name: 'discipline'; id: string }
+  | { name: 'league'; id: string }
   | { name: 'player'; id: string }
   | { name: 'facts'; id: string }
   | { name: 'sport'; slug: string; tab?: SportTab; sub?: 'termin'; id?: string }
@@ -30,7 +32,10 @@ export type Route =
 export function parse(hash: string): Route {
   const [a, b, c, d] = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (!a) return { name: 'home' };
-  if (a === 'suche') return { name: 'search', league: b || undefined };
+  // Frühere Adresse der Suche, die jetzt auf der Startseite steht.
+  if (a === 'suche') return b && b !== 'weitere' ? { name: 'league', id: b } : { name: 'home' };
+  if (a === 'sportart' && b) return { name: 'discipline', id: b };
+  if (a === 'liga' && b) return { name: 'league', id: b };
   if (a === 'spieler' && b) return { name: 'player', id: b };
   if (a === 'fakten' && b) return { name: 'facts', id: b };
   // Adressen der ersten Fassung (#tabelle) führen zur Startseite.
@@ -44,6 +49,7 @@ export function parse(hash: string): Route {
   return { name: 'team', slug: a, tab: TAB_IDS.includes(b as Tab) ? (b as Tab) : 'aktuell' };
 }
 export const teamUrl = (slug: string, tab: Tab | 'kader' = 'aktuell') => `#/${slug}/${tab}`;
+export const leagueUrl = (key: string) => `#/liga/${key}`;
 export const sportUrl = (slug: string, tab: SportTab = 'aktuell') => `#/sport/${slug}/${tab}`;
 export const eventUrl = (slug: string, id: string) => `#/sport/${slug}/termin/${encodeURIComponent(id)}`;
 export const gameUrl = (slug: string, id: string) => `#/${slug}/spiel/${id}`;
@@ -74,8 +80,8 @@ export function back() {
   else { pops = true; location.hash = '#/'; }
 }
 
-const morph = (slug: string, on: boolean) =>
-  document.querySelector(`[data-club="${CSS.escape(slug)}"]`)?.classList.toggle('morph', on);
+const cardOf = (slug: string) => document.querySelector(`[data-club="${CSS.escape(slug)}"]`);
+const morph = (slug: string, on: boolean) => cardOf(slug)?.classList.toggle('morph', on);
 
 /** Was Kopf und Tabbar hat: ein Verein oder eine Sportart. */
 const placeOf = (r: Route) => (r.name === 'team' || r.name === 'sport' ? r : null);
@@ -114,13 +120,15 @@ export function useRoute(): Route {
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (e as any).hasUAVisualTransition;
       if (!document.startViewTransition || still) { apply(); return; }
 
-      const opening = from.name === 'home' && into ? into.slug : null;
+      const opening = from.name === 'home' && into && cardOf(into.slug) ? into.slug : null;
       const closing = out && to.name === 'home' ? out.slug : null;
       const tabs = same && !out.sub && !into.sub;
       document.documentElement.dataset.nav = opening ? 'open' : closing ? 'close' : tabs ? 'tab' : replaced ? 'swap' : backwards ? 'pop' : 'push';
       if (opening) morph(opening, true);
       const t = document.startViewTransition(async () => {
         await apply();
+        // Ohne Karte, etwa bei offener Suche, schiebt sich die Ansicht einfach weg.
+        if (closing && !cardOf(closing)) document.documentElement.dataset.nav = 'pop';
         if (closing) morph(closing, true);
       });
       t.ready.catch(() => {}); // abgebrochen, z. B. beim Drehen des Geräts

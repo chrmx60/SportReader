@@ -45,7 +45,7 @@ export function SportPage({ route }: { route: Route & { name: 'sport' } }) {
   const { view: View } = list.find((t) => t.id === tab)!;
   return (
     <Frame slug={slug} name={info.name} short={info.short} colors={info.colors} logo={(size) => <Logo slug={slug} size={size} />} sub={info.sport === info.name ? '' : info.sport}
-      big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={list.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
+      at={series?.updatedAt} big={tab === 'aktuell' && !sub} inner={!!sub} titled={!!sub} tab={tab} tabs={list.map((t) => ({ ...t, url: sportUrl(slug, t.id) }))}>
       {series && (series.cup || !info.cup) ? (sub && id ? (series.cup ? <CupMatch key={id} id={id} slug={slug} cup={series.cup} /> : <EventPage key={id} id={id} slug={slug} series={series} />) : <View key={tab} slug={slug} info={info} series={series} />)
         : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}
     </Frame>

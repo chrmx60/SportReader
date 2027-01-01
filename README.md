@@ -16,7 +16,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
 - **Prognose**: `scripts/lib/forecast.mjs` schätzt die Stärke jedes Vereins aus den Ergebnissen der laufenden Saison, in der DEL auch aus Schüssen, und spielt den Rest der Saison 10.000-mal durch. Ziele je Liga stehen als `goals` in `config/leagues.json`, das Format der Playoffs als `playoffs`. Laufende Serien zählen mit. Den Playoffbaum setzt die App selbst zusammen (`src/lib/bracket.ts`), die Chancen je Paarung liefert der Datenlauf. Mehr braucht eine neue Liga nicht, eine neue Sportart nur einen Eintrag in `MODEL`. `npm run backtest` prüft das Verfahren an früheren Saisons.
 - **Kalender-Abo**: Der Datenlauf schreibt je Verein `kalender/<verein>.ics` auf den Zweig `data`. Ändert sich der Spielplan, veröffentlicht er die App neu, denn nur GitHub Pages liefert die Dateien mit dem richtigen Typ aus.
-- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/sport/<kürzel>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/suche`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
+- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/sport/<kürzel>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/sportart/<name>`, `#/liga/<kürzel>`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
 - **Logos**: Dateinamen in `config/logos.json`, geladen von TheSportsDB. Sie gehören den Vereinen.
 - **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
 

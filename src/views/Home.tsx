@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useDeferredValue } from 'preact/compat';
+import { useRef, useState } from 'preact/hooks';
+import { catalog } from '../lib/catalog';
 import { clubStyle } from '../lib/club';
 import { day, span, surname, time } from '../lib/format';
 import type { Cup, Match } from '../lib/types';
@@ -10,6 +12,10 @@ import { sportUrl, teamUrl } from '../router';
 import { competitionsOf, leagueOf, shareUrl, teamOf, toggle, useStore } from '../store';
 import { Icon } from '../ui/icons';
 import { Info, isLive, Live, Logo } from '../ui/parts';
+import { recent, Recents, Results } from './search/Results';
+
+// Beim Zurückkehren aus einem Treffer steht die Suche noch da.
+let last: string | null = null;
 
 function Card({ slug, editing }: { slug: string; editing: boolean }) {
   const s = useStore();
@@ -108,15 +114,28 @@ export function Home() {
     } catch { /* abgebrochen */ }
   };
   const on = editing && s.followed.length > 0;
+  /** null: Suche zu */
+  const [query, setQuery] = useState(last);
+  const field = useRef<HTMLInputElement>(null);
+  const search = (q: string | null) => { last = q; setQuery(q); };
+  const q = useDeferredValue(query?.trim() ?? '');
+  const seen = query != null && !q ? recent() : [];
   return (
     <main class="page home">
       <header class="home-head">
-        <h1>Favoriten</h1>
-        {s.followed.length > 0 && <button type="button" class="text-button" onClick={() => setEditing(!editing)}>{on ? 'Fertig' : 'Bearbeiten'}</button>}
-        <a class="icon-button" href="#/suche" aria-label="Suchen"><Icon name="search" size={22} /></a>
+        <h1>{query == null ? 'Favoriten' : 'Suche'}</h1>
+        {query == null && s.followed.length > 0 && <button type="button" class="text-button" onClick={() => setEditing(!editing)}>{on ? 'Fertig' : 'Bearbeiten'}</button>}
       </header>
-      <ul class={`clubs${on ? ' editing' : ''}`}>{s.followed.map((x) => (seriesOf(x) ? <SeriesCard key={x} slug={x} editing={on} /> : <Card key={x} slug={x} editing={on} />))}</ul>
-      <a class="add-club" href="#/suche"><Icon name="plus" size={18} />Hinzufügen</a>
+      <form class="finder" role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
+        <label><Icon name="search" size={18} />
+          <input ref={field} type="search" enterkeyhint="search" placeholder="Verein, Liga oder Spieler" aria-label="Verein, Liga, Sportart oder Spieler suchen" autocomplete="off" autocorrect="off" spellcheck={false}
+            value={query ?? ''} onFocus={() => query == null && search('')} onInput={(e) => search(e.currentTarget.value)} /></label>
+        {query != null && <button type="button" class="text-button" onClick={() => { search(null); field.current?.blur(); }}>Abbrechen</button>}
+      </form>
+      {q ? <Results q={q} /> : seen.length > 0 ? <Recents list={seen} /> : <>
+      <nav class="sports" aria-label="Sportarten"><ul>{catalog(s.index, s.followed).map((x) => <li key={x.id}><a href={x.url}>{x.name}</a></li>)}</ul></nav>
+      <ul class={`clubs${on ? ' editing' : ''}${s.followed.length > 4 ? ' compact' : ''}`}>{s.followed.map((x) => (seriesOf(x) ? <SeriesCard key={x} slug={x} editing={on} /> : <Card key={x} slug={x} editing={on} />))}</ul>
+      {(on || !s.followed.length) && <button type="button" class="add-club" onClick={() => { setEditing(false); field.current?.focus(); }}><Icon name="plus" size={18} />Hinzufügen</button>}
       <footer class="home-foot">
         {on && <button type="button" class="text-button" onClick={share}>{copied ? 'Link kopiert' : 'Auswahl teilen'}</button>}
         <Info title="Quellen">
@@ -129,6 +148,7 @@ export function Home() {
           <p>Logos gehören den jeweiligen Vereinen und Veranstaltern.</p>
         </Info>
       </footer>
+      </>}
     </main>
   );
 }

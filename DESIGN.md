@@ -37,7 +37,9 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 
 ## 5. Navigation
 
-- Startseite mit den Favoriten, darunter je Verein eine eigene Ansicht. Vereine werden nie in einer Ansicht gemischt.
+- Startseite von oben: Suchfeld, Sportarten, Favoriten. Jeder Verein hat eine eigene Ansicht. Ab fünf Favoriten werden die Karten flacher und zeigen nur noch das laufende oder nächste Spiel.
+- **Sportarten** sind eine wischbare Zeile aus Text in der Akzentfarbe, die der Favoriten zuerst. Eine Sportart listet ihre Wettbewerbe. Gibt es nur einen, öffnet er sich direkt.
+- **Liga** (`#/liga/…`) ist neutral: schmale Leiste ohne Vereinsfarbe und ohne Tabbar, `Segments` für Tabelle, Prognose und Spiele, Favoriten in der Tabelle markiert. Die Spiele beginnen mit dem Spieltag, der zeitlich am nächsten liegt.
 - Fünf Tabs nur im Verein, Symbol und ein Wort. Tabs zählen nicht als Schritt: „Zurück“ führt von einem Tab zur Ansicht davor, meist zur Startseite.
 - Nur „Aktuell“ hat den großen Kopf, er schrumpft beim Scrollen zur Leiste. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
 - **Unterseiten** (Kader, Spieler, Spiel) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
@@ -45,7 +47,8 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - Listen mit mehr als zwei Einstellungen: Umfang und Wert bleiben sichtbar, der Rest liegt hinter dem Filtersymbol. Gesetzte Filter stehen als Text daneben.
 - **Sport ohne Vereine** (Formel 1, MotoGP, Radsport, Wintersport, Tennis, Golf) sieht aus wie ein Verein: gleiche Karte, gleicher Kopf, gleiche Tabbar (`<Frame>`), mit Aktuell, Kalender, Wertung und News. Ein Rennen oder Turnier ist eine Unterseite wie ein Spiel. Wo ein Termin genau ein Wettbewerb ist, zeigt „Aktuell“ die nächsten vier und die letzten vier. Bei Tennis und Golf zeigt die Karte auf der Startseite nur die großen Turniere. Ein Tennisturnier hat zwei Ansichten: Turnierbaum und Begegnungen. Ohne Logo steht ein Symbol (`icon`) in der hellen Scheibe. Jeder sieht nur, was er zu den Favoriten nimmt.
 - **Turniere** (`cup`) sehen ebenso aus, mit Aktuell, Spiele, Turnier und News. Der Turnierbaum beginnt spätestens mit dem Achtelfinale und zeigt je nach Platz Logo, Kürzel oder Namen. Ein Duell führt zum Spiel. Was noch offen ist, bleibt leer oder nennt den Gruppenplatz.
-- Suche liegt hinter der Lupe auf der Startseite, sonst nirgends. Ohne Eingabe zeigt sie alles nach Sportart.
+- **Suche** ist das Feld auf der Startseite, sonst nirgends. Es bleibt beim Antippen stehen, die Treffer ersetzen den Inhalt darunter, „Abbrechen“ führt zurück. Der beste Treffer beantwortet die Frage gleich selbst: Platz, nächstes und letztes Spiel. Alle anderen Vereine zeigen Platz und Liga. Ohne Eingabe stehen dort die letzten fünf geöffneten Treffer.
+- **Ziehen am oberen Rand** lädt in jeder Ansicht neu (`<Pull>`). Nur dabei steht da, wie alt die Daten sind, denn Ziehen holt den letzten Datenlauf und laufende Spiele, nicht mehr.
 - Zwei bis drei gleichrangige Ansichten: `Segments`. Filter und Nebensachen: `Menu`.
 - „Fertig“ schließt ein Sheet, ebenso Ziehen nach unten.
 
@@ -71,13 +74,13 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 | Raster aus gleichen Kacheln mit Icon, Zahl und Label | Liste mit Zeilen |
 | Alles in abgerundeten Kästen, Kästen in Kästen | Haarlinien und Abstand |
 | Farbiger Streifen am linken Rand | nichts |
-| Pillen, Badges und Punkte ohne Information | weglassen |
+| Pillen, Badges und Punkte ohne Information, auch um Sportarten | weglassen |
 | Kleine gesperrte Versalien über Überschriften | eine Überschrift |
 | Emojis oder Funkelsterne als Icons | ein Iconsatz, eine Strichstärke |
 | Einblenden beim Scrollen, Hüpfen, Zoomen bei Hover | ruhige Oberfläche |
 | Begrüßungen, Werbetexte, Erklärungen zur Oberfläche | Inhalt |
 | Beispielzahlen, falsche Live-Anzeigen | echter Stand oder nichts |
-| Fußnoten, „Stand: 14:03 Uhr“, „Berechnet aus …“ | weglassen oder `<Info>` |
+| Fußnoten, „Stand: 14:03 Uhr“, „Berechnet aus …“ | weglassen oder `<Info>`, Alter der Daten nur beim Ziehen |
 
 ## 9. Prüfung vor jeder Veröffentlichung
 

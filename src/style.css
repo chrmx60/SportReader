@@ -95,10 +95,27 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 .logo.white-logo { background: #111 !important; border-radius: 50%; }
 
 /* Startseite */
-.home-head { display: flex; align-items: center; margin-bottom: 20px; min-height: 44px; }
+.home-head { display: flex; align-items: center; margin-bottom: 8px; min-height: 44px; }
 .home-head h1 { margin-right: auto; }
-.home-head .icon-button { margin-right: -11px; margin-left: 4px; }
+.finder { display: flex; align-items: center; gap: 14px; }
+.finder label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--fill); color: var(--secondary); }
+.finder input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--label); appearance: none; }
+.finder input:focus-visible { outline: 0; }
+.finder input::placeholder { color: var(--secondary); opacity: 1; text-overflow: ellipsis; }
+.finder input::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.6); }
+.finder ~ section { margin-top: 24px; }
+.sports { margin: 0 calc(-1 * var(--gutter)); overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.sports::-webkit-scrollbar { display: none; }
+.sports ul { display: flex; gap: 24px; width: max-content; min-height: 56px; padding: 0 36px 0 var(--gutter); }
+.sports a { display: flex; align-items: center; height: 56px; font-weight: 600; }
+@media (min-width: 820px) { .sports { margin: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; } .sports ul { width: auto; flex-wrap: wrap; padding: 6px 0; gap: 0 24px; } .sports a { height: 44px; } }
 .clubs { display: grid; gap: 14px; }
+/* Ab fünf Favoriten zählt der Überblick: eine Zeile je Karte, das laufende oder nächste Spiel */
+.compact .club-card { min-height: 0; gap: 10px; padding: 14px 18px; border-radius: 26px; }
+.compact .club-id .logo { width: 44px !important; height: 44px !important; }
+.compact .club-id { gap: 14px; }
+.compact .club-name { font-size: 1.176rem; }
+.compact .club-next:not(:last-child) { display: none; }
 .club-card { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 184px; padding: 20px; border-radius: 30px; background: var(--club); color: var(--on-club); transition: scale 0.35s var(--spring); }
 a.club-card:active { scale: 0.965; transition-duration: 0.12s; }
 .club-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
@@ -115,7 +132,7 @@ a.club-card:active { scale: 0.965; transition-duration: 0.12s; }
 .editing .club-id { padding-right: 40px; }
 .club-slot { transition: opacity 0.25s, scale 0.3s var(--spring); }
 @starting-style { .club-slot { opacity: 0; scale: 0.96; } }
-.add-club { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin-top: 14px; border-radius: 28px; background: var(--fill); font-weight: 600; }
+.add-club { width: 100%; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin-top: 14px; border-radius: 28px; background: var(--fill); font-weight: 600; }
 .home-foot { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
 
 @media (max-width: 359px) { .home-head h1 { font-size: 1.765rem; } .club-card { padding: 18px 16px; } .club-next { font-size: 0.794rem; gap: 4px 6px; } .club-other { gap: 5px; } }
@@ -203,10 +220,6 @@ th, td { font-weight: 400; text-align: right; padding: 0; white-space: nowrap; }
 .legend { display: grid; gap: 8px; }
 .legend div { display: flex; gap: 16px; }
 .legend dt { min-width: 3.2rem; color: var(--secondary); }
-
-.search { width: 100%; min-height: 48px; padding: 0 18px; margin-bottom: 12px; border: 0; border-radius: 24px; background: var(--fill); appearance: none; }
-.search:focus-visible { outline: 0; }
-.search::placeholder { color: var(--secondary); opacity: 1; }
 
 /* Sheet */
 .sheet { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 560px; height: calc(100dvh - env(safe-area-inset-top) - 40px); max-height: none; background: var(--raised); color: var(--label); border-radius: 30px 30px 0 0; overflow: hidden; transition: translate 0.3s var(--spring); }

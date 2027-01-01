@@ -39,6 +39,8 @@ interface State {
   followed: string[];
   /** Vereine, die gerade angesehen, aber nicht verfolgt werden */
   visited: string[];
+  /** Liga, deren Seite gerade offen ist */
+  watched?: string;
   index: Index | null;
   leagues: Record<string, League>;
   series: Record<string, Series>;
@@ -82,55 +84,76 @@ function asLeague(s: State, key: string): League | undefined {
   const info = seriesOf(key);
   return cup && info ? { key, name: info.name, short: info.short, cup: true, provider: 'openligadb', season: cup.season, updatedAt: updatedAt!, zones: [], adjustments: {}, sport: cup.sport, teams: cup.teams, matches: cup.matches } : undefined;
 }
+/** Name der Liga, auch bevor sie geladen ist */
+export const leagueNameOf = (s: State, slug: string) => s.index?.leagues.find((l) => l.key === leagueKeyOf(s, slug))?.name ?? '';
 export const teamOf = (s: State, slug: string): Team | undefined =>
   s.index?.leagues.flatMap((l) => l.teams).find((t) => t.slug === slug);
 
-/** Liga oder Sportart und News dazu laden. Bereits Geladenes wird nur bei `force` erneuert. */
-async function load(slugs: string[], force: boolean) {
+/** Nach fünf Minuten gilt Geladenes beim nächsten Öffnen als alt. */
+const loadedAt = new Map<string, number>();
+const old = (file: string) => Date.now() - (loadedAt.get(file) ?? 0) > 5 * 60e3;
+
+async function loadLeague(k: string) {
+  const l = await json<League>(`league-${k}.json`);
+  loadedAt.set(k, Date.now());
+  set({ leagues: { ...state.leagues, [k]: l } });
+}
+/** Liga oder Sportart und News dazu laden. Was noch frisch ist, wird nur bei `force` erneuert. */
+async function load(slugs: string[], force: boolean, news = true) {
   const keys = [...new Set(slugs.flatMap((s) => keysOf(state, s)))];
   await Promise.all([
-    ...keys.filter((k) => force || !state.leagues[k]).map(async (k) => {
-      const l = await json<League>(`league-${k}.json`);
-      set({ leagues: { ...state.leagues, [k]: l } });
-    }),
-    ...[...new Set(slugs.flatMap((s) => (seriesOf(s) ? [s] : cupsOf(state, s))))].filter((s) => force || !state.series[s]).map(async (s) => {
+    ...keys.filter((k) => force || old(k)).map(loadLeague),
+    ...[...new Set(slugs.flatMap((s) => (seriesOf(s) ? [s] : cupsOf(state, s))))].filter((s) => force || old(s)).map(async (s) => {
       // Fehlt ein Pokal, steht der Verein trotzdem da.
       const data = await json<Series>(`sport/${s}.json`).catch((e) => { if (slugs.includes(s)) throw e; });
+      if (data) loadedAt.set(s, Date.now());
       if (data) set({ series: { ...state.series, [s]: data } });
     }),
-    ...slugs.filter((s) => force || !(s in state.news)).map(async (s) => {
+    ...(news ? slugs : []).filter((s) => force || !(s in state.news)).map(async (s) => {
       const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
       set({ news: { ...state.news, [s]: n } });
     }),
   ]);
 }
 
-export async function refresh() {
+/** Lädt alles neu, was gerade gebraucht wird. Gibt zurück, ob es geklappt hat. */
+export async function refresh(): Promise<boolean> {
   try {
     const index = await json<Index>('index.json');
     set({ index });
     try { localStorage.setItem('index', JSON.stringify(index)); } catch { /* privater Modus */ }
     const known = state.followed.filter((s) => teamOf(state, s) || seriesOf(s));
     if (known.length !== state.followed.length) follow(known);
-    await load([...state.followed, ...state.visited], true);
+    const keys = [...state.followed, ...state.visited].flatMap((x) => keysOf(state, x));
+    await Promise.all([load([...state.followed, ...state.visited], true), ...(state.watched && !keys.includes(state.watched) ? [loadLeague(state.watched)] : [])]);
     set({ error: false });
     await pollLive();
+    return true;
   } catch {
     set({ error: true });
+    return false;
   }
 }
 
 /** Beim Öffnen eines Vereins aufrufen, auch wenn er nicht verfolgt wird. */
 export function visit(slug: string) {
   if (!state.followed.includes(slug) && !state.visited.includes(slug)) set({ visited: [...state.visited, slug].slice(-6) });
-  if (state.index) load([slug], false).catch(() => set({ error: true }));
+  if (state.index) load([slug], false).then(pollLive, () => set({ error: true }));
 }
+/** Nur Tabelle und Spiele, für Zeilen in der Suche. */
+export const peek = (slugs: string[]) => void load(slugs, false, false).catch(() => {});
 /** News beider Vereine eines Spiels nachladen. */
 export const loadNews = (slugs: string[]) => void load(slugs, false).catch(() => {});
 /** Liga laden, ohne einen Verein zu öffnen (Suche, Vergleiche). */
 export function visitLeague(key: string) {
   const first = state.index?.leagues.find((l) => l.key === key)?.teams[0];
   if (first && !state.leagues[key]) load([first.slug], false).catch(() => set({ error: true }));
+}
+/** Solange die Seite einer Liga offen ist, bleiben ihre Spiele aktuell. Gibt das Ende zurück. */
+export function watch(key: string) {
+  set({ watched: key });
+  if (state.index && old(key)) loadLeague(key).then(pollLive, () => set({ error: true }));
+  return () => set({ watched: undefined });
 }
 
 export function follow(list: string[]) {
@@ -144,9 +167,9 @@ export function toggle(slug: string) {
 }
 export const shareUrl = () => `${location.origin}${location.pathname}?teams=${state.followed.join(',')}`;
 
-/** Laufende Spiele eines Turniers, höchstens acht auf einmal. */
-async function pollCup(slug: string) {
-  const running = (state.series[slug]?.cup?.matches ?? []).filter(inWindow).slice(0, 8);
+/** Neuer Stand der laufenden Spiele, höchstens zehn auf einmal. */
+async function pollMatches(matches: Match[] = []): Promise<Map<string, Match>> {
+  const running = matches.filter(inWindow).slice(0, 10);
   const fresh = new Map<string, Match>();
   await Promise.all(running.map(async (m) => {
     try {
@@ -154,8 +177,18 @@ async function pollCup(slug: string) {
       fresh.set(m.id, { ...raw, home: m.home, away: m.away });
     } catch { /* nächster Versuch in einer Minute */ }
   }));
+  return fresh;
+}
+async function pollCup(slug: string) {
+  const fresh = await pollMatches(state.series[slug]?.cup?.matches);
   const series = state.series[slug];
   if (fresh.size && series.cup) set({ series: { ...state.series, [slug]: { ...series, cup: { ...series.cup, matches: series.cup.matches.map((m) => fresh.get(m.id) ?? m) } } } });
+}
+
+async function pollLeague(key: string) {
+  const fresh = await pollMatches(state.leagues[key]?.matches);
+  const league = state.leagues[key];
+  if (fresh.size) set({ leagues: { ...state.leagues, [key]: { ...league, matches: league.matches.map((m) => fresh.get(m.id) ?? m) } } });
 }
 
 /* Laufende Spiele der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
@@ -165,7 +198,7 @@ const inWindow = (m: Match) => {
 };
 async function pollLive() {
   const all = [...state.followed, ...state.visited];
-  await Promise.all([...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup));
+  await Promise.all([...[...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup), ...(state.watched ? [pollLeague(state.watched)] : [])]);
   for (const slug of [...state.followed, ...state.visited]) {
     const { league, match } = fixtures(competitionsOf(state, slug), slug).find((f) => f.league.key in state.leagues && inWindow(f.match)) ?? {};
     if (!league || !match) continue;
