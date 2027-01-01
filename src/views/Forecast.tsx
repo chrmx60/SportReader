@@ -55,7 +55,7 @@ export function Forecast({ slug, league }: ViewProps) {
           <div class="toolbar">
             <h2>Geschätzte Chancen</h2>
             <Info title="Prognose">
-              <p>Der Rest der Saison wird 10.000-mal durchgespielt. Grundlage sind die Ergebnisse dieser und der vorigen Saison, in der DEL auch die Schüsse. Verletzungen und Wechsel fehlen.</p>
+              <p>Der Rest der Saison wird 10.000-mal durchgespielt. Grundlage sind die Ergebnisse dieser Saison, in der DEL auch die Schüsse. Verletzungen und Wechsel fehlen.</p>
               <p>An früheren Saisons geprüft: Was hier mit 70 % steht, trat dort auch in rund 7 von 10 Fällen ein.</p>
               {league.key === 'regio-bayern' && <p>Der Meister steigt nicht direkt auf, sondern spielt gegen den Meister der Regionalliga Nord.</p>}
             </Info>
