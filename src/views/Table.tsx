@@ -3,6 +3,7 @@ import { standings, type Scope } from '../lib/table';
 import { signed } from '../lib/format';
 import { stagesOf } from '../lib/cup';
 import { gameUrl, teamUrl } from '../router';
+import { teamOf, useStore } from '../store';
 import { Info, Logo, Menu, Segments } from '../ui/parts';
 import { Stages } from './cup/Stages';
 import { Forecast } from './Forecast';
@@ -27,8 +28,9 @@ export function Table({ slug, league, leagues }: ViewProps) {
 type Props = Pick<ViewProps, 'slug' | 'league'>;
 type View = 'now' | 'end' | 'knockout';
 function Competition(props: Props) {
-  const { slug, league } = props;
+  const { league } = props;
   const knockout = league.cup && stagesOf(league).length > 0;
+  if (knockout && !league.matches.some((m) => /spieltag/i.test(m.roundName ?? ''))) return <Bracket {...props} />;
   const options: { value: View; label: string }[] = [{ value: 'now', label: league.cup ? 'Ligaphase' : 'Aktuell' }];
   if (league.forecast) options.push({ value: 'end', label: 'Prognose' });
   if (knockout) options.push({ value: 'knockout', label: 'K.-o.-Runde' });
@@ -38,9 +40,17 @@ function Competition(props: Props) {
     <>
       <Segments label="Tabelle" value={view} onChange={setView} options={options} />
       {view === 'end' ? <Forecast {...props} /> : <div class="below-segments">{view === 'now' ? <Standings {...props} />
-        : <Stages id={league.key} play={league} own={slug} href={(m) => gameUrl([m.home, m.away].includes(slug) ? slug : m.home, m.id)} teamHref={teamUrl} />}</div>}
+        : <Bracket {...props} />}</div>}
     </>
   );
+}
+
+/** Ein Spiel öffnet sich beim eigenen Verein, sonst beim ersten, den die App kennt. */
+function Bracket({ slug, league }: Props) {
+  const s = useStore();
+  const known = (x: string) => !!teamOf(s, x);
+  return <Stages id={league.key} play={league} own={slug} teamHref={(x) => (known(x) ? teamUrl(x) : undefined)}
+    href={(m) => gameUrl([m.home, m.away].includes(slug) ? slug : known(m.home) ? m.home : m.away, m.id)} />;
 }
 
 function Standings({ slug, league }: Props) {

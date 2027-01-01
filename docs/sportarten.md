@@ -18,7 +18,8 @@ Es gibt zwei Bauformen. Alles andere (Startseite, Suche, Kopf, Tabs, News, Kalen
 4. Namen, die für die News zu allgemein sind (Como, Brest, Nice), stehen in `config/teams.mjs` in der sechsten Spalte und dienen nur zum Zuordnen.
 5. Tabelle mit einer zweiten Quelle vergleichen. Die Tabelle zählt nur Runden, die „Spieltag“ heißen. Europapokale mit Ligaphase gehen also, reine Pokalrunden und Gruppen zeigt die Ansicht für Turniere.
 6. `cup: true` steht für einen Wettbewerb neben der Liga (Europapokale, Kürzel `short` für Spielzeilen). Die Spiele erscheinen beim Verein zusammen mit der Liga, im Tab Tabelle wechselt man den Wettbewerb, K.-o.-Runden zeigt `<Stages>`, sobald es welche gibt. Vereine ohne Liga in der App hängen direkt am Pokal. Die Prognose der Ligaphase ist an der Champions League 2025/26 geprüft (Fehler 0,115 statt 0,181 bei „Tabelle bleibt so“).
-7. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
+7. Ein Pokal aus `config/series.json` mit `teams: club` erscheint von selbst auch bei den Vereinen, `index.json` nennt unter `cups` die Teilnehmer. Nicht doppelt als Liga eintragen.
+8. Eine Prognose gibt es nur mit `goals`, dafür muss `scripts/lib/forecast.mjs` die Sportart kennen.
 
 ## Ohne Vereine
 

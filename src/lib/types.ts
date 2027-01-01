@@ -86,4 +86,4 @@ export interface NewsItem {
   also?: { source: string; url: string }[];
 }
 export interface NewsFile { updatedAt: string; items: NewsItem[] }
-export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; cup?: boolean; teams: Team[] }[] }
+export interface Index { updatedAt: string; leagues: { key: string; name: string; sport: Sport; cup?: boolean; teams: Team[] }[]; /** Turniere aus config/series.json mit den Vereinen, die dort spielen */ cups?: Record<string, string[]> }

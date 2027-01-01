@@ -127,7 +127,17 @@ for (const cfg of leagues) {
   if (data) { loaded.push(data); index.push({ key: data.key, name: data.name, sport: data.sport, cup: data.cup, teams: data.teams }); }
 }
 if (!index.length) throw new Error('Keine einzige Liga geladen');
-await write('index.json', { updatedAt: stamp, leagues: index });
+// Nationale Pokale kommen aus scripts/series.mjs, hier zählt der Stand des letzten Laufs.
+const cups = {};
+const known = new Set(index.flatMap((l) => l.teams).map((t) => t.slug));
+for (const c of JSON.parse(await readFile('config/series.json', 'utf8').catch(() => '[]'))) {
+  if (!c.cup || c.teams !== 'club') continue;
+  const cup = (await read(`sport/${c.key}.json`))?.cup;
+  if (!cup) continue;
+  cups[c.key] = cup.teams.map((t) => t.slug).filter((s) => known.has(s));
+  loaded.push({ name: c.name, season: cup.season, sport: cup.sport, teams: cup.teams, matches: cup.matches });
+}
+await write('index.json', { updatedAt: stamp, leagues: index, cups });
 for (const t of new Map(index.flatMap((l) => l.teams).map((t) => [t.slug, t])).values()) await writeFile(`${OUT}/kalender/${t.slug}.ics`, calendar(loaded.filter((l) => l.teams.some((x) => x.slug === t.slug)), t));
 
 // Nachrichten: wichtige Vereine immer, der Rest reihum, damit keine Quelle überlastet wird.
