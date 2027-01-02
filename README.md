@@ -15,6 +15,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Sportarten ohne Vereine**: `scripts/series.mjs` lädt Termine, Ergebnisse und Wertungen, etwa der Formel 1. Anleitung für weitere Sportarten: [docs/sportarten.md](docs/sportarten.md).
 - **Einzelsportler**: `scripts/athletes.mjs` macht daraus Seiten für rund 2.600 Sportler, etwa Jannik Sinner oder Max Verstappen. Sie lassen sich wie Vereine verfolgen.
 - **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
+- **Links in DuckDuckGo**: Auf iPhone und iPad lässt sich unten auf der Startseite wählen, dass Links in DuckDuckGo öffnen (`src/lib/browser.ts`, je Gerät, Standard ist normal).
 - **News sofort**: Ziehen in den News fragt die Quellen über eine Zwischenstelle ab (`worker/`, Cloudflare, kostenlos). Sie ruft nur Adressen aus `sources/<kürzel>.json` ab, jede für alle Nutzer zusammen höchstens einmal pro Minute. Ihre Adresse steht in `src/lib/live-news.ts`. Ohne sie fragt die App nur die Medien ab, die das direkt erlauben.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.

@@ -1,5 +1,6 @@
 import { useDeferredValue } from 'preact/compat';
 import { useRef, useState } from 'preact/hooks';
+import { browser, canChoose, choose, type Browser } from '../lib/browser';
 import { leagueInfo } from '../lib/leagues';
 import { seriesOf } from '../lib/series';
 import { agenda, isToday } from '../lib/today';
@@ -7,7 +8,7 @@ import type { NewsItem } from '../lib/types';
 import { asLeague, competitionsOf, teamOf, useStore } from '../store';
 import { useFavorites } from '../ui/favorite';
 import { Icon } from '../ui/icons';
-import { Info } from '../ui/parts';
+import { Info, Menu } from '../ui/parts';
 import { ClubLines, OtherLine, Today } from './home/Agenda';
 import { Favorites } from './home/Favorites';
 import { Hero } from './home/Hero';
@@ -32,6 +33,7 @@ export function Home() {
   const s = useStore();
   const look = useFavorites();
   const [editing, setEditing] = useState(false);
+  const [opener, setOpener] = useState(browser);
   /** null: Suche zu */
   const [query, setQuery] = useState(last);
   const field = useRef<HTMLInputElement>(null);
@@ -66,6 +68,7 @@ export function Home() {
         )}
         {news.length > 0 && <section><h2>News</h2><div class="carousel"><ul>{news.map(({ slug, item }) => <li key={item.url}><NewsCard item={item} logo={look(slug)?.picture(20)} /></li>)}</ul></div></section>}
         <footer class="home-foot">
+          {canChoose && <Menu<Browser> label="Links öffnen" value={opener} onChange={(b) => { choose(b); setOpener(b); }} options={[{ value: 'system', label: 'Links normal öffnen' }, { value: 'duckduckgo', label: 'Links in DuckDuckGo öffnen' }]} />}
           <Info title="Quellen">
             <p>Spieldaten von <a href="https://www.openligadb.de" target="_blank" rel="noopener">OpenLigaDB</a>, lizenziert unter ODbL 1.0, und <a href="https://www.thesportsdb.com" target="_blank" rel="noopener">TheSportsDB</a>.</p>
             <p>Formel 1 von <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a>, lizenziert unter CC BY-NC-SA 4.0.</p>
