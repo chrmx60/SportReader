@@ -62,6 +62,7 @@ export function Game({ slug, league, id }: { slug: string; league: League; id: s
         {game && <p class="periods">{periods(game.goals).slice(0, game.minute ? Math.max(1, Math.ceil(game.minute / 20)) : undefined).map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
         {!game && m.periods && <p class="periods">{m.periods.map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
         {live?.now.up && isLive(m) && <p class="up">{league.teams.find((t) => t.slug === m[live.now.up!])?.short} in Überzahl</p>}
+        {live?.now.empty && isLive(m) && <p class="up">{league.teams.find((t) => t.slug === m[live.now.empty!])?.short} mit leerem Tor</p>}
         <p>{facts}</p>
       </div>
       {game ? <Ticker game={game} live={isLive(m)} now={live?.now} /> : !game && m.goals.length > 0 && <Goals m={m} />}

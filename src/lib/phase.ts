@@ -10,6 +10,8 @@ export interface Now {
   pause: { until: string | null; next: string | null } | null;
   /** Team in Überzahl */
   up: Side | null;
+  /** Team, das den Torhüter herausgenommen hat */
+  empty: Side | null;
   score: [number, number];
   decided: Match['decided'];
 }
@@ -48,5 +50,7 @@ export function phase(events: Record<string, any[]>, header: any, shots: { time:
   const penalties = all.filter((e) => e.type === 'penalty' && [120, 300].includes(e.data.duration))
     .map(({ data: d }) => ({ side: (d.team === 'home' ? 'home' : 'away') as Side, from: d.time.from.scoreboardTime, to: d.time.to.scoreboardTime }));
   const up = over || paused ? null : powerplay(penalties, clock);
-  return { text, clock, over, pause, up, score, decided: header.results?.shooting ? 'SO' : header.results?.extra_time ? 'OT' : null };
+  const pulled = (['home', 'away'] as const).find((s) => all.filter((e) => e.type === 'goalkeeperChange' && (e.data.team === 'home' ? 'home' : 'away') === s).at(-1)?.data.player === null);
+  const empty = over || paused ? null : pulled ?? null;
+  return { text, clock, over, pause, up, empty, score, decided: header.results?.shooting ? 'SO' : header.results?.extra_time ? 'OT' : null };
 }

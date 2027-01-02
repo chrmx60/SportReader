@@ -101,6 +101,11 @@ test('Laufendes Spiel: Abschnitt, Minute, Pause, Überzahl', () => {
   const rest = at({ 1: [start(0), end(1200)] }, [{ time: 1195, real_date: '2027-01-02 19:32:00' }]);
   assert.equal(rest.pause.until, '2027-01-02T19:50:25.000Z');
   assert.equal(second.pause, null);
+  const keeper = (time, player) => ({ type: 'goalkeeperChange', time, data: { team: 'visitor', player } });
+  const late = { 3: [start(2400), keeper(0, ref(21)), keeper(3500, null)] };
+  assert.equal(at(late).empty, 'away');
+  assert.equal(at({ 3: [...late[3], keeper(3550, ref(21))] }).empty, null);
+  assert.equal(at(late, [], { actualTimeName: 'Ende' }).empty, null);
   assert.equal(at({ ...even, 1: [start(0), goal(5, 'home'), end(1200)] }).text, 'Beendet');
   assert.equal(at({ ...even, overtime: [start(3600)] }, [{ time: 3700 }]).text, 'Verlängerung, 62. Min.');
 });

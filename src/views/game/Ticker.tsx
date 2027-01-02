@@ -3,9 +3,9 @@ import { resumes } from '../../lib/live';
 import type { Now } from '../../lib/phase';
 import type { Side } from '../../lib/types';
 
-const KIND = { EN: 'leeres Tor', PS: 'Penalty', PP: 'Überzahl', SH: 'Unterzahl' };
-const EXTRA = { timeout: 'Auszeit', in: 'im Tor', out: 'Torhüter raus', hit: 'trifft', miss: 'vergibt' };
-type Entry = { time: number; side: Side; goal?: GameGoal & { score: string }; penalty?: Penalty; extra?: Extra };
+const KIND = { EN: 'ins leere Tor', PS: 'Penalty', PP: 'Überzahl', SH: 'Unterzahl' };
+const EXTRA = { timeout: 'Auszeit', in: 'im Tor', back: 'wieder im Tor', out: 'geht raus', hit: 'trifft', miss: 'vergibt' };
+type Entry = { time: number; side: Side; goal?: GameGoal & { score: string }; penalty?: Penalty; extra?: Extra; /** derselbe Torhüter kehrt zurück */ back?: boolean };
 const part = (t: number) => (t > 3900 ? 4 : t > 3600 ? 3 : Math.max(0, Math.ceil(t / 1200) - 1));
 const PARTS = ['1. Drittel', '2. Drittel', '3. Drittel', 'Verlängerung', 'Penaltyschießen'];
 
@@ -18,6 +18,11 @@ export function Ticker({ game, live, now }: { game: GameFile; live: boolean; now
     ...(game.more ?? []).map((e) => ({ time: e.time, side: e.side, extra: e })),
   ].sort((a, b) => a.time - b.time);
   const pause = live ? now?.pause : null;
+  const out: Partial<Record<Side, boolean>> = {};
+  for (const e of list) {
+    if (e.extra?.kind === 'out') out[e.side] = true;
+    if (e.extra?.kind === 'in') { e.back = out[e.side]; out[e.side] = false; }
+  }
   if (!list.length && !pause) return null;
   const groups = PARTS.map((name, i) => ({ name, entries: list.filter((e) => part(e.time) === i) })).filter((g) => g.entries.length);
   if (live) { groups.reverse(); for (const g of groups) g.entries.reverse(); }
@@ -39,7 +44,9 @@ function Line({ e }: { e: Entry }) {
       <span class="who">
         {goal && <><b>{goal.by?.name ?? 'Unbekannt'}</b>{goal.kind && <small> {KIND[goal.kind]}</small>}{goal.assists.length > 0 && <small class="assists">{goal.assists.join(', ')}</small>}</>}
         {penalty && <>{penalty.by?.name ?? 'Bankstrafe'}<small class="assists">{[sentence(penalty), reason].filter(Boolean).join(', ')}</small>{aftermath(penalty) && <small class="assists">{aftermath(penalty)}</small>}</>}
-        {extra && (extra.kind === 'timeout' || extra.kind === 'out' ? EXTRA[extra.kind] : <>{extra.name} <small>{EXTRA[extra.kind]}</small></>)}
+        {extra && (extra.kind === 'timeout' ? EXTRA.timeout
+          : extra.kind === 'out' ? <>Leeres Tor{extra.name && <small class="assists">{extra.name} {EXTRA.out}</small>}</>
+          : <>{extra.name}<small class="assists">{EXTRA[e.back ? 'back' : extra.kind]}</small></>)}
       </span>
       <span class="score">{goal?.score ?? (penalty ? <i class="card" aria-label="Strafe" /> : '')}</span>
     </li>
