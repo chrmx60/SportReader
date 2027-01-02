@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto as wc } from 'node:crypto';
+import { fromRound } from '../src/lib/sportsdb.ts';
 import { pushMatches, pushNews } from '../scripts/lib/push.mjs';
-import { awake, due, freshNews, fromRound, gameNote, newsNote, readDevice, step } from '../worker/push/core.js';
+import { awake, due, freshNews, gameNote, newsNote, readDevice, step } from '../worker/push/core.js';
 import { authorize, decode, encode, newKeys, seal } from '../worker/push/webpush.js';
 
 const NOW = Date.parse('2027-01-02T19:30:00Z');

@@ -3,7 +3,7 @@ import { roundOf } from '../../lib/cup';
 import { isDivided } from '../../lib/divisions';
 import { day } from '../../lib/format';
 import { glance } from '../../lib/rounds';
-import { isRegular, standings } from '../../lib/table';
+import { ifOver, isRegular, standings } from '../../lib/table';
 import type { Match } from '../../lib/types';
 import { gameUrl, leagueUrl, type Tab } from '../../router';
 import { useStore } from '../../store';
@@ -23,7 +23,7 @@ export function LeagueNow({ slug, league }: LeagueProps) {
   const { live, next, last } = glance(league.matches, s.followed);
   const news = (s.news[slug]?.items ?? []).filter((i) => i.kind === 'article').slice(0, 3);
   const regular = league.matches.some((m) => isRegular(m) && m.status === 'final');
-  const top = regular && !league.stages && !isDivided(league) ? standings(league).slice(0, 5) : [];
+  const top = regular && !league.stages && !isDivided(league) ? standings(ifOver(league)).slice(0, 5) : [];
   const Part = ({ title, tab, children }: { title: string; tab: Tab; children: ComponentChildren }) => <section><h2><a href={leagueUrl(slug, tab)}>{title}<Icon name="chevron" size={16} /></a></h2>{children}</section>;
   /** Was alle Zeilen gemeinsam haben, steht einmal darüber. */
   const list = (matches: Match[], done = false) => {

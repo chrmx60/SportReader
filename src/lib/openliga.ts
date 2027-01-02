@@ -32,7 +32,7 @@ export function fromOpenLiga(m: Raw, now = Date.now()): RawMatch {
     const broken = results.some((r) => r.pointsTeam1 > final.pointsTeam1 && r.pointsTeam2 > final.pointsTeam2);
     hs = broken ? Math.max(...known.map((r) => r.pointsTeam1)) : final.pointsTeam1;
     as = broken ? Math.max(...known.map((r) => r.pointsTeam2)) : final.pointsTeam2;
-  } else if (status === 'live') {
+  } else if (status === 'live' && (goals.length || results.length || age < 75 * 60e3)) { // Trägt nach 75 Minuten niemand etwas ein, ist der Stand unbekannt und nicht 0:0.
     const g = goals.at(-1);
     hs = Math.max(g?.scoreTeam1 ?? 0, ...results.map((r) => r.pointsTeam1));
     as = Math.max(g?.scoreTeam2 ?? 0, ...results.map((r) => r.pointsTeam2));

@@ -6,7 +6,8 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import { fromOpenLiga } from '../../src/lib/openliga.ts';
-import { awake, due, freshNews, fromRound, gameNote, newsNote, readDevice, step } from './core.js';
+import { fromRound } from '../../src/lib/sportsdb.ts';
+import { awake, due, freshNews, gameNote, newsNote, readDevice, step } from './core.js';
 import { authorize, newKeys, seal } from './webpush.js';
 
 const DATA = 'https://raw.githubusercontent.com/chrmx60/SportReader/data/push.json';

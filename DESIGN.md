@@ -23,7 +23,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - **Ligen, Turniere und Sport ohne Vereine sind neutral:** grauer Kopf, blauer Akzent. So ist sofort klar, ob man im Verein oder in der Liga ist.
 - Im Verein ist die Vereinsfarbe zugleich der Akzent, in der Helligkeit an Hell und Dunkel angepasst.
 - **Logos** stehen immer über `<Logo>`: unverzerrt, auf Farbe und im Dunkeln in einer hellen Scheibe.
-- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), keine andere Statusangabe ist eine gefüllte Kapsel. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen.
+- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), keine andere Statusangabe ist eine gefüllte Kapsel. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen. In Tabellen steht in der Kapsel der Spielstand aus Sicht des Teams (`<Playing>`), ohne bekannten Stand „Live“. Ein Tipp führt zum Spiel.
 - Grün und Rot stehen nur für Sieg und Niederlage und tragen immer einen Buchstaben (S, U, N). Auf Vereinsfarbe steht nur der Buchstabe.
 - Der Verlierer einer Begegnung steht in Grau, in der Liga wie im Pokal.
 - Textkontrast mindestens 4,5:1, in hell und dunkel getrennt geprüft.
@@ -53,6 +53,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - **Sport ohne Vereine** (Formel 1, MotoGP, Radsport, Wintersport, Tennis, Golf) sieht aus wie ein Verein: gleiche Zeile auf der Startseite, gleicher Kopf, gleiche Tabbar (`<Frame>`), mit Aktuell, Kalender, Wertung und News. Ein Rennen oder Turnier ist eine Unterseite wie ein Spiel. Wo ein Termin genau ein Wettbewerb ist, zeigt „Aktuell“ die nächsten vier und die letzten vier. Bei Tennis und Golf zeigt die Startseite nur die großen Turniere. Ein Tennisturnier hat zwei Ansichten: Turnierbaum und Begegnungen. Ohne Logo steht ein Symbol (`icon`) in der hellen Scheibe. Jeder sieht nur, was er zu den Favoriten nimmt.
 - **Turniere** (`cup`) sehen ebenso aus, mit Aktuell, Spiele, Turnier und News. Der Turnierbaum beginnt spätestens mit dem Achtelfinale und zeigt je nach Platz Logo, Kürzel oder Namen. Ein Duell führt zum Spiel. Was noch offen ist, bleibt leer oder nennt den Gruppenplatz.
 - **Einzelsportler** (`#/sportler/…`) haben eine neutrale Seite ohne Kopf und Tabs: Foto und Name, darunter Nächstes, Wertungen, Ergebnisse, Saison und News, daneben der Steckbrief. Im Tennis stehen die letzten Spiele davor. Auf der Startseite sind sie ein rundes Foto (`<Face>`, sonst die Flagge) und eine Zeile. Ob jemand startet, steht nur da, wenn es sicher ist. Namen in Wertungen und Ergebnislisten führen dorthin (`<PersonRow>`).
+- **Livetabelle:** Läuft ein Spiel mit bekanntem Stand, beginnt die Tabelle mit der Ansicht „Live“, gerechnet, als wäre jetzt Schluss (`ifOver()`). „Gesamt“ bleibt die echte Tabelle. Gruppen in Turnieren rechnen immer live.
 - **Suche** ist das Feld unten auf der Startseite, sonst nirgends. Beim Antippen rückt es nach oben, damit die Tastatur es nicht verdeckt, die Treffer ersetzen den Inhalt, „Abbrechen“ führt zurück. Der beste Treffer beantwortet die Frage gleich selbst: Platz, nächstes und letztes Spiel. Alle anderen Vereine zeigen Platz und Liga. Ohne Eingabe stehen dort die letzten fünf geöffneten Treffer.
 - **News** mit Bild, wenn der Feed eins mitgibt: die neueste groß (`<NewsCard lead>`), die übrigen klein rechts. Ohne Bild bleibt es Text, ohne Platzhalter.
 - **Ziehen am oberen Rand** lädt in jeder Ansicht neu (`<Pull>`). Nur dabei steht da, wie alt die Daten sind, denn Ziehen holt den letzten Datenlauf und laufende Spiele, nicht mehr.
@@ -99,7 +100,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 
 ## 10. Bausteine
 
-Aus `src/ui/parts.tsx`, nicht nachbauen: `Logo`, `Info`, `Sheet`, `Segments`, `Menu`, `MatchRow`, `Duel`, `Result`, `Live`, `Empty`. Turnierbaum: `Tree`, Gruppen und Runden: `Stages`, Spiel ohne eigenen Verein: `Pairing`. Klassen: `.list` mit `.row`, `.icon-button`, `.text-button`, `.big-button`. Eigene Stile je Bereich in `src/views/<bereich>.css`.
+Aus `src/ui/parts.tsx`, nicht nachbauen: `Logo`, `Info`, `Sheet`, `Segments`, `Menu`, `MatchRow`, `Duel`, `Result`, `Live`, `Playing`, `Empty`. Turnierbaum: `Tree`, Gruppen und Runden: `Stages`, Spiel ohne eigenen Verein: `Pairing`. Klassen: `.list` mit `.row`, `.icon-button`, `.text-button`, `.big-button`. Eigene Stile je Bereich in `src/views/<bereich>.css`.
 
 ## Quellen
 

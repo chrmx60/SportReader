@@ -50,6 +50,8 @@ export interface League {
   short?: string;
   provider: 'openligadb' | 'thesportsdb';
   season: number;
+  /** Liga und Saison für die Abfrage laufender Spiele bei TheSportsDB */
+  live?: string;
   updatedAt: string;
   zones: Zone[];
   /** Teilung nach dem Grunddurchgang: die ersten `size` Vereine spielen unter sich weiter */
