@@ -98,6 +98,8 @@ export interface NewsItem {
   date: string;
   kind: 'article' | 'video';
   video?: string;
+  /** Vorschaubild aus dem Feed */
+  image?: string;
   /** Weitere Medien mit derselben Meldung */
   also?: { source: string; url: string }[];
 }

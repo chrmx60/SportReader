@@ -38,6 +38,15 @@ const blocked = (url, title) => {
  */
 export const fromBing = (iso, now = Date.now()) => new Date(Math.max(Date.parse(iso), Math.min(Date.parse(iso) + 7 * 36e5, now))).toISOString();
 
+/** Zählpixel, Logos und Platzhalter sind keine Bilder zum Artikel. */
+const NO_IMAGE = /vgwort|\.(gif|svg)(\?|$)|pixel|placeholder|platzhalter|[/_-]logo[._-]|gravatar|emoji/i;
+/** Vorschaubild, das der Feed selbst mitgibt. Geladen wird es nur im Browser. */
+function imageOf(i) {
+  const attached = ['enclosure', 'media:content', 'media:thumbnail'].flatMap((k) => list(i[k])).filter((x) => !x['@_type'] || /^image/.test(x['@_type'])).map((x) => x['@_url']);
+  const inside = [i.description, i['content:encoded']].flatMap((x) => [...text(x).matchAll(/<img\b[^>]*?\bsrc=["']([^"']+)/gi)].map((m) => m[1].replaceAll('&amp;', '&')));
+  return [text(i['News:Image']), ...attached, ...inside].filter(Boolean).map((u) => u.replace(/^http:/, 'https:')).find((u) => /^https:\/\//.test(u) && u.length < 400 && !NO_IMAGE.test(u));
+}
+
 export function parseRss(body, source) {
   return list(xml.parse(body)?.rss?.channel?.item).flatMap((i) => {
     const url = realUrl(text(i.link));
@@ -47,7 +56,7 @@ export function parseRss(body, source) {
     const from = clean(i['News:Source']).replace(/ (on|auf|über|bei|via) MSN.*$/i, '');
     const name = from || source;
     const cut = title.replace(/\s+[|–-]\s+([^|]+)$/, (all, end) => (key(end) === key(name) ? '' : all));
-    return [{ title: cut, url, source: name, date: new Date(date).toISOString(), kind: 'article', text: clean(i.description) }];
+    return [{ title: cut, url, source: name, date: new Date(date).toISOString(), kind: 'article', image: imageOf(i), text: clean(i.description) }];
   });
 }
 
@@ -96,10 +105,14 @@ function same(a, b) {
 export function merge(old, fresh, { now = Date.now(), days = 120, max = 300 } = {}) {
   const taken = new Set(old.flatMap((i) => (i.also ?? []).map((a) => address(a.url))));
   const groups = [];
+  // Bilder merken: Der erste Fund einer Meldung hat oft keins.
+  const pictures = new Map(fresh.filter((i) => i.image).map((i) => [address(i.url), i.image]));
   const order = [...old, ...fresh]
     .filter((i) => Date.parse(i.date) > now - days * 864e5 && Date.parse(i.date) < now + 36e5)
     .map(({ text: _, ...item }) => {
       const host = new URL(item.url).hostname;
+      const image = item.image ?? pictures.get(address(item.url));
+      if (image) item.image = image; else delete item.image;
       return { item, host, portal: PORTAL.test(host), time: Date.parse(item.date), key: key(item.title), words: words(item.title), numbers: numbers(item.title) };
     })
     .sort((a, b) => a.portal - b.portal || a.time - b.time);
@@ -111,6 +124,7 @@ export function merge(old, fresh, { now = Date.now(), days = 120, max = 300 } = 
     if (!lead) { groups.push(c); continue; }
     const named = new Set([lead.item.source, ...(lead.item.also ?? []).map((a) => a.source)]);
     const more = [{ source: c.item.source, url: c.item.url }, ...(c.item.also ?? [])].filter((a) => !named.has(a.source) && named.add(a.source));
+    if (c.item.image && !lead.item.image) lead.item.image = c.item.image;
     if (more.length) lead.item.also = [...(lead.item.also ?? []), ...more];
   }
   return groups.map((g) => g.item).sort((a, b) => b.date.localeCompare(a.date)).slice(0, max);

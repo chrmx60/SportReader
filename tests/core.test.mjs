@@ -335,6 +335,19 @@ test('Liga auf einen Blick: Favoriten vorn, sonst nach Zeit', async () => {
   assert.equal(roundNow({ matches: list }, Date.parse('2027-01-02T12:00:00Z')), '2. Spieltag');
 });
 
+test('News-Bilder: aus Feed und Suche, ohne Zählpixel, auch nachträglich', () => {
+  const item = (inner, n = 1) => `<rss><channel><item><title>Panther siegen klar</title><link>https://a.de/sport/artikel-${n}</link><pubDate>Fri, 01 Jan 2027 10:00:00 GMT</pubDate>${inner}</item></channel></rss>`;
+  const image = (inner) => parseRss(item(inner), 'x')[0].image;
+  assert.equal(image('<News:Image>http://www.bing.com/th?id=1&amp;pid=News</News:Image>'), 'https://www.bing.com/th?id=1&pid=News');
+  assert.equal(image('<enclosure url="https://a.de/ton.mp3" type="audio/mpeg"/><media:content url="https://a.de/b.jpg" medium="image"/>'), 'https://a.de/b.jpg');
+  assert.equal(image('<description><![CDATA[<img src="https://vg08.met.vgwort.de/na/1"><img src="https://a.de/c.jpg?w=1&amp;h=2">]]></description>'), 'https://a.de/c.jpg?w=1&h=2');
+  assert.equal(image(''), undefined);
+  const now = Date.parse('2027-01-01T12:00:00Z');
+  const old = merge([], parseRss(item(''), 'x'), { now });
+  assert.equal('image' in old[0], false);
+  assert.equal(merge(old, parseRss(item('<enclosure url="https://a.de/b.jpg" type="image/jpeg"/>'), 'x'), { now })[0].image, 'https://a.de/b.jpg');
+});
+
 test('Liga-News: fremde Ligen und Sportarten bleiben draußen', async () => {
   const pages = JSON.parse(await readFile('config/league-pages.json', 'utf8'));
   const leagues = JSON.parse(await readFile('config/leagues.json', 'utf8'));
