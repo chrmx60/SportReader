@@ -3,17 +3,34 @@ import { num, signed } from '../../lib/format';
 import type { GameFile, GameRow } from '../../lib/game';
 import type { League, Match, Side } from '../../lib/types';
 import { playerUrl } from '../../router';
-import { Segments } from '../../ui/parts';
+import { Menu, Segments } from '../../ui/parts';
 
 type Values = Record<string, number>;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-const COLS: { id: string; head: string; title: string; value: (v: Values) => number; show?: (n: number) => string; wide?: boolean }[] = [
-  { id: 'g', head: 'T', title: 'Tore', value: (v) => v.g },
-  { id: 'a', head: 'V', title: 'Vorlagen', value: (v) => v.a1 + v.a2 },
-  { id: 's', head: 'S', title: 'Schüsse aufs Tor', value: (v) => v.sog },
-  { id: 'xg', head: 'xG', title: 'Erwartete Tore', value: (v) => v.ixg, show: (n) => num(n, 1) },
-  { id: 'pm', head: '+/−', title: 'Plus/Minus', value: (v) => v.plus - v.minus, show: signed, wide: true },
-  { id: 'toi', head: 'Zeit', title: 'Eiszeit', value: (v) => v.toi, show: clock },
+interface Col { id: string; head: string; title: string; value: (v: Values) => number; show?: (n: number) => string; wide?: boolean }
+const TIME: Col = { id: 'toi', head: 'Zeit', title: 'Eiszeit', value: (v) => v.toi, show: clock };
+const share = (a: string, b: string) => (v: Values) => (v[a] + v[b] > 0 ? (v[a] / (v[a] + v[b])) * 100 : -1);
+const percent = (n: number) => (n < 0 ? '–' : `${Math.round(n)}%`);
+const VIEWS: { id: string; label: string; cols: Col[] }[] = [
+  { id: 'attack', label: 'Angriff', cols: [
+    { id: 'g', head: 'T', title: 'Tore', value: (v) => v.g },
+    { id: 'a', head: 'V', title: 'Vorlagen', value: (v) => v.a1 + v.a2 },
+    { id: 's', head: 'S', title: 'Schüsse aufs Tor', value: (v) => v.sog },
+    { id: 'xg', head: 'xG', title: 'Erwartete Tore', value: (v) => v.ixg, show: (n) => num(n, 1) },
+    { id: 'pm', head: '+/−', title: 'Plus/Minus', value: (v) => v.plus - v.minus, show: signed, wide: true },
+    TIME,
+  ] },
+  { id: 'work', label: 'Zweikampf', cols: [
+    { id: 'fow', head: 'Bullys', title: 'Gewonnene Bullys', value: (v) => v.fow },
+    { id: 'fo', head: 'Quote', title: 'Bullyquote', value: share('fow', 'fol'), show: percent },
+    { id: 'blk', head: 'Blocks', title: 'Geblockte Schüsse', value: (v) => v.blk },
+    { id: 'pim', head: 'Strafen', title: 'Strafminuten', value: (v) => v.pim },
+  ] },
+  { id: 'ice', label: 'Eiszeit', cols: [
+    TIME,
+    { id: 'pp', head: 'Überzahl', title: 'Eiszeit in Überzahl', value: (v) => v.toipp, show: clock },
+    { id: 'sh', head: 'Unterzahl', title: 'Eiszeit in Unterzahl', value: (v) => v.toish, show: clock },
+  ] },
 ];
 const SHORT = 8;
 /** Nur der Nachname, damit die Zahlen Platz haben. Gibt es ihn zweimal, mit erstem Buchstaben davor. */
@@ -23,19 +40,22 @@ const brief = (name: string, all: GameRow[]) => (all.filter((p) => last(p.name) 
 export function Players({ game, match, league, own }: { game: GameFile; match: Match; league: League; own: string }) {
   const [side, setSide] = useState<Side>(match.home === own ? 'home' : 'away');
   const [sort, setSort] = useState<string | null>(null); // ohne Wahl nach Punkten
+  const [view, setView] = useState('attack');
   const [all, setAll] = useState(false);
   const scale = game.scale ?? 1;
   const read = (row: GameRow, cols: string[]) => {
     const v: Values = Object.fromEntries(cols.map((c, i) => [c, row.v[i]]));
     return { ...row, v: { ...v, ...(v.ixg != null && { ixg: v.ixg * scale }), xga: v.xga * scale } as Values };
   };
-  const by = COLS.find((c) => c.id === sort)?.value ?? ((v: Values) => v.g + v.a1 + v.a2);
+  const COLS = VIEWS.find((v) => v.id === view)!.cols;
+  const by = COLS.find((c) => c.id === sort)?.value ?? (view === 'attack' ? (v: Values) => v.g + v.a1 + v.a2 : COLS[0].value);
   const skaters = game[side].p.map((r) => read(r, game.cols.p)).sort((a, b) => by(b.v) - by(a.v) || b.v.g - a.v.g || b.v.ixg - a.v.ixg);
   const goalies = game[side].k.map((r) => read(r, game.cols.k)).sort((a, b) => b.v.toi - a.v.toi);
   const short = (s: Side) => league.teams.find((t) => t.slug === match[s])!.short;
   return (
     <section><h2>Spieler</h2>
       <Segments label="Team" value={side} onChange={setSide} options={[{ value: 'home', label: short('home') }, { value: 'away', label: short('away') }]} />
+      <Menu label="Werte" value={view} onChange={(v) => { setView(v); setSort(null); }} options={VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
       <table class="lineup">
         <thead><tr><th scope="col"><span class="sr">Name</span></th>{COLS.map((c) => (
           <th key={c.id} scope="col" class={c.wide ? 'wide' : undefined} aria-sort={sort === c.id ? 'descending' : undefined}>

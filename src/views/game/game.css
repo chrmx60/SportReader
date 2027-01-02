@@ -46,3 +46,35 @@
 .clips a { display: flex; align-items: center; gap: 14px; color: inherit; }
 .clips a > span { min-width: 0; display: grid; gap: 4px; }
 .clips img { flex: none; width: 132px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--fill); }
+
+/* Laufendes Spiel */
+.duel-mid .now { margin-top: 2px; color: var(--label); font-weight: 600; white-space: nowrap; font-size: 0.824rem; }
+.club-hero .duel-mid .now { color: inherit; }
+.game .duel-box .up { color: var(--accent); font-weight: 600; }
+.ticker { margin-top: 16px; }
+.ticker + .ticker { margin-top: 24px; }
+.ticker .who b { font-weight: 600; }
+.ticker li:not(.goal) .who { color: var(--secondary); }
+.ticker .card { display: inline-block; width: 9px; height: 13px; border-radius: 2px; background: var(--secondary); opacity: 0.55; }
+
+.duel-group { margin-top: 24px; }
+.duel-group h3 { text-align: center; }
+.rink-map { margin: 16px 0 0; }
+.rink-map svg { display: block; width: 100%; cursor: pointer; }
+.rink-names { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.882rem; color: var(--secondary); }
+.rink-names span:last-child i { margin: 0 0 0 7px; }
+.ice { fill: none; stroke: var(--secondary); stroke-opacity: 0.35; stroke-width: 0.15; }
+.shot { fill: var(--accent); fill-opacity: 0.22; stroke: var(--accent); stroke-width: 0.18; }
+.shot.other { fill: var(--rival); stroke: var(--rival); }
+.shot.goal { fill-opacity: 1; stroke: var(--bg); stroke-width: 0.25; }
+.shot.picked { stroke: var(--label); stroke-width: 0.4; }
+.rink-map figcaption { min-height: 1.4rem; margin-top: 8px; text-align: center; font-size: 0.882rem; color: var(--secondary); }
+.rink-map figcaption b { color: var(--label); font-weight: 600; }
+.dot-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--secondary); vertical-align: -1px; }
+.dot-key.full { background: var(--secondary); margin-left: 12px; }
+.staff > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.staff > div + div { border-top: 0.5px solid var(--line); }
+.staff dt { color: var(--secondary); }
+.staff dd { text-align: right; }
+@media (max-width: 359px) { .duel-mid .now { max-width: 5.5rem; white-space: normal; text-align: center; } }
+.game .section-head + .segments { margin-top: 12px; }

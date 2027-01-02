@@ -110,6 +110,10 @@ export function processGame(raw) {
   const short = (s, t) => penalties.filter((p) => p.side === s && p.from < t && t <= p.to).length;
   const empty = (s, t) => goals.some((g) => g.data.en && sideOf(g.data.team) === s && Math.abs(g.time - t) <= 5);
 
+  const blank = () => ({ sog: 0, att: 0, xg: 0, slot: 0, saves: 0, blk: 0 });
+  const thirds = []; // dieselben Zählwerte je Drittel, Verlängerung als viertes
+  const third = (t) => (thirds[t > 3600 ? 3 : Math.max(0, Math.ceil(t / 1200) - 1)] ??= { home: blank(), guest: blank() });
+  const drawn = []; // nur für die Anzeige, wird nicht abgelegt
   const scoredAt = [];
   const chances = { home: [], guest: [] }; // erwartete Tore je angefangener Minute
   let last = null;
@@ -129,6 +133,11 @@ export function processGame(raw) {
     own.xgf += value; opp.xga += value;
     const minute = Math.max(0, Math.ceil(x.time / 60) - 1);
     chances[s][minute] = (chances[s][minute] ?? 0) + value;
+    const part = third(x.time);
+    part[s].att++; part[s].xg += value; part[s].slot += slot;
+    if (r === 1 || r === 4) part[s].sog++;
+    if (r === 1) part[other(s)].saves++;
+    if (r === 3) part[other(s)].blk++;
     own.slot += slot; opp.slota += slot;
     const me = skater(x.player_id);
     if (me) { me.ixg += value; me.slot += slot; }
@@ -138,6 +147,7 @@ export function processGame(raw) {
       keeper.xga += value;
       if (slot && r !== 2) { keeper.hdsa++; if (r === 4) keeper.hdga++; }
     }
+    drawn.push({ time: x.time, side: s === 'home' ? 'home' : 'away', x: x.coordinate_x * 0.3, y: x.coordinate_y * 0.15, xg: round(value), result: r, by: [x.first_name, x.last_name].filter(Boolean).join(' ') });
     const ice = onIce(x.time);
     const even = full(ice);
     if (r === 4) scoredAt.push({ s, t: x.time, ice });
@@ -204,7 +214,26 @@ export function processGame(raw) {
   const minutes = Math.max(60, ...goals.map((g) => Math.ceil(g.time / 60)), chances.home.length, chances.guest.length);
   const name = (q) => ({ id: q.playerId, name: [q.name, q.surname].filter(Boolean).join(' ') });
   const climb = (s) => { let at = 0; return Array.from({ length: minutes }, (_, i) => round(at += chances[s][i] ?? 0)); };
+  /* Bullys, Strafen und Überzahl je Drittel zählt die Liga selbst. */
+  const league = (s, i) => { const q = raw[s].team.periods?.[i === 3 ? 'overtime' : i + 1]; return { fow: q?.faceOffsWon ?? 0, pim: q?.penaltyMinutes ?? 0, ppn: q?.ppCount ?? 0, ppg: q?.ppGoals ?? 0 }; };
+  const last3 = Math.max(0, ...events.filter((e) => e.time >= 0).map((e) => (e.time > 3600 ? 3 : Math.max(0, Math.ceil(e.time / 1200) - 1))));
+  const parts = Array.from({ length: Math.max(thirds.length, last3 + 1) }, (_, i) => {
+    const t = thirds[i] ?? { home: blank(), guest: blank() };
+    const side = (s) => ({ ...t[s], xg: round(t[s].xg), ...league(s, i) });
+    return { home: side('home'), away: side('guest') };
+  });
+  const sideName = (t) => (t === 'home' ? 'home' : 'away');
+  const more = events.flatMap(({ time, type, data: d }) => (
+    type === 'timeout' ? [{ time, kind: 'timeout', side: sideName(d.team), name: null }]
+      : type === 'goalkeeperChange' && time > 0 ? [{ time, kind: d.player ? 'in' : 'out', side: sideName(d.team), name: name(d.player ?? d.outgoingGoalkeeper ?? {}).name || null }]
+      : type === 'shootout' ? [{ time: 3900 + d.order, kind: d.scored ? 'hit' : 'miss', side: sideName(d.team), name: d.scorer ? name(d.scorer).name : null }] : []));
   const course = {
+    more, shots: drawn,
+    parts,
+    penalties: events.filter((e) => e.type === 'penalty').map(({ time, data: d }) => ({
+      time, side: d.team === 'home' ? 'home' : 'away', by: d.disciplinedPlayer ? name(d.disciplinedPlayer) : null,
+      min: d.duration / 60, shot: !!d.shooting, code: d.codename ?? null,
+    })),
     xg: { home: climb('home'), away: climb('guest') },
     goals: goals.map(({ time, data: g }) => ({
       time, side: g.team === 'home' ? 'home' : 'away', by: g.scorer ? name(g.scorer) : null, assists: (g.assistants ?? []).map(name),
@@ -212,4 +241,49 @@ export function processGame(raw) {
     })),
   };
   return { ...out, course };
+}
+
+export const pid = (id) => `del-${id}`;
+export const POS = { GK: 'G', DE: 'D', FO: 'F' };
+const own = (q) => q && { ...q, id: pid(q.id) };
+
+/** Ein Spiel im Format der Spielseite. Läuft im Datenlauf und während des Spiels in der App. */
+export function toGame(raw, r, scale = null) {
+  const names = new Map([...raw.home.players, ...raw.guest.players].map((p) => [p.id, p]));
+  const people = (o, cols) => Object.entries(o).map(([id, v]) => ({ id: pid(id), name: names.get(Number(id))?.name, pos: POS[names.get(Number(id))?.position] ?? 'F', v: pack(v, cols) }));
+  const team = (s) => ({ t: pack(r[s].team, TEAM), p: people(r[s].players, GAME), k: people(r[s].goalies, GOALIE) });
+  const { xg, goals, penalties, parts, more } = r.course;
+  const { referees: ref, trainers } = raw.header;
+  const staff = {
+    referees: [ref?.headReferee1, ref?.headReferee2].map((x) => x?.name).filter(Boolean),
+    linesmen: [ref?.lineReferee1, ref?.lineReferee2].map((x) => x?.name).filter(Boolean),
+    coaches: [trainers?.homeHeadCoach?.name ?? null, trainers?.visitorHeadCoach?.name ?? null],
+  };
+  return {
+    scale, venue: raw.header.stadium || null, crowd: raw.header.numberOfViewers || null, staff, xg, parts, more,
+    goals: goals.map((g) => ({ ...g, by: own(g.by), assists: g.assists.map((a) => a.name) })),
+    penalties: penalties.map((p) => ({ ...p, by: own(p.by) })),
+    cols: { t: TEAM, p: GAME, k: GOALIE }, home: team('home'), away: team('guest'),
+  };
+}
+
+/** Torhüterzeilen während des Spiels. Die Liga zählt sie erst nach jedem Drittel. */
+export function liveGoalies({ shots, events, home, clock }) {
+  const all = Object.values(events).flat();
+  const list = [];
+  for (const side of ['home', 'visitor']) {
+    const ins = all.filter((e) => e.type === 'goalkeeperChange' && e.data.team === side);
+    const against = (x) => (x.team_id === home) !== (side === 'home') && x.time < 3900;
+    for (const id of new Set(ins.map((e) => e.data.player?.playerId).filter(Boolean))) {
+      const spans = ins.flatMap((e, i) => (e.data.player?.playerId === id ? [[e.time, ins[i + 1]?.time ?? clock]] : []));
+      const within = (t) => spans.some(([from, to]) => (from < t || t === 0) && t <= to);
+      list.push({
+        playerId: id, teamId: side === 'home' ? home : null, wonMatches: 0, lostMatches: 0, zeros: 0,
+        saves: shots.filter((x) => against(x) && x.match_shot_resutl_id === 1 && within(x.time)).length,
+        goalsAgainst: all.filter((e) => e.type === 'goal' && e.data.balance !== 'GWS' && !e.data.en && e.data.team !== side && within(e.time)).length,
+        timeOnIce: spans.reduce((a, [from, to]) => a + to - from, 0),
+      });
+    }
+  }
+  return list;
 }

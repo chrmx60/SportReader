@@ -4,7 +4,20 @@ import type { League, Match, NewsItem, Side, Team } from './types';
 export interface GameSide { t: number[]; p: GameRow[]; k: GameRow[] }
 export interface GameRow { id: string; name: string; pos: 'G' | 'D' | 'F'; v: number[] }
 export interface GameGoal { time: number; side: Side; by: { id: string; name: string } | null; assists: string[]; kind: 'EN' | 'PS' | 'PP' | 'SH' | null }
+export interface Penalty { time: number; side: Side; by: { id: string; name: string } | null; min: number; /** stattdessen Penaltyschuss für den Gegner */ shot: boolean; code: string | null }
+/** Auszeit, Torwart rein oder raus, Versuch im Penaltyschießen */
+export interface Extra { time: number; kind: 'timeout' | 'in' | 'out' | 'hit' | 'miss'; side: Side; name: string | null }
+export type Part = Record<'sog' | 'att' | 'xg' | 'slot' | 'saves' | 'blk' | 'pim' | 'ppn' | 'ppg' | 'fow', number>;
+/** Ort in Metern vom Anspielpunkt, Heim greift nach rechts an. result: 1 gehalten, 2 vorbei, 3 geblockt, 4 Tor */
+export interface Shot { time: number; side: Side; x: number; y: number; xg: number; result: number; by: string }
 export interface GameFile {
+  /** letzte bekannte Minute, nur während des Spiels */
+  minute?: number;
+  /** je Drittel, Verlängerung als viertes. Fehlt in Dateien vor dem 2.1.2027. */
+  parts?: Record<Side, Part>[];
+  penalties?: Penalty[];
+  more?: Extra[];
+  staff?: { referees: string[]; linesmen: string[]; coaches: (string | null)[] };
   scale: number | null;
   venue: string | null;
   crowd: number | null;
@@ -71,3 +84,14 @@ export function aboutMatch(league: League, m: Match, news: Partial<Record<Side, 
   }
   return [...found.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
+
+/* Kürzel der Liga für Strafen */
+const FOULS: Record<string, string> = {
+  HOLD: 'Halten', DELAY: 'Spielverzögerung', 'HI-ST': 'Hoher Stock', TRIP: 'Beinstellen', ROUGH: 'Übertriebene Härte', SLASH: 'Stockschlag', HOOK: 'Haken',
+  BOARD: 'Bandencheck', 'CHE-H': 'Check gegen den Kopf', 'CHE-B': 'Check von hinten', ELBOW: 'Ellbogencheck', CROSS: 'Stockcheck', INTRF: 'Behinderung',
+  'TOO-M': 'Zu viele Spieler auf dem Eis', 'UN-SP': 'Unsportliches Verhalten', FIST: 'Faustkampf', 'HO-ST': 'Halten des Stocks', 'GK-INTRF': 'Behinderung des Torhüters',
+  KNEE: 'Kniecheck', DIVE: 'Schwalbe', GM: 'Spieldauer', ABUSE: 'Beleidigung', CHARG: 'Unkorrekter Körperangriff', 'HANDL-PUCK': 'Handspiel',
+  'IL-EQ': 'Unerlaubte Ausrüstung', KICK: 'Tritt', 'THR-S': 'Stockwurf',
+};
+export const foul = (code: string | null) => FOULS[code ?? ''] ?? null;
+export const sentence = (p: Penalty) => (p.shot ? 'Penalty' : p.min >= 20 ? 'Spieldauer' : p.min ? `${p.min} Min.` : 'Strafe');
