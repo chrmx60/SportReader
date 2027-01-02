@@ -1,4 +1,4 @@
-import { foul, sentence, type GameFile, type GameGoal, type Penalty, type Extra } from '../../lib/game';
+import { aftermath, foul, sentence, type GameFile, type GameGoal, type Penalty, type Extra } from '../../lib/game';
 import { resumes } from '../../lib/live';
 import type { Now } from '../../lib/phase';
 import type { Side } from '../../lib/types';
@@ -38,7 +38,7 @@ function Line({ e }: { e: Entry }) {
       <span class="minute">{e.time > 3900 ? '' : `${Math.max(1, Math.ceil(e.time / 60))}′`}</span>
       <span class="who">
         {goal && <><b>{goal.by?.name ?? 'Unbekannt'}</b>{goal.kind && <small> {KIND[goal.kind]}</small>}{goal.assists.length > 0 && <small class="assists">{goal.assists.join(', ')}</small>}</>}
-        {penalty && <>{penalty.by?.name ?? 'Bankstrafe'}<small class="assists">{[sentence(penalty), reason].filter(Boolean).join(', ')}</small></>}
+        {penalty && <>{penalty.by?.name ?? 'Bankstrafe'}<small class="assists">{[sentence(penalty), reason].filter(Boolean).join(', ')}</small>{aftermath(penalty) && <small class="assists">{aftermath(penalty)}</small>}</>}
         {extra && (extra.kind === 'timeout' || extra.kind === 'out' ? EXTRA[extra.kind] : <>{extra.name} <small>{EXTRA[extra.kind]}</small></>)}
       </span>
       <span class="score">{goal?.score ?? (penalty ? <i class="card" aria-label="Strafe" /> : '')}</span>

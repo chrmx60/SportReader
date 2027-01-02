@@ -233,6 +233,8 @@ export function processGame(raw) {
     penalties: events.filter((e) => e.type === 'penalty').map(({ time, data: d }) => ({
       time, side: d.team === 'home' ? 'home' : 'away', by: d.disciplinedPlayer ? name(d.disciplinedPlayer) : null,
       min: d.duration / 60, shot: !!d.shooting, code: d.codename ?? null,
+      served: d.replacedPlayer ? name(d.replacedPlayer).name : null,
+      ...(d.shooting && { taken: penaltyShot(raw, ids.home, events, time, d.team) }),
     })),
     xg: { home: climb('home'), away: climb('guest') },
     goals: goals.map(({ time, data: g }) => ({
@@ -247,6 +249,20 @@ export const pid = (id) => `del-${id}`;
 export const POS = { GK: 'G', DE: 'D', FO: 'F' };
 const own = (q) => q && { ...q, id: pid(q.id) };
 
+/** Steigt, wenn die Spielseite neue Angaben braucht. Dann lädt der Datenlauf alle Spiele der Saison einmal neu. */
+export const FORM = 2;
+
+/* Ausgang eines Penaltyschusses. Die Strafe nennt ihn nicht: Ein Treffer steht als Tor mit „PS“ daneben, sonst zählt der Schuss des Gegners in derselben Sekunde. null: noch offen. */
+function penaltyShot(raw, homeId, events, time, against) {
+  const full = (q) => [q.name, q.surname].filter(Boolean).join(' ') || null;
+  const goal = events.find((e) => e.type === 'goal' && e.data.balance === 'PS' && e.data.team !== against && Math.abs(e.time - time) <= 5);
+  if (goal) return { scored: true, by: goal.data.scorer ? full(goal.data.scorer) : null };
+  const shot = raw.shots.find((x) => (x.team_id === homeId) !== (against === 'home') && x.time >= time && x.time <= time + 1);
+  if (shot) return { scored: shot.match_shot_resutl_id === 4, by: [shot.first_name, shot.last_name].filter(Boolean).join(' ') || null };
+  const later = Math.max(...events.map((e) => e.time ?? 0), ...raw.shots.map((x) => x.time)) > time + 5;
+  return later ? { scored: false, by: null } : null;
+}
+
 /** Ein Spiel im Format der Spielseite. Läuft im Datenlauf und während des Spiels in der App. */
 export function toGame(raw, r, scale = null) {
   const names = new Map([...raw.home.players, ...raw.guest.players].map((p) => [p.id, p]));
@@ -260,7 +276,7 @@ export function toGame(raw, r, scale = null) {
     coaches: [trainers?.homeHeadCoach?.name ?? null, trainers?.visitorHeadCoach?.name ?? null],
   };
   return {
-    scale, venue: raw.header.stadium || null, crowd: raw.header.numberOfViewers || null, staff, xg, parts, more,
+    form: FORM, scale, venue: raw.header.stadium || null, crowd: raw.header.numberOfViewers || null, staff, xg, parts, more,
     goals: goals.map((g) => ({ ...g, by: own(g.by), assists: g.assists.map((a) => a.name) })),
     penalties: penalties.map((p) => ({ ...p, by: own(p.by) })),
     cols: { t: TEAM, p: GAME, k: GOALIE }, home: team('home'), away: team('guest'),

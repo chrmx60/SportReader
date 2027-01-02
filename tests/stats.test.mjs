@@ -71,6 +71,20 @@ test('Spielseite: Drittel, Strafen und Nebensachen', () => {
   assert.equal(r.course.shots.length, 2);
   assert.ok(!JSON.stringify(file).includes('"shots"') && !('shots' in file));
 });
+test('Strafen: wer absitzt und wie der Penaltyschuss ausging', () => {
+  const run = (events, shots = []) => toGame({ ...game, shots, events: { 1: events } }, processGame({ ...game, shots, events: { 1: events } })).penalties[0];
+  const foul = penalty('home', 1967, 1967);
+  const shot = (o) => ({ team_id: 2, player_id: 24, first_name: 'C', last_name: 'D', match_shot_resutl_id: 1, coordinate_x: -60, coordinate_y: 0, time: 1967, ...o });
+  foul.data.shooting = true; foul.data.duration = 0;
+  assert.equal(run([foul]).taken, null); // noch nicht ausgeführt
+  assert.deepEqual(run([foul], [shot({ team_id: 1 }), shot()]).taken, { scored: false, by: 'C D' });
+  assert.deepEqual(run([foul], [shot({ time: 2100 })]).taken, { scored: false, by: null });
+  const goal = { type: 'goal', time: 1968, data: { team: 'visitor', balance: 'PS', scorer: { playerId: 24, name: 'E', surname: 'F' }, assistants: [] } };
+  assert.deepEqual(run([foul, goal]).taken, { scored: true, by: 'E F' });
+  const bench = penalty('home', 2000, 2120);
+  bench.data.replacedPlayer = { playerId: 15, name: 'G', surname: 'H' };
+  assert.equal(run([bench]).served, 'G H');
+});
 test('Laufendes Spiel: Abschnitt, Minute, Pause, Überzahl', () => {
   const start = (time) => ({ type: 'periodStart', time }), end = (time) => ({ type: 'periodEnd', time });
   const goal = (time, team) => ({ type: 'goal', time, data: { team, balance: 'EQ' } });
