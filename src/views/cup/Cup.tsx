@@ -5,6 +5,7 @@ import { calendarUrl } from '../../lib/subscribe';
 import type { Cup, Match } from '../../lib/types';
 import { eventUrl, sportUrl, teamUrl } from '../../router';
 import { teamOf, useStore } from '../../store';
+import { Chances } from '../../ui/Chances';
 import { Icon } from '../../ui/icons';
 import { Duel, Empty, Info, isLive, Menu, Segments } from '../../ui/parts';
 import { NewsRow } from '../News';
@@ -100,7 +101,23 @@ export function CupMatches({ slug, info, series }: SportProps) {
 export function CupStages({ slug, series }: SportProps) {
   const s = useStore();
   const cup = series.cup!;
-  return <Stages id={slug} play={cup} own={ownTeam(cup, s.followed) ?? cup.own} href={(m) => eventUrl(slug, m.id)} teamHref={(t) => (teamOf(s, t) ? teamUrl(t) : undefined)} />;
+  const own = ownTeam(cup, s.followed) ?? cup.own;
+  const teamHref = (t: string) => (teamOf(s, t) ? teamUrl(t) : undefined);
+  const [view, setView] = useState<'tree' | 'end'>('tree');
+  const tree = <Stages id={slug} play={cup} own={own} href={(m) => eventUrl(slug, m.id)} teamHref={teamHref} />;
+  const end = series.forecast?.[0];
+  if (!end) return tree;
+  return (
+    <>
+      <Segments label="Ansicht" value={view} onChange={setView} options={[{ value: 'tree', label: 'Turnierbaum' }, { value: 'end', label: 'Prognose' }]} />
+      {view === 'tree' ? <div class="below-segments">{tree}</div> : (
+        <Chances goals={end.goals} own={own} rows={end.rows.map((r) => ({ team: cup.teams.find((t) => t.slug === r.name), chances: r.chances, href: teamHref(r.name) }))}>
+          <p>Grundlage sind die Ergebnisse dieser Saison in der eigenen Liga und der Abstand zwischen den Ligen. Noch nicht ausgeloste Runden werden 10.000-mal ausgelost und durchgespielt.</p>
+          <p>An 254 Pokalspielen früherer Jahre geprüft: genauer, als nur nach Liga und Heimrecht zu schätzen.</p>
+        </Chances>
+      )}
+    </>
+  );
 }
 
 /** Eine Begegnung: Ergebnis, Tore, Ort und das andere Spiel des Duells. */

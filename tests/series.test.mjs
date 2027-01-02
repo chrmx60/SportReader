@@ -229,3 +229,23 @@ test('Tennis: Chancen aus der Setzliste', async () => {
   assert.equal(later[0][2], 0);
   assert.equal(later[3][1], 1);
 });
+
+test('DFB-Pokal: Chancen aus Liga und Spielklasse', async () => {
+  const { pokalForecast } = await import('../scripts/lib/pokalcast.mjs');
+  const league = (tier) => {
+    const teams = Array.from({ length: 10 }, (_, i) => ({ slug: `${tier}${i}`, name: `${tier}${i}` }));
+    return { sport: 'football', teams, matches: teams.flatMap((h, i) => teams.flatMap((a, j) => (i === j ? [] : [{ home: h.slug, away: a.slug, hs: i < j ? 2 : 0, as: i < j ? 0 : 1, status: 'final', roundName: '1. Spieltag', utc: '2026-10-01T18:00:00Z', goals: [] }]))) };
+  };
+  const leagues = [league('a'), league('b'), league('c')];
+  const m = (home, away, hs, as, roundName = 'Viertelfinale') => ({ home, away, hs, as, roundName, status: hs == null ? 'scheduled' : 'final' });
+  const cup = { season: 2026, matches: [m('a0', 'b9'), m('a5', 'a6'), m('c0', 'b1'), m('a1', 'c9', 0, 1)] };
+  const [{ goals, rows }] = pokalForecast(cup, leagues, { runs: 2000 });
+  const of = (s) => rows.find((r) => r.name === s);
+  assert.deepEqual(goals, ['Halbf.', 'Finale', 'Titel']);
+  assert.equal(rows[0].name, 'a0');
+  assert.equal(of('c9').chances[0], 1);
+  assert.equal(of('a1'), undefined);
+  [4, 2, 1].forEach((n, k) => assert.ok(Math.abs(rows.reduce((s, r) => s + r.chances[k], 0) - n) < 0.01));
+  assert.equal(pokalForecast({ ...cup, matches: [m('a0', 'x')] }, leagues), undefined);
+  assert.equal(pokalForecast(cup, [null, null, null]), undefined);
+});

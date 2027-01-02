@@ -47,7 +47,7 @@
     "news": {"queries": [{"q": "\"Handball-WM\""}, {"q": "\"Handball-WM\"", "order": "best"}, {"q": "Handball WM 2027 Deutschland Kader Gislason"}, {"q": "DHB-Team Handball"}], "strong": "Handball[ -](WM|Weltmeisterschaft)|WM[ -]20?27.{0,60}Handball|Handball.{0,60}WM|DHB-(Team|Auswahl|Kader)|Gislason"}
   },
   {
-    "key": "dfb-pokal",
+    "key": "dfb-pokal", "leagues": ["bl1", "bl2", "bl3"],
     "name": "DFB-Pokal",
     "short": "DFB-Pokal",
     "sport": "Fußball",

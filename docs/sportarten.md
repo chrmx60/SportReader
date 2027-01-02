@@ -83,6 +83,10 @@ Am 1. Januar 2027 mit echten Abrufen geprüft.
 | MotoGP, Moto2, Moto3 | deutsche und englische Wikipedia | eingebaut, siehe unten |
 | Radsport | Wikidata (CC0), Weltmeisterschaft deutsche Wikipedia | eingebaut, siehe unten |
 
+### DFB-Pokal, Prognose
+
+`scripts/lib/pokalcast.mjs` rechnet ab der Runde, deren Paarungen zwischen Vereinen der ersten drei Ligen vollständig feststehen. Grundlage sind Spielklasse und Stärke in der eigenen Liga (`leagues` in `config/series.json`). Geprüft an 254 Pokalspielen von 2013 bis 2025: Fehler 0,208, nur nach Spielklasse und Heimrecht 0,229. Für Nations League, Handball-WM, Eishockey-WM und Darts-WM gibt es keine Prognose: Vor dem Turnier fehlen Ergebnisse dieser Saison, und frühere Turniere reichen nicht zum Prüfen.
+
 ### Wintersport
 
 `scripts/providers/wintersport.mjs` liest drei Artikel je Sportart plus die Weltmeisterschaft. Geprüft an 2026/27, 2025/26 und den Weltmeisterschaften 2025.
