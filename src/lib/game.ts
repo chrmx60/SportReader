@@ -94,4 +94,4 @@ const FOULS: Record<string, string> = {
   'IL-EQ': 'Unerlaubte Ausrüstung', KICK: 'Tritt', 'THR-S': 'Stockwurf',
 };
 export const foul = (code: string | null) => FOULS[code ?? ''] ?? null;
-export const sentence = (p: Penalty) => (p.shot ? 'Penalty' : p.min >= 20 ? 'Spieldauer' : p.min ? `${p.min} Min.` : 'Strafe');
+export const sentence = (p: Penalty) => (p.shot ? 'Penaltyschuss' : p.min >= 20 ? 'Spieldauer' : p.min ? `${p.min} Min.` : 'Strafe');

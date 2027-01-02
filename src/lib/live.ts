@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { liveGoalies, processGame, toGame } from '../../scripts/lib/del.mjs';
 import { gamePath, type GameFile, type Shot } from './game';
+import { time } from './format';
 import { phase, type Now } from './phase';
 import type { League, Match } from './types';
 
@@ -102,3 +103,6 @@ export function withLive(m: Match, now?: Now): Match {
   if (now.over) return { ...m, status: 'final', hs, as, decided: now.decided };
   return hs + as > (m.hs ?? 0) + (m.as ?? 0) ? { ...m, hs, as } : m;
 }
+
+/** Was in der Pause unter „2. Pause“ steht. */
+export const resumes = ({ until, next }: NonNullable<Now['pause']>) => next ?? (!until ? null : Date.parse(until) > Date.now() ? `weiter gegen ${time(until)}` : 'gleich geht es weiter');

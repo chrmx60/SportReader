@@ -82,7 +82,11 @@ test('Laufendes Spiel: Abschnitt, Minute, Pause, Überzahl', () => {
   assert.deepEqual([second.text, second.up], ['2. Drittel, 26. Min.', 'home']);
   assert.equal(at({ 2: [start(0), penalty('home', 1500, 1620), penalty('visitor', 1500, 1620)] }).up, null);
   const even = { 1: [start(0), end(1200)], 2: [start(1200), end(2400)], 3: [start(2400), end(3600)] };
-  assert.equal(at(even).text, 'Pause vor der Verlängerung');
+  assert.equal(at(even).text, 'Pause');
+  assert.equal(at(even).pause.next, 'Verlängerung folgt');
+  const rest = at({ 1: [start(0), end(1200)] }, [{ time: 1195, real_date: '2027-01-02 19:32:00' }]);
+  assert.equal(rest.pause.until, '2027-01-02T19:50:25.000Z');
+  assert.equal(second.pause, null);
   assert.equal(at({ ...even, 1: [start(0), goal(5, 'home'), end(1200)] }).text, 'Beendet');
   assert.equal(at({ ...even, overtime: [start(3600)] }, [{ time: 3700 }]).text, 'Verlängerung, 62. Min.');
 });

@@ -3,7 +3,7 @@ import { day, suffix, time } from '../../lib/format';
 import { occasion, standing, type Game } from '../../lib/today';
 import { useLive, withLive } from '../../lib/live';
 import { gameUrl } from '../../router';
-import { isLive, Live, Logo } from '../../ui/parts';
+import { isLive, Logo, State } from '../../ui/parts';
 
 /** Das wichtigste Spiel, groß in den Farben beider Vereine. */
 export function Hero({ game }: { game: Game }) {
@@ -22,8 +22,7 @@ export function Hero({ game }: { game: Game }) {
         {side(m.home)}
         <span class="hero-mid">
           {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.tentative ? <strong class="date">{day(m.utc)}</strong> : <strong>{time(m.utc)}</strong>}
-          {isLive(m) ? <Live /> : !(m.tentative && m.hs == null) && <small>{day(m.utc)}</small>}
-          {isLive(m) && now?.text && <small>{now.text}</small>}
+          {isLive(m) ? <State now={now} /> : !(m.tentative && m.hs == null) && <small>{day(m.utc)}</small>}
           {what && <small>{what}</small>}
         </span>
         {side(m.away)}

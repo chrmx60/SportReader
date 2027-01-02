@@ -23,7 +23,7 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - **Ligen, Turniere und Sport ohne Vereine sind neutral:** grauer Kopf, blauer Akzent. So ist sofort klar, ob man im Verein oder in der Liga ist.
 - Im Verein ist die Vereinsfarbe zugleich der Akzent, in der Helligkeit an Hell und Dunkel angepasst.
 - **Logos** stehen immer über `<Logo>`: unverzerrt, auf Farbe und im Dunkeln in einer hellen Scheibe.
-- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), keine andere Statusangabe ist eine gefüllte Kapsel. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen. In Tabellen steht in der Kapsel der Spielstand aus Sicht des Teams (`<Playing>`), ohne bekannten Stand „Live“. Ein Tipp führt zum Spiel.
+- **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), keine andere Statusangabe ist eine gefüllte Kapsel. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen. In Tabellen steht in der Kapsel der Spielstand aus Sicht des Teams (`<Playing>`), ohne bekannten Stand „Live“. Ein Tipp führt zum Spiel. In der Pause steht statt „Live“ größer „2. Pause“ in der Kapsel und darunter, wann es ungefähr weitergeht (`<State>`), ebenso oben im Ticker.
 - Grün und Rot stehen nur für Sieg und Niederlage und tragen immer einen Buchstaben (S, U, N). Auf Vereinsfarbe steht nur der Buchstabe.
 - Der Verlierer einer Begegnung steht in Grau, in der Liga wie im Pokal.
 - Textkontrast mindestens 4,5:1, in hell und dunkel getrennt geprüft.

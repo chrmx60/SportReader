@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { League, Match, Team } from '../lib/types';
 import { logoUrl, seriesLogo, WHITE_LOGOS } from '../lib/club';
 import { seriesOf } from '../lib/series';
+import { resumes } from '../lib/live';
+import type { Now } from '../lib/phase';
 import { day, suffix, time } from '../lib/format';
 import { outcome, type Outcome } from '../lib/table';
 import { gameUrl } from '../router';
@@ -95,8 +97,14 @@ export function MatchRow({ match: m, league, own }: { match: Match; league: Leag
   return <a class="row match" href={gameUrl(own, m.id)}>{body}</a>;
 }
 
+/** Zustand eines laufenden Spiels: „Live“ mit Drittel und Minute. In der Pause steht die Pause selbst in der Kapsel. */
+export function State({ now }: { now?: Now }) {
+  const text = now?.pause ? resumes(now.pause) : now?.text.replace('. Min', '.\u00a0Min');
+  return <>{now?.pause ? <span class="live pause">{now.text}</span> : <Live />}{text && <span class="now">{text}</span>}</>;
+}
+
 /** Große Anzeige: zwei Logos, dazwischen Uhrzeit oder Ergebnis. */
-export function Duel({ match: m, league, note = suffix(m), now, under, what, own }: { match: Match; league: Pick<League, 'teams'>; note?: string; /** Spielabschnitt und Minute eines laufenden Spiels */ now?: string; /** Zeile unter dem Namen, etwa der Platz */ under?: (slug: string) => string; /** Wettbewerb, wenn er nicht klar ist */ what?: string; /** dessen Logo beim Öffnen mitwächst */ own?: string }) {
+export function Duel({ match: m, league, note = suffix(m), now, under, what, own }: { match: Match; league: Pick<League, 'teams'>; note?: string; /** Spielabschnitt und Minute eines laufenden Spiels */ now?: Now; /** Zeile unter dem Namen, etwa der Platz */ under?: (slug: string) => string; /** Wettbewerb, wenn er nicht klar ist */ what?: string; /** dessen Logo beim Öffnen mitwächst */ own?: string }) {
   const side = (slug: string) => (
     <span class={`duel-side${slug === own ? ' own' : ''}`}><Logo team={find(league, slug)} size={72} /><span class="duel-name">{find(league, slug)?.short}{under?.(slug) && <small>{under(slug)}</small>}</span></span>
   );
@@ -105,8 +113,7 @@ export function Duel({ match: m, league, note = suffix(m), now, under, what, own
       {side(m.home)}
       <span class="duel-mid">
         {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.status === 'scheduled' && !m.tentative ? <strong class="clock">{time(m.utc)}</strong> : null}
-        <span>{isLive(m) ? <Live /> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
-        {now && isLive(m) && <span class="now">{now.replace(". Min", ".\u00a0Min")}</span>}
+        <span>{isLive(m) ? <State now={now} /> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
         {m.decided && <span>{note}</span>}
         {what && <span>{what}</span>}
       </span>

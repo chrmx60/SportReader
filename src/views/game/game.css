@@ -48,7 +48,6 @@
 .clips img { flex: none; width: 132px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--fill); }
 
 /* Laufendes Spiel */
-.duel-mid .now { margin-top: 2px; color: var(--label); font-weight: 600; white-space: nowrap; font-size: 0.824rem; }
 .club-hero .duel-mid .now { color: inherit; }
 .game .duel-box .up { color: var(--accent); font-weight: 600; }
 .ticker { margin-top: 16px; }
@@ -78,3 +77,6 @@
 .staff dd { text-align: right; }
 @media (max-width: 359px) { .duel-mid .now { max-width: 5.5rem; white-space: normal; text-align: center; } }
 .game .section-head + .segments { margin-top: 12px; }
+.break { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; padding: 14px 0; border: solid var(--line); border-width: 0.5px 0; }
+.break b { font-size: 1.118rem; font-weight: 700; }
+.break span { color: var(--secondary); }

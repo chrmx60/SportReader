@@ -6,6 +6,8 @@ export interface Now {
   /** letzte bekannte Spielsekunde */
   clock: number;
   over: boolean;
+  /** Drittelpause: wann es ungefähr weitergeht oder was folgt */
+  pause: { until: string | null; next: string | null } | null;
   /** Team in Überzahl */
   up: Side | null;
   score: [number, number];
@@ -19,8 +21,11 @@ export function powerplay(penalties: { side: Side; from: number; to: number }[],
   return diff > 0 ? 'home' : diff < 0 ? 'away' : null;
 }
 
+/* So lange dauert eine Drittelpause. Gemessen an 67 Pausen: vom letzten Schuss bis zum Anpfiff nie unter 18:05, meist 18:10 bis 19:30. */
+const BREAK = 18 * 60 + 20;
+
 /** Spielabschnitt und Minute. Die Quelle hat keine laufende Uhr, es zählt die letzte Aktion. */
-export function phase(events: Record<string, any[]>, header: any, shots: { time: number }[]): Now {
+export function phase(events: Record<string, any[]>, header: any, shots: { time: number; real_date?: string }[]): Now {
   const all = Object.values(events).flat();
   const marks = all.filter((e) => e.type === 'periodStart' || e.type === 'periodEnd');
   const n = marks.filter((e) => e.type === 'periodStart').length;
@@ -34,10 +39,14 @@ export function phase(events: Record<string, any[]>, header: any, shots: { time:
   const minute = Math.max((n - 1) * 20 + 1, Math.ceil(clock / 60));
   const text = over ? 'Beendet' : !n ? ''
     : all.some((e) => e.type === 'shootout') ? 'Penaltyschießen'
-    : paused ? (n < 3 ? `${n}. Pause` : n === 3 && score[0] !== score[1] ? 'Beendet' : n === 3 ? 'Pause vor der Verlängerung' : 'Verlängerung')
+    : paused ? (n < 3 ? `${n}. Pause` : n === 3 && score[0] !== score[1] ? 'Beendet' : score[0] === score[1] ? 'Pause' : 'Beendet')
     : n > 3 ? `Verlängerung, ${minute}. Min.` : `${n}. Drittel, ${Math.min(n * 20, minute)}. Min.`;
+  const last = shots.filter((s) => s.real_date && s.time <= n * 1200).sort((a, b) => a.time - b.time).at(-1);
+  const pause = !paused || over || !/Pause/.test(text) ? null
+    : n >= 3 ? { until: null, next: n === 3 ? 'Verlängerung folgt' : 'Penaltyschießen folgt' }
+    : { until: last ? new Date(Date.parse(`${last.real_date!.replace(' ', 'T')}Z`) + (n * 1200 - last.time + BREAK) * 1000).toISOString() : null, next: null };
   const penalties = all.filter((e) => e.type === 'penalty' && [120, 300].includes(e.data.duration))
     .map(({ data: d }) => ({ side: (d.team === 'home' ? 'home' : 'away') as Side, from: d.time.from.scoreboardTime, to: d.time.to.scoreboardTime }));
   const up = over || paused ? null : powerplay(penalties, clock);
-  return { text, clock, over, up, score, decided: header.results?.shooting ? 'SO' : header.results?.extra_time ? 'OT' : null };
+  return { text, clock, over, pause, up, score, decided: header.results?.shooting ? 'SO' : header.results?.extra_time ? 'OT' : null };
 }
