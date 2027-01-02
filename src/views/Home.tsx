@@ -14,6 +14,7 @@ import { AthleteLine } from './athlete/AthleteLine';
 import { ClubLines, OtherLine, Today } from './home/Agenda';
 import { Favorites } from './home/Favorites';
 import { Hero } from './home/Hero';
+import { Notes } from './home/Notes';
 import { Strip } from './home/Strip';
 import './home/home.css';
 import { NewsCard } from './News';
@@ -35,6 +36,7 @@ export function Home() {
   const s = useStore();
   const look = useFavorites();
   const [editing, setEditing] = useState(false);
+  const [notes, setNotes] = useState(false);
   const [opener, setOpener] = useState(browser);
   /** null: Suche zu */
   const [query, setQuery] = useState(last);
@@ -65,7 +67,7 @@ export function Home() {
         {today.length > 0 && <Today games={today} title={main && isToday(main.match) ? 'Außerdem heute' : 'Heute'} />}
         {s.followed.length > 0 && (
           <section>
-            <div class="section-head"><h2>{others.length || stars.length ? 'Favoriten' : 'Deine Vereine'}</h2><button type="button" class="text-button" onClick={() => setEditing(true)}>Bearbeiten</button></div>
+            <div class="section-head"><h2>{others.length || stars.length ? 'Favoriten' : 'Deine Vereine'}</h2><span class="actions"><button type="button" class="icon-button" aria-label="Mitteilungen" onClick={() => setNotes(true)}><Icon name="bell" size={22} /></button><button type="button" class="text-button" onClick={() => setEditing(true)}>Bearbeiten</button></span></div>
             {lines && <div class="list">{s.followed.map((x) => (rest.has(x) ? <ClubLines key={x} slug={x} games={rest.get(x)!} /> : others.includes(x) ? <OtherLine key={x} slug={x} /> : isAthlete(x) ? <AthleteLine key={x} slug={x} /> : null))}</div>}
           </section>
         )}
@@ -90,6 +92,7 @@ export function Home() {
             value={query ?? ''} onFocus={() => { if (!open) { search(''); scrollTo(0, 0); } }} onInput={(e) => search(e.currentTarget.value)} /></label>
         {open && <button type="button" class="text-button" onClick={() => { search(null); field.current?.blur(); scrollTo(0, 0); }}>Abbrechen</button>}
       </form>
+      {notes && <Notes onClose={() => setNotes(false)} />}
       {editing && <Favorites onClose={() => setEditing(false)} />}
     </main>
   );
