@@ -16,7 +16,7 @@ import { seriesForecast } from './lib/seriescast.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { save } from './lib/save.mjs';
 import { oldest } from './lib/turn.mjs';
-import { sourceList } from './lib/sources.mjs';
+import { choose, sourceList } from './lib/sources.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -60,14 +60,17 @@ async function results(cfg) {
 }
 
 const RULES = 1; // hochzählen, wenn `strong` oder `weak` strenger wird
-const ruleOf = ({ news: { strong, weak, context } }) => ({ strong: new RegExp(strong, 'iu'), weak: weak && new RegExp(weak, 'u'), context: context && new RegExp(context, 'iu') });
+// Englische Suchbegriffe und Muster liegen getrennt in config/news-en.json.
+const en = JSON.parse(await readFile('config/news-en.json', 'utf8'));
+const queriesOf = (cfg) => [...cfg.news.queries, ...(en[cfg.key]?.queries ?? []).map((q) => ({ q, lang: 'en' }))];
+const ruleOf = ({ key, news: { strong, weak, context } }) => ({ never: en[key]?.never && new RegExp(en[key].never, 'iu'), strong: new RegExp([strong, en[key]?.strong].filter(Boolean).map((p) => `(?:${p})`).join('|'), 'iu'), weak: weak && new RegExp(weak, 'u'), context: context && new RegExp(context, 'iu') });
 async function news(cfg, turn) {
   await mkdir(`${OUT}/news`, { recursive: true });
   const old = await read(`news/${cfg.key}.json`);
-  const { queries, feeds = [] } = cfg.news;
+  const { feeds = [] } = cfg.news;
+  const queries = queriesOf(cfg);
   const rule = ruleOf(cfg);
-  const [first, ...others] = queries;
-  const now2 = old?.updatedAt ? [first, ...(others.length ? [others[turn % others.length]] : [])] : queries;
+  const now2 = old?.updatedAt ? choose(queries, turn) : queries;
   const fresh = [];
   let ok = 0;
   for (const s of [...now2.map((q) => ({ url: bingUrl(q), source: 'Bing News', bing: true })), ...feeds]) {
@@ -78,14 +81,14 @@ async function news(cfg, turn) {
       if (s.bing) for (const i of items) i.date = fromBing(i.date, now);
       // Ein Feed der Sportart passt immer, Treffer der Suche werden geprüft.
       // Bei Ligen gilt das nur für Feeds mit `all`, kicker schreibt unter Eishockey über DEL und NHL.
-      fresh.push(...items.filter((i) => s.youtube || (cfg.provider ? !s.bing : s.all) || relevant(i, rule)));
+      fresh.push(...items.filter((i) => s.youtube || ((cfg.provider ? !s.bing : s.all) ? !rule.never?.test(i.title) : relevant(i, rule))));
       ok++;
     } catch (e) {
       console.warn(`News ${cfg.key}, ${s.source}: ${e.message}`);
     }
     if (s.bing) await sleep(1500);
   }
-  const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || relevant(i, rule));
+  const kept = (old?.items ?? []).filter((i) => !rule.never?.test(i.title)).filter((i) => old.rules === RULES || i.kind === 'video' || relevant(i, rule));
   if (!ok) await write(`news/${cfg.key}.json`, { updatedAt: null, items: [], ...old, triedAt: stamp });
   else await write(`news/${cfg.key}.json`, { updatedAt: stamp, rules: RULES, clock: 1, items: merge(kept, fresh) });
   console.log(`${cfg.key}: ${fresh.length} Nachrichten geladen`);
@@ -94,9 +97,9 @@ async function news(cfg, turn) {
 const turn = Math.floor(now / (15 * 6e4));
 await mkdir(`${OUT}/sources`, { recursive: true });
 for (const cfg of all) {
-  await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, ...ruleOf(cfg) }, [], true));
+  await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, queries: queriesOf(cfg), ...ruleOf(cfg) }, [], true));
   await results(cfg).catch((e) => console.warn(`${cfg.key}: ${e.message}`));
 }
-for (const cfg of leagues) await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, ...ruleOf(cfg) }));
+for (const cfg of leagues) await write(`sources/${cfg.key}.json`, sourceList({ ...cfg.news, queries: queriesOf(cfg), ...ruleOf(cfg) }));
 // Nachrichten für fünf Sportarten und Ligen pro Lauf, zuerst die, die am längsten warten.
 for (const cfg of await oldest([...all, ...leagues], Number(process.env.SERIES_NEWS ?? 5), (c) => read(`news/${c.key}.json`))) await news(cfg, turn);

@@ -34,7 +34,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 | Formel 1 | [OpenF1](https://openf1.org), CC BY-NC-SA 4.0 |
 | MotoGP, Skispringen, Ski alpin, Biathlon, Tennis, Golf | [Wikipedia](https://de.wikipedia.org), CC BY-SA 4.0 |
 | Radsport | [Wikidata](https://www.wikidata.org), CC0 |
-| Artikel | Bing News mit mehreren Suchbegriffen je Verein, dazu Feeds von dieblaue24, sechzger.de, kicker, Süddeutsche, Augsburger Allgemeine, Presse Augsburg, DAZ, Radio Augsburg, Sportschau |
+| Artikel | Bing News mit deutschen und englischen Suchbegriffen je Verein, Liga und Sportart (`config/english.mjs`, `config/news-en.json`, Sportler: `scripts/lib/athlete-news.mjs`), dazu Feeds von dieblaue24, sechzger.de, kicker, Süddeutsche, Augsburger Allgemeine, Presse Augsburg, DAZ, Radio Augsburg, Sportschau |
 | Statistiken der DEL | [PENNY DEL](https://www.penny-del.org/statistik), daraus berechnet |
 | Kader, Spielerprofile, Vereins- und Ligafakten | [Wikipedia](https://de.wikipedia.org), CC BY-SA 4.0, und [Wikidata](https://www.wikidata.org), CC0 |
 | Videos | YouTube-Kanäle der Vereine |

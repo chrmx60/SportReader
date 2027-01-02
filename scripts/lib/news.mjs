@@ -2,8 +2,8 @@ import { XMLParser } from 'fast-xml-parser';
 
 const xml = new XMLParser({ ignoreAttributes: false, htmlEntities: true, processEntities: { enabled: true, maxTotalExpansions: 1e6, maxExpandedLength: 1e7 } });
 /** Ticketbörsen, Wettseiten und automatisch umgeschriebene Artikel sind keine Nachrichten. */
-const BLOCKED = /(^|\.)(tixio|viagogo|stubhub|ticombo|seatpick|bwin|tipico|bet365|wettbasis|wettfreunde|sportwetten|lomazoma|loewenmagazin)\./i;
-const NOISE = /^Nachrichten-Archiv|Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten|Prognose & Quoten/i;
+const BLOCKED = /(^|\.)(tixio|viagogo|stubhub|ticombo|seatpick|bwin|tipico|bet365|wettbasis|wettfreunde|sportwetten|lomazoma|loewenmagazin|oddschecker|fanduel|draftkings|covers|sportsbettingdime|pickswise|actionnetwork|dimers|sportskeeda)\./i;
+const NOISE = /^Nachrichten-Archiv|Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten|Prognose & Quoten|\b(how|where) to watch\b|live stream|TV channel|best bets|free bets?|betting offers|betting (odds|tips|preview)|odds,|promo code/i;
 /** Ressortseiten wie /sport/ statt eines Artikels */
 const SECTION = /^(\/[a-z]+){0,2}\/?$/;
 /** Portale, die Artikel anderer Medien übernehmen. Das Original steht vorn. */
@@ -75,10 +75,12 @@ export function parseYouTube(body, source) {
  * Meint der Treffer wirklich den Verein? `strong` reicht allein,
  * `weak` (Spitzname, Stadt) nur zusammen mit `context`.
  */
-export function relevant(item, { strong, weak, context, hosts = [] }) {
+export function relevant(item, { strong, weak, context, never, hosts = [] }) {
+  if (never?.test(item.title)) return false;
   const host = new URL(item.url).hostname.replace(/^www\./, '');
   if (hosts.includes(host)) return true;
-  const hay = `${item.title} ${item.text ?? ''}`;
+  // Der Name des Mediums (Presse Augsburg) sagt nichts über den Inhalt.
+  const hay = `${item.title} ${item.text ?? ''}`.replaceAll(item.source || '\n', ' ');
   return strong.test(hay) || !!(weak && context && weak.test(hay) && context.test(`${hay} ${item.source ?? ''} ${host}`));
 }
 
