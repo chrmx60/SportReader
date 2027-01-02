@@ -42,6 +42,16 @@ Termine behalten ihre `id`, sonst bricht das Kalender-Abo. Je Lauf nur laden, wa
 
 Für Wikipedia gibt es `pages()` (`scripts/lib/wiki.mjs`, höchstens 10 Anfragen pro Minute, deshalb alle Artikel in einem Abruf und nur alle paar Stunden) und `tables()` (`scripts/lib/wikitable.mjs`).
 
+## Einzelsportler
+
+`scripts/athletes.mjs` läuft nach `series.mjs` und rechnet ohne weitere Abrufe aus Ergebnislisten, Turnierbäumen und Wertungen je Person eine Datei. Welche Sportarten dabei sind, steht in `FIELDS` (`src/lib/athletes.ts`), eine neue braucht dort einen Eintrag und in `scripts/lib/people.mjs` den Beruf bei Wikidata.
+
+- **Kürzel** ist `<feld>--<name>`, etwa `atp--jannik-sinner`. Es liegt wie ein Verein in der gespeicherten Auswahl. PGA Tour und DP World Tour teilen sich das Feld `golf`.
+- **Mannschaften und Länder** erkennt `isTeamwork()` am Namen der Wertung oder des Wettbewerbs, im Radsport fehlt ihnen das Land. Staffeln zählen für die Läufer.
+- **Foto und Flagge** kommen aus Wikidata, gesucht über Name und Beruf. Bei zwei Treffern bleibt das Bild weg. Je Lauf höchstens vier Abfragen, `people.json` merkt sich das Ergebnis. Im Golf haben nur rund ein Drittel ein Bild.
+- **News** sucht die App erst beim Öffnen der Seite, deutsch und englisch (`scripts/lib/athlete-news.mjs`).
+- **Grenzen**: Meldelisten gibt es nicht. Als nächster Start gilt nur, was sicher ist (Turnierbaum, Formel 1, MotoGP), sonst steht dort das nächste große Turnier oder Rennen. Im Golf gibt es ganze Ergebnislisten nur für die Majors und die Players Championship, von allen anderen Turnieren nur den Sieger. Im Radsport zählen die ersten zehn. Ranglisten reichen im Tennis bis Platz 20, im Golf bis Platz 10. Darts fehlt, dort gibt es nur die Weltmeisterschaft.
+
 ## Turniere und Pokale
 
 Ein Eintrag in `config/series.json` mit `cup: true` und einer der beiden Quellen. `own` ist das Team, das vorn steht, solange es noch spielt. Verfolgte Vereine gehen vor.

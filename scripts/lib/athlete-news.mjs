@@ -21,13 +21,13 @@ const WORD = { Motorsport: ['Rennen', 'racing'], Wintersport: ['Weltcup', 'World
 const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const word = (list) => new RegExp(`(?<![\\p{L}\\d])(${[...new Set(list.flatMap((t) => [t, fold(t)]))].map(escape).join('|')})(?!\\p{L}{2})`, 'u');
 
-/** sport wie in config/series.json; common: der Name ist so häufig, dass er die Sportart dazu braucht */
-export function athleteNews({ name, last = name.trim().split(/\s+/).at(-1), sport, aliases = [], common = false }) {
-  const [de, en] = WORD[sport] ?? [sport, sport];
+/** sport wie in config/series.json; en: englische Schreibweise, wenn sie anders ist (Medvedev); common: der Name ist so häufig, dass er die Sportart dazu braucht */
+export function athleteNews({ name, en = name, last = name.trim().split(/\s+/).at(-1), sport, aliases = [], common = false }) {
+  const [de, what] = WORD[sport] ?? [sport, sport];
   return {
-    queries: [{ q: `"${name}" ${de}` }, { q: `"${fold(name)}" ${en}`, lang: 'en' }, { q: `"${name}"`, order: 'best' }, { q: `"${fold(name)}"`, lang: 'en', order: 'best' }],
-    strong: common ? /$^/ : word([name, ...aliases]),
-    weak: word([name, ...aliases, ...(last.length > 3 ? [last] : [])]),
+    queries: [{ q: `"${name}" ${de}` }, { q: `"${fold(en)}" ${what}`, lang: 'en' }, { q: `"${name}"`, order: 'best' }, { q: `"${fold(en)}"`, lang: 'en', order: 'best' }],
+    strong: common ? /$^/ : word([name, en, ...aliases]),
+    weak: word([name, en, ...aliases, ...[last, en.split(' ').at(-1)].filter((n) => n.length > 3)]),
     context: CONTEXT[sport] ?? new RegExp(escape(sport), 'i'),
   };
 }
