@@ -4,6 +4,7 @@ import { athleteField, FIELDS, isAthlete, type Athlete } from './lib/athletes';
 import { seriesOf, type Series } from './lib/series';
 import { searchNews, withLive } from './lib/live-news';
 import { update } from './lib/version';
+import { syncPush } from './lib/push';
 import type { Index, League, Match, NewsFile, Team } from './lib/types';
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
@@ -172,6 +173,7 @@ export function visitLeague(key: string) {
 export function follow(list: string[]) {
   persist(list);
   set({ followed: list });
+  syncPush(list);
 }
 export function toggle(slug: string) {
   const on = state.followed.includes(slug);
@@ -222,6 +224,7 @@ async function pollLive() {
 
 export function start() {
   refresh();
+  syncPush(state.followed);
   let minutes = 0;
   setInterval(() => {
     if (document.hidden) return;

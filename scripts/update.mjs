@@ -19,6 +19,7 @@ import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mj
 import { bracketOdds, forecast, promotion } from './lib/forecast.mjs';
 import { pages } from './lib/wiki.mjs';
 import { calendar } from './lib/calendar.mjs';
+import { pushMatches, pushNews } from './lib/push.mjs';
 import { fitZones, identify, remember, shown } from './lib/clubs.mjs';
 import { choose, sourceList } from './lib/sources.mjs';
 import { kindOf, learn, linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
@@ -315,4 +316,8 @@ for (const { team, league } of todo) {
   if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, triedAt: ok ? undefined : stamp, rules: ok ? RULES : undefined, clock: 1, items: merge(kept, fresh) });
 }
 console.log(`Nachrichten für ${todo.length} Vereine aktualisiert`);
+// Für die Mitteilungen aufs Gerät
+const latest = {};
+for (const { team } of entries) latest[team.slug] = pushNews((await read(`news/${team.slug}.json`))?.items ?? [], now.getTime());
+await write('push.json', { updatedAt: stamp, names: Object.fromEntries(entries.map(({ team }) => [team.slug, team.name])), matches: pushMatches(loaded, now.getTime()), news: latest });
 if (failed.length === leagues.length) process.exitCode = 1;

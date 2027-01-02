@@ -19,3 +19,19 @@ self.addEventListener('fetch', (e) => {
     }
   })());
 });
+
+// Mitteilungen aus worker/push. Der Tipp darauf öffnet die App an der passenden Stelle.
+self.addEventListener('push', (e) => {
+  const { title, body, tag, url } = e.data.json();
+  e.waitUntil(self.registration.showNotification(title, { body, tag, renotify: !!tag, icon: './icon-192.png', data: { url } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url ?? '#/';
+  e.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: 'window' });
+    if (!open) return self.clients.openWindow(new URL(url, self.registration.scope).href);
+    open.postMessage({ open: url });
+    return open.focus();
+  })());
+});

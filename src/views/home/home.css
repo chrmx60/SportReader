@@ -30,6 +30,14 @@
 @media (max-width: 359px) { .hero-side strong { font-size: 0.882rem; } .hero-mid strong { font-size: 1.53rem; } .hero-info { padding-inline: 6px; gap: 2px; } .hero-field { height: 150px; } .hero-field .logo { width: 96px !important; height: 96px !important; } }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 -4px; }
+.section-head .actions { display: flex; align-items: center; }
+.toggle { cursor: pointer; }
+.toggle .name { flex: 1; }
+.toggle input { appearance: none; flex: none; position: relative; width: 51px; height: 31px; margin: 0; border-radius: 16px; background: var(--fill); transition: background 0.2s; cursor: pointer; }
+.toggle input::after { content: ''; position: absolute; inset: 2px auto auto 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: translate 0.25s var(--spring); }
+.toggle input:checked { background: #34c759; }
+.toggle input:checked::after { translate: 20px 0; }
+.notes-hint { margin: 0; color: var(--secondary); }
 .home .logo { background: var(--card); border-radius: 50%; }
 @media (prefers-color-scheme: dark) { .home .logo { background: #f4f4f6; } }
 .home .hero .logo { background: #fff; }

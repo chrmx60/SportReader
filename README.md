@@ -17,6 +17,7 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
 - **Links in DuckDuckGo**: Auf iPhone und iPad lässt sich unten auf der Startseite wählen, dass Links in DuckDuckGo öffnen (`src/lib/browser.ts`, je Gerät, Standard ist normal).
 - **News sofort**: Ziehen in den News fragt die Quellen über eine Zwischenstelle ab (`worker/`, Cloudflare, kostenlos). Sie ruft nur Adressen aus `sources/<kürzel>.json` ab, jede für alle Nutzer zusammen höchstens einmal pro Minute. Ihre Adresse steht in `src/lib/live-news.ts`. Ohne sie fragt die App nur die Medien ab, die das direkt erlauben.
+- **Mitteilungen**: Tore, Endergebnisse und News zu den eigenen Vereinen kommen als Web Push aufs Gerät, auf dem iPhone nur in der App auf dem Home-Bildschirm. Verschickt werden sie von `worker/push/` (Cloudflare, kostenlos, jede Minute ein Durchgang). Spielplan, Endstände und News stehen in `push.json` vom Datenlauf (`scripts/lib/push.mjs`). Laufende Spiele fragt der Dienst selbst ab: bei OpenLigaDB jede Minute mit Toren, bei TheSportsDB nur den Endstand. Livestände verkauft TheSportsDB im Abo, sie werden nicht benutzt. Von 22 bis 7 Uhr kommen keine News. Gespeichert werden je Gerät nur die Push-Adresse und die Auswahl. Zustand: `GET /status`.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
 - **Prognose**: `scripts/lib/forecast.mjs` schätzt die Stärke jedes Vereins aus den Ergebnissen der laufenden Saison, in der DEL auch aus Schüssen, und spielt den Rest der Saison 10.000-mal durch, in der NFL 2.000-mal. Ziele je Liga stehen als `goals` in `config/leagues.json`, das Format der Playoffs als `playoffs`. Laufende Serien zählen mit. Den Playoffbaum setzt die App selbst zusammen (`src/lib/bracket.ts`), die Chancen je Paarung liefert der Datenlauf. Mehr braucht eine neue Liga nicht, eine neue Sportart nur einen Eintrag in `MODEL`. `npm run backtest` prüft das Verfahren an früheren Saisons. Weltcups rechnet `scripts/lib/worldcup.mjs`, `node scripts/backtest-series.mjs` prüft sie.
@@ -60,4 +61,10 @@ npm run athletes # Seiten der Einzelsportler, nach series
 npm run lookup # Kader und Karrieren, dauert rund 10 Minuten
 npm run dev
 npm test
+```
+
+Den Dienst für Mitteilungen bündeln, das Ergebnis als `index.js` zu Cloudflare hochladen (`sportreader-push`, Durable Object `Push` als `PUSH`, Zeitplan `* * * * *`). Die Migration `v1` ist schon gelaufen, später nur noch den Inhalt ersetzen (`PUT …/scripts/sportreader-push/content`), sonst gehen die Anmeldungen verloren:
+
+```sh
+npx rolldown worker/push/index.js --format esm --external cloudflare:workers --minify --file push.js
 ```

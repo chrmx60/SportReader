@@ -10,6 +10,7 @@ import { Facts } from './views/Facts';
 import { Home } from './views/Home';
 import { Player } from './views/Player';
 import { watchLinks } from './lib/browser';
+import { watchNotes } from './lib/push';
 import { seriesOf } from './lib/series';
 import { Discipline } from './views/Discipline';
 import { LeaguePage } from './views/league/League';
@@ -40,6 +41,7 @@ function App() {
 
 history.scrollRestoration = 'manual';
 watchLinks();
+watchNotes();
 start();
 render(<App />, document.getElementById('app')!);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
