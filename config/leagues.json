@@ -137,6 +137,8 @@
     "key": "euroleague", "name": "EuroLeague", "short": "EL", "sport": "basketball", "cup": true, "abroad": true, "provider": "thesportsdb", "id": "4546", "rounds": 38, "finals": [170, 180, 125, 150, 200], "duel": true, "regulation": true,
     "series": { "Viertelfinale": 3 },
     "boxes": "EuroLeague regular season",
+    "playoffs": { "playin": 10, "wins": [3, 1, 1] },
+    "goals": [{ "label": "Sieger", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Final Four", "stage": "semi" }, { "label": "Direkt im Viertelfinale", "to": 6 }, { "label": "Mindestens Play-in", "to": 10 }],
     "zones": [{ "to": 6, "label": "Viertelfinale" }, { "to": 10, "label": "Play-in" }]
   },
   {
