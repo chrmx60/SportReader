@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOALIE, SKATER, TEAM, cell, processGame, sum } from '../scripts/lib/del.mjs';
+import { GOALIE, SKATER, TEAM, cell, liveGoalies, processGame, sum, toGame } from '../scripts/lib/del.mjs';
 import { isSlot, place, xg } from '../scripts/lib/xg.mjs';
 import { ranking, show, SKATER as METRICS, teamMetrics } from '../src/lib/metrics.ts';
+import { phase } from '../src/lib/phase.ts';
 import { scheduleStrength, teamValues } from '../src/lib/teamstats.ts';
 
 test('Schussort: beide Teams greifen auf dasselbe Tor an', () => {
@@ -55,6 +56,39 @@ test('DEL-Spiel ohne Wechseldaten: 5 gegen 5 bleibt leer', () => {
   const r = processGame({ ...game, shifts: null });
   assert.equal(r.home.players[14].g, 1);
   assert.equal(r.home.players[14].toi5 + r.home.team.toi5 + r.home.team.cf5, 0);
+});
+const penalty = (side, from, to, o = {}) => ({ type: 'penalty', time: from, data: { team: side, duration: 120, codename: 'HOOK', shooting: false, disciplinedPlayer: { playerId: 14, name: 'A', surname: 'B' }, time: { from: { scoreboardTime: from }, to: { scoreboardTime: to } }, ...o } });
+test('Spielseite: Drittel, Strafen und Nebensachen', () => {
+  const raw = { ...game, header: { ...game.header, referees: { headReferee1: { name: 'Eins' } } }, events: { 1: [...game.events[1], penalty('home', 1300, 1420), { type: 'timeout', time: 3500, data: { team: 'visitor' } }, { type: 'goalkeeperChange', time: 3550, data: { team: 'visitor', player: null } }] } };
+  const r = processGame(raw), file = toGame(raw, r);
+  const parts = r.course.parts;
+  assert.equal(parts.length >= 3, true);
+  assert.deepEqual([parts[0].home.sog, parts[0].away.att, parts[0].home.blk, parts[1].home.sog], [1, 1, 1, 0]);
+  assert.deepEqual(file.penalties.map((p) => [p.time, p.side, p.min, p.code]), [[1300, 'home', 2, 'HOOK']]);
+  assert.deepEqual(file.more.map((e) => [e.kind, e.side]), [['timeout', 'away'], ['out', 'away']]);
+  assert.deepEqual(file.staff.referees, ['Eins']);
+  // Einzelne Schüsse dürfen nicht abgelegt werden.
+  assert.equal(r.course.shots.length, 2);
+  assert.ok(!JSON.stringify(file).includes('"shots"') && !('shots' in file));
+});
+test('Laufendes Spiel: Abschnitt, Minute, Pause, Überzahl', () => {
+  const start = (time) => ({ type: 'periodStart', time }), end = (time) => ({ type: 'periodEnd', time });
+  const goal = (time, team) => ({ type: 'goal', time, data: { team, balance: 'EQ' } });
+  const at = (events, shots = [], header = {}) => phase(events, header, shots);
+  assert.equal(at({}).text, '');
+  assert.equal(at({ 1: [start(0)] }).text, '1. Drittel, 1. Min.');
+  assert.equal(at({ 1: [start(0), end(1200)] }).text, '1. Pause');
+  const second = at({ 1: [start(0), end(1200)], 2: [start(1200), penalty('visitor', 1500, 1620)] }, [{ time: 1530 }]);
+  assert.deepEqual([second.text, second.up], ['2. Drittel, 26. Min.', 'home']);
+  assert.equal(at({ 2: [start(0), penalty('home', 1500, 1620), penalty('visitor', 1500, 1620)] }).up, null);
+  const even = { 1: [start(0), end(1200)], 2: [start(1200), end(2400)], 3: [start(2400), end(3600)] };
+  assert.equal(at(even).text, 'Pause vor der Verlängerung');
+  assert.equal(at({ ...even, 1: [start(0), goal(5, 'home'), end(1200)] }).text, 'Beendet');
+  assert.equal(at({ ...even, overtime: [start(3600)] }, [{ time: 3700 }]).text, 'Verlängerung, 62. Min.');
+});
+test('Torhüter während des Spiels: gezählt aus Schüssen und Toren', () => {
+  const rows = liveGoalies({ shots: [{ team_id: 2, match_shot_resutl_id: 1, time: 100 }, { team_id: 2, match_shot_resutl_id: 1, time: 200 }], events: { 1: [{ type: 'goalkeeperChange', time: 0, data: { team: 'home', player: { playerId: 11 } } }] }, home: 1, clock: 600 });
+  assert.deepEqual([rows[0].playerId, rows[0].saves, rows[0].goalsAgainst, rows[0].timeOnIce], [11, 2, 0, 600]);
 });
 test('Zeilen addieren', () => assert.deepEqual(sum([[1, 0.1], [2, 0.2]]), [3, 0.3]));
 
