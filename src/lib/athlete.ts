@@ -18,7 +18,7 @@ export function standingsOf(slug: string, list: Series[]): Standing[] {
   return out;
 }
 
-export interface Ahead { title: string; events: { series: string; event: SeriesEvent }[] }
+export interface Ahead { title: string; /** nur der nächste Höhepunkt, ob sie oder er startet, ist offen */ open?: boolean; events: { series: string; event: SeriesEvent }[] }
 /**
  * Die nächsten Termine. Meldelisten gibt es nicht, deshalb heißt nur sicher so, was sicher ist:
  * in der Formel 1 und der MotoGP fährt das ganze Feld, im Tennis steht der Name im Turnierbaum.
@@ -26,17 +26,17 @@ export interface Ahead { title: string; events: { series: string; event: SeriesE
 export function aheadOf(slug: string, a: Athlete, list: Series[], now = Date.now()): Ahead | null {
   const field = athleteField(slug);
   const all = list.flatMap((s) => s.events.filter((e) => !isDone(e, now) && !e.minor && !e.cancelled).map((event) => ({ series: s.key, event }))).sort((x, y) => x.event.start.localeCompare(y.event.start));
-  const pick = (title: string, n: number, ok: (e: SeriesEvent) => boolean = () => true): Ahead | null => {
+  const pick = (title: string, n: number, ok: (e: SeriesEvent) => boolean = () => true, open = false): Ahead | null => {
     const events = all.filter((x) => ok(x.event)).filter((x, i, l) => l.findIndex((y) => y.event.name === x.event.name && y.event.end === x.event.end && y.event.what === x.event.what) === i).slice(0, n);
-    return events.length ? { title, events } : null;
+    return events.length ? { title, events, open } : null;
   };
   if (field === 'f1' || field === 'motogp') return pick('Nächstes Rennen', 1);
   if (TENNIS.includes(field)) {
     const entered = new Set(a.results.filter((r) => r.on).map((r) => r.e.id));
     const own = entered.size ? pick('', 2, (e) => entered.has(e.id)) : null;
-    return own ? { ...own, title: own.events.some((x) => isRunning(x.event, now)) ? 'Läuft gerade' : 'Nächster Start' } : pick('Nächstes großes Turnier', 1, (e) => e.level === 'Grand Slam');
+    return own ? { ...own, title: own.events.some((x) => isRunning(x.event, now)) ? 'Läuft gerade' : 'Nächster Start' } : pick('Nächstes großes Turnier', 1, (e) => e.level === 'Grand Slam', true);
   }
-  if (GOLF.includes(field)) return pick('Nächstes Major', 1, (e) => e.level === 'Major');
+  if (GOLF.includes(field)) return pick('Nächstes Major', 1, (e) => e.level === 'Major', true);
   const fits = (e: SeriesEvent) => !isTeamwork(e.what) && (!e.group || !a.group || e.group === a.group);
   if (field === 'radsport') return pick('Nächste Rennen', 2, fits);
   // Im Wintersport nur, wo sie oder er in dieser Saison schon am Start war.

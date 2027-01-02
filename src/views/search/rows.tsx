@@ -1,14 +1,15 @@
 import type { SeriesInfo } from '../../lib/series';
 import { SPORT_NAMES } from '../../lib/sports';
 import type { Sport, Team } from '../../lib/types';
-import { leagueUrl, sportUrl, teamUrl } from '../../router';
+import { athleteUrl, leagueUrl, sportUrl, teamUrl } from '../../router';
 import { leagueOf, leagueNameOf, toggle, useStore } from '../../store';
 import { isDivided, place, placeIn } from '../../lib/divisions';
 import { Icon } from '../../ui/icons';
 import { Logo } from '../../ui/parts';
+import { Face, type FaceOf } from '../athlete/Face';
 import './search.css';
 
-const Toggle = ({ slug, name }: { slug: string; name: string }) => {
+export const Toggle = ({ slug, name }: { slug: string; name: string }) => {
   const on = useStore().followed.includes(slug);
   return <button type="button" class="icon-button" aria-pressed={on} aria-label={`${name} ${on ? 'entfernen' : 'hinzufügen'}`} onClick={() => toggle(slug)}><Icon name={on ? 'check' : 'plus'} size={20} /></button>;
 };
@@ -41,6 +42,15 @@ export function SeriesRow({ info, onOpen }: { info: SeriesInfo; onOpen?: () => v
     <li class="row">
       <a class="search-team" href={sportUrl(info.key)} onClick={onOpen}><Logo slug={info.key} size={36} /><span class="what"><span class="name">{info.name}</span></span></a>
       <Toggle slug={info.key} name={info.name} />
+    </li>
+  );
+}
+
+export function AthleteRow({ slug, name, what, face, onOpen }: { slug: string; name: string; what: string; face?: FaceOf; onOpen?: () => void }) {
+  return (
+    <li class="row">
+      <a class="search-team" href={athleteUrl(slug)} onClick={onOpen}><Face slug={slug} of={face} size={36} /><span class="what"><span class="name">{name}</span><small>{what}</small></span></a>
+      <Toggle slug={slug} name={name} />
     </li>
   );
 }

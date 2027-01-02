@@ -7,6 +7,7 @@ import { Frame, Missing } from '../../ui/Frame';
 import { Icon, type IconName } from '../../ui/icons';
 import { Empty, Logo } from '../../ui/parts';
 import { News, NewsRow } from '../News';
+import { PersonRow } from '../athlete/PersonRow';
 import { CupMatch, CupMatches, CupNow, CupStages } from '../cup/Cup';
 import { Calendar, EventRow, Program } from './Calendar';
 import { EventPage } from './Event';
@@ -78,7 +79,7 @@ function Now({ slug, info, series }: SportProps) {
         <section key={main.name}>
           <h2><a href={sportUrl(slug, 'wertung')}>{main.lead ? main.name : `Wertung ${main.season}`}<Icon name="chevron" size={16} /></a></h2>
           <ol class="list">{main.rows.slice(0, 3).map((r) => (
-            <li key={r.name} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.value ?? points(r.points, main)}</b></li>
+            <PersonRow key={r.name} series={slug} name={r.name} sub={r.sub} title={main.name}><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.value ?? points(r.points, main)}</b></PersonRow>
           ))}</ol>
         </section>
       ))}

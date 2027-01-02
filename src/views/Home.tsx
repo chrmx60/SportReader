@@ -9,6 +9,8 @@ import { asLeague, competitionsOf, teamOf, useStore } from '../store';
 import { useFavorites } from '../ui/favorite';
 import { Icon } from '../ui/icons';
 import { Info, Menu } from '../ui/parts';
+import { isAthlete } from '../lib/athletes';
+import { AthleteLine } from './athlete/AthleteLine';
 import { ClubLines, OtherLine, Today } from './home/Agenda';
 import { Favorites } from './home/Favorites';
 import { Hero } from './home/Hero';
@@ -46,7 +48,8 @@ export function Home() {
   const { main, today, rest } = agenda(clubs, others.map((x) => s.leagues[x] ?? asLeague(s, x)).filter((l) => !!l));
   const waiting = clubs.length > 0 && !clubs.some((c) => c.leagues.length) && !s.error;
   const news = headlines(s.news, s.followed);
-  const lines = others.length > 0 || [...rest.values()].some((g) => g.length);
+  const stars = s.followed.filter(isAthlete);
+  const lines = stars.length > 0 || others.length > 0 || [...rest.values()].some((g) => g.length);
   const add = () => { search(query ?? ''); field.current?.focus(); };
   return (
     <main class={`page home${open ? ' searching' : ''}`}>
@@ -62,8 +65,8 @@ export function Home() {
         {today.length > 0 && <Today games={today} title={main && isToday(main.match) ? 'Außerdem heute' : 'Heute'} />}
         {s.followed.length > 0 && (
           <section>
-            <div class="section-head"><h2>{others.length ? 'Favoriten' : 'Deine Vereine'}</h2><button type="button" class="text-button" onClick={() => setEditing(true)}>Bearbeiten</button></div>
-            {lines && <div class="list">{s.followed.map((x) => (rest.has(x) ? <ClubLines key={x} slug={x} games={rest.get(x)!} /> : others.includes(x) ? <OtherLine key={x} slug={x} /> : null))}</div>}
+            <div class="section-head"><h2>{others.length || stars.length ? 'Favoriten' : 'Deine Vereine'}</h2><button type="button" class="text-button" onClick={() => setEditing(true)}>Bearbeiten</button></div>
+            {lines && <div class="list">{s.followed.map((x) => (rest.has(x) ? <ClubLines key={x} slug={x} games={rest.get(x)!} /> : others.includes(x) ? <OtherLine key={x} slug={x} /> : isAthlete(x) ? <AthleteLine key={x} slug={x} /> : null))}</div>}
           </section>
         )}
         {news.length > 0 && <section><h2>News</h2><div class="carousel"><ul>{news.map(({ slug, item }) => <li key={item.url}><NewsCard item={item} logo={look(slug)?.picture(20)} /></li>)}</ul></div></section>}
@@ -74,7 +77,7 @@ export function Home() {
             <p>Formel 1 von <a href="https://openf1.org" target="_blank" rel="noopener">OpenF1</a>, lizenziert unter CC BY-NC-SA 4.0.</p>
             <p>MotoGP, Wintersport, Tennis und Golf aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</p>
             <p>DEL-Statistiken von <a href="https://www.penny-del.org/statistik" target="_blank" rel="noopener">PENNY DEL</a>.</p>
-            <p>Kader, Profile und Fakten aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0) und <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0), Fotos von <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
+            <p>Kader, Profile und Fakten aus <a href="https://de.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0) und <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0), Fotos der Sportler von <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
             <p>Bilder in den News von den genannten Medien und aus der News-Suche von Bing.</p>
             <p>Flaggen von <a href="https://github.com/HatScripts/circle-flags" target="_blank" rel="noopener">circle-flags</a> (MIT).</p>
             <p>Logos gehören den jeweiligen Vereinen und Veranstaltern.</p>
@@ -83,7 +86,7 @@ export function Home() {
       </>}
       <form class="finder" role="search" onSubmit={(e) => { e.preventDefault(); field.current?.blur(); }}>
         <label><Icon name="search" size={20} />
-          <input ref={field} type="search" enterkeyhint="search" placeholder="Verein, Liga oder Spieler" aria-label="Verein, Liga, Sportart oder Spieler suchen" autocomplete="off" autocorrect="off" spellcheck={false}
+          <input ref={field} type="search" enterkeyhint="search" placeholder="Verein, Liga oder Sportler" aria-label="Verein, Liga, Sportart oder Sportler suchen" autocomplete="off" autocorrect="off" spellcheck={false}
             value={query ?? ''} onFocus={() => { if (!open) { search(''); scrollTo(0, 0); } }} onInput={(e) => search(e.currentTarget.value)} /></label>
         {open && <button type="button" class="text-button" onClick={() => { search(null); field.current?.blur(); scrollTo(0, 0); }}>Abbrechen</button>}
       </form>

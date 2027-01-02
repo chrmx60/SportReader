@@ -1,0 +1,16 @@
+.face { flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--fill); color: var(--secondary); font-weight: 700; }
+/* Auf den meisten Fotos ist das Gesicht im oberen Drittel. */
+.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.athlete-head { display: flex; justify-content: space-between; }
+.athlete-head .icon-button:last-child { margin: 0 -11px 0 0; }
+.athlete .person { margin-top: 4px; }
+.athlete .state .round { font-size: 1rem; font-weight: 400; }
+.athlete .segments + section { margin-top: 24px; }
+li > .row { border-top: 0; }
+.list > li + li > .row { border-top: 0.5px solid var(--line); }
+.chances .standings a.what { color: inherit; }
+.athlete .year { padding: 8px 0 2px; }
+.athlete .year + .row { border-top: 0; }
+small.name { font-weight: 400; }
+/* Ein Foto füllt den Kreis, ein Logo braucht Luft. */
+.circles .face { width: 60px !important; height: 60px !important; }

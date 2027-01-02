@@ -77,7 +77,7 @@ function Page({ id, slug, league, year, start }: PageProps & { league: League })
   );
 }
 
-type Found = NonNullable<ReturnType<typeof useProfile>['data']>;
+export type Found = NonNullable<ReturnType<typeof useProfile>['data']>;
 function Head({ d, name, info, onPhoto }: { onPhoto: (there: boolean) => void; d: Found; name?: string; info?: { pos: string; no: number | null; born: string } }) {
   const pos = d.entry?.pos ?? info?.pos, no = d.entry?.no ?? info?.no, born = d.entry?.born ?? d.profile?.born ?? info?.born;
   const title = d.entry?.name ?? d.profile?.name ?? name ?? '';
@@ -92,10 +92,10 @@ function Head({ d, name, info, onPhoto }: { onPhoto: (there: boolean) => void; d
   );
 }
 
-function About({ d, photo }: { d: Found; photo: boolean }) {
+export function About({ d, photo, solo }: { d: Found; photo: boolean; /** Einzelsportler: keine Mitspieler */ solo?: boolean }) {
   const s = useStore();
   const text = useLoad(d?.article, () => article(d!.article!));
-  const old = useLoad(d && isItem(d.id) ? `m:${d.id}` : null, () => mates(d!.id));
+  const old = useLoad(d && !solo && isItem(d.id) ? `m:${d.id}` : null, () => mates(d!.id));
   const seasons = useMemo(() => (text.data ? seasonsOf(text.data) : null), [text.data]);
   const live = useMemo(() => (text.data && d ? merge(d.profile ?? undefined, readBio(text.data.wiki)) : null), [text.data]);
   const [all, setAll] = useState<'mates' | 'honours' | null>(null);
@@ -159,7 +159,7 @@ function About({ d, photo }: { d: Found; photo: boolean }) {
 }
 
 /** Commons bremst bei vielen Aufrufen, deshalb ein zweiter Versuch. */
-function Photo({ profile, name, onPhoto }: { profile?: Profile | null; name: string; onPhoto: (there: boolean) => void }) {
+export function Photo({ profile, name, onPhoto }: { profile?: Pick<Profile, 'image'> | null; name: string; onPhoto: (there: boolean) => void }) {
   const [tries, setTries] = useState(0);
   if (!profile?.image || tries > 1) return null;
   return <img key={tries} class="portrait" src={`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(profile.image)}?width=330`} alt={name}

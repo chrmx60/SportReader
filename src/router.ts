@@ -6,6 +6,7 @@ import { flushSync } from 'preact/compat';
  * #/sportart/<name>      alle Wettbewerbe einer Sportart
  * #/liga/<kürzel>/<bereich>      Liga, Bereiche wie beim Verein
  * #/spieler/<id>         Spielerprofil
+ * #/sportler/<kürzel>    Einzelsportler, Kürzel wie atp--jannik-sinner
  * #/fakten/<id>          Kader und Steckbrief, id = unser Kürzel oder Wikidata-Nummer
  * #/<verein>/kader         Unterseiten im Verein: Kopf und Tabs bleiben stehen
  * #/<verein>/spieler/<id>  optional mit Jahr einer früheren Saison dahinter
@@ -26,6 +27,7 @@ export type Route =
   | { name: 'league'; slug: string; tab: Tab; sub?: undefined }
   | { name: 'player'; id: string }
   | { name: 'facts'; id: string }
+  | { name: 'athlete'; id: string }
   | { name: 'sport'; slug: string; tab?: SportTab; sub?: 'termin'; id?: string }
   | { name: 'team'; slug: string; tab?: Tab; sub?: Sub; id?: string; more?: string };
 
@@ -37,6 +39,7 @@ export function parse(hash: string): Route {
   if (a === 'sportart' && b) return { name: 'discipline', id: b };
   if (a === 'liga' && b) return { name: 'league', slug: b, tab: TAB_IDS.includes(c as Tab) ? (c as Tab) : 'aktuell' };
   if (a === 'spieler' && b) return { name: 'player', id: b };
+  if (a === 'sportler' && b) return { name: 'athlete', id: b };
   if (a === 'fakten' && b) return { name: 'facts', id: b };
   // Adressen der ersten Fassung (#tabelle) führen zur Startseite.
   if (!hash.startsWith('#/')) return { name: 'home' };
@@ -52,6 +55,7 @@ export const teamUrl = (slug: string, tab: Tab | 'kader' = 'aktuell') => `#/${sl
 export const leagueUrl = (key: string, tab: Tab = 'aktuell') => `#/liga/${key}/${tab}`;
 export const sportUrl = (slug: string, tab: SportTab = 'aktuell') => `#/sport/${slug}/${tab}`;
 export const eventUrl = (slug: string, id: string) => `#/sport/${slug}/termin/${encodeURIComponent(id)}`;
+export const athleteUrl = (slug: string) => `#/sportler/${slug}`;
 export const gameUrl = (slug: string, id: string) => `#/${slug}/spiel/${id}`;
 export const playerUrl = (slug: string, id: string, year?: string | number) => `#/${slug}/spieler/${encodeURIComponent(id)}${year ? `/${year}` : ''}`;
 

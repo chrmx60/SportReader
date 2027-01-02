@@ -2,6 +2,9 @@ import { useState } from 'preact/hooks';
 import { Empty, Info, Menu, Segments } from '../../ui/parts';
 import { fullDate, num } from '../../lib/format';
 import type { Outlook, Ranking } from '../../lib/series';
+import { athleteSlug } from '../../lib/athletes';
+import { athleteUrl } from '../../router';
+import { PersonRow } from '../athlete/PersonRow';
 import { percent } from '../Forecast';
 import type { SportProps } from './Sport';
 
@@ -41,7 +44,7 @@ function Chances({ slug, list }: { slug: string; list: Outlook[] }) {
           <thead><tr><th scope="col"><span class="sr">Name</span></th><th scope="col"><abbr title="Punkte am Saisonende, geschätzt">Pkt</abbr></th>{f.goals.map((g) => <th key={g} scope="col">{g}</th>)}</tr></thead>
           <tbody>{f.rows.map((r) => (
             <tr key={r.name}>
-              <th scope="row"><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span></th>
+              <th scope="row"><a class="what" href={athleteUrl(athleteSlug(slug, r.name)!)}><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</a></th>
               <td>{r.points.toLocaleString('de-DE')}</td>{r.chances.map((p, i) => <td key={i} class={i ? '' : 'points'}>{percent(p)}</td>)}
             </tr>
           ))}</tbody>
@@ -64,7 +67,7 @@ function Standings({ slug, series: { rankings } }: SportProps) {
       <section>
         <h3>{table.date ? fullDate(table.date) : `Saison ${table.season}`}</h3>
         <ol class="list">{table.rows.map((r, i) => (
-          <li key={i} class="row"><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.value ?? points(r.points, table)}</b></li>
+          <PersonRow key={i} series={slug} name={r.name} sub={r.sub} title={table.name}><span class="pos">{r.rank}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span><b class="value">{r.value ?? points(r.points, table)}</b></PersonRow>
         ))}</ol>
       </section>
     </>
