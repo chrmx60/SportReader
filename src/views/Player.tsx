@@ -119,6 +119,7 @@ export function About({ d, photo, solo }: { d: Found; photo: boolean; /** Einzel
     ['Draft', profile?.draft?.join('\n')],
     ['Im Verein seit', !profile?.career?.length ? entry?.since : undefined],
     ['Kam von', !profile?.career?.length ? entry?.from : undefined],
+    ['Vertrag bis', profile?.until ? String(profile.until) : undefined],
   ];
   const parts = text.data ? sections(text.data.text) : [];
   const story = section(parts, /^(Karriere|Spielerkarriere|Sportliche Karriere|Werdegang|Laufbahn|Leben|Vereinskarriere)/i);
@@ -131,6 +132,7 @@ export function About({ d, photo, solo }: { d: Found; photo: boolean; /** Einzel
       <Career title="Nationalmannschaft" stints={profile?.national} />
       <Career title="Jugend" stints={profile?.youth} />
       {seasons && <Seasons table={seasons} />}
+      {!seasons && profile?.club && <Seasons title={`Einsätze für ${profile.club.name}`} table={profile.club.table} />}
       {titles.length > 0 && (
         <section>
           <h2>Erfolge</h2>
@@ -206,6 +208,7 @@ function outside(name: string, entry: Entry | undefined, profile: Profile | null
   if (hockey) out.push(['Eliteprospects', ids.ep ? `https://www.eliteprospects.com/player.php?player=${ids.ep}` : `https://www.eliteprospects.com/search/player?q=${q}`]);
   else if (ids.tm || entry) out.push(['Transfermarkt', ids.tm ? `https://www.transfermarkt.de/-/profil/spieler/${ids.tm}` : `https://www.transfermarkt.de/schnellsuche/ergebnis/schnellsuche?query=${q}`]);
   if (ids.nhl) out.push(['NHL', `https://www.nhl.com/player/${ids.nhl}`]);
+  if (profile?.source && !profile.article) out.push(['Wikipedia', `https://en.wikipedia.org/wiki/${encodeURIComponent(profile.source.replace(/ /g, '_'))}`]);
   if (profile?.article) out.push(['Wikipedia', `https://de.wikipedia.org/wiki/${encodeURIComponent(profile.article.replace(/ /g, '_'))}`]);
   return out;
 }

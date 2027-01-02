@@ -43,7 +43,9 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 
 Instagram, Facebook, X und TikTok geben Beiträge nicht frei zugänglich heraus. Die App verlinkt dort die offiziellen Kanäle.
 
-Transfermarkt und Eliteprospects verbieten automatische Abrufe in ihren Bedingungen. Die Profile verlinken dorthin, übernommen wird nichts.
+Bei 1860 kommen Vorverein, Vertrag und Einsätze aus den Saisonartikeln der [englischen Wikipedia](https://en.wikipedia.org), CC BY-SA 4.0, Fotos von [Wikimedia Commons](https://commons.wikimedia.org) (`seasons` in `config/lookup.mjs`).
+
+Transfermarkt und Eliteprospects verbieten automatische Abrufe in ihren Bedingungen. Die Profile verlinken dorthin, übernommen wird nichts. Auch DFB-Datencenter, FuPa und 1860muenchen.com erlauben die Übernahme nicht (geprüft am 2.1.2027).
 
 ## Verein oder Quelle ergänzen
 
