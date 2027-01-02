@@ -87,9 +87,9 @@ export function MatchRow({ match: m, league, own }: { match: Match; league: Leag
 }
 
 /** Große Anzeige: zwei Logos, dazwischen Uhrzeit oder Ergebnis. */
-export function Duel({ match: m, league, note = suffix(m) }: { match: Match; league: Pick<League, 'teams'>; note?: string }) {
+export function Duel({ match: m, league, note = suffix(m), under, what, own }: { match: Match; league: Pick<League, 'teams'>; note?: string; /** Zeile unter dem Namen, etwa der Platz */ under?: (slug: string) => string; /** Wettbewerb, wenn er nicht klar ist */ what?: string; /** dessen Logo beim Öffnen mitwächst */ own?: string }) {
   const side = (slug: string) => (
-    <span class="duel-side"><Logo team={find(league, slug)} size={72} /><span>{find(league, slug)?.short}</span></span>
+    <span class={`duel-side${slug === own ? ' own' : ''}`}><Logo team={find(league, slug)} size={72} /><span class="duel-name">{find(league, slug)?.short}{under?.(slug) && <small>{under(slug)}</small>}</span></span>
   );
   return (
     <span class="duel">
@@ -98,6 +98,7 @@ export function Duel({ match: m, league, note = suffix(m) }: { match: Match; lea
         {m.hs != null ? <strong>{m.hs}:{m.as}</strong> : m.status === 'scheduled' && !m.tentative ? <strong class="clock">{time(m.utc)}</strong> : null}
         <span>{isLive(m) ? <Live /> : m.status === 'postponed' ? 'verlegt' : day(m.utc)}</span>
         {m.decided && <span>{note}</span>}
+        {what && <span>{what}</span>}
       </span>
       {side(m.away)}
     </span>

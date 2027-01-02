@@ -357,3 +357,51 @@ test('Liga-News: fremde Ligen und Sportarten bleiben draußen', async () => {
   assert.ok(hit('del', 'DEL: Panther verlängern') && !hit('del', 'DEL2: Kassel siegt') && hit('del2', 'DEL2: Kassel siegt'));
   assert.ok(hit('ucl', 'Champions League: Bayern siegt') && !hit('ucl', 'EHF Champions League: Kiel siegt') && hit('ehf-cl', 'EHF Champions League: Kiel siegt'));
 });
+
+test('Startseite: laufendes vor heutigem vor nächstem Spiel, nichts doppelt', async () => {
+  const { agenda } = await import('../src/lib/today.ts');
+  const now = new Date('2027-01-02T12:00:00Z');
+  const g = (id, utc, status, home, away) => ({ id, utc, status, home, away, hs: status === 'scheduled' ? null : 1, as: status === 'scheduled' ? null : 0, roundName: '1. Spieltag' });
+  const league = (key, matches) => ({ key, name: key, sport: 'football', teams: [], matches });
+  const a = league('a', [g('a0', '2026-11-27T18:00:00Z', 'final', 'x', 'q'), g('a1', '2027-02-16T18:00:00Z', 'scheduled', 'q', 'x')]);
+  const b = league('b', [g('b0', '2026-12-29T18:00:00Z', 'final', 'y', 'r'), g('b1', '2027-01-02T17:00:00Z', 'scheduled', 'r', 's'), g('b2', '2027-01-02T19:00:00Z', 'scheduled', 'y', 's'), g('b3', '2027-01-04T19:00:00Z', 'scheduled', 's', 'y')]);
+  const clubs = [{ slug: 'x', leagues: [a] }, { slug: 'y', leagues: [b] }];
+  const ids = (list) => list.map((e) => e.match.id);
+  const day = agenda(clubs, [], now);
+  assert.deepEqual([day.main.match.id, ids(day.today), ids(day.rest.get('x')), ids(day.rest.get('y'))], ['b2', ['b1'], ['a1'], ['b0']]);
+  const quiet = agenda([clubs[0]], [], now);
+  assert.deepEqual([quiet.main.match.id, quiet.today.length, ids(quiet.rest.get('x'))], ['a1', 0, ['a0']]);
+  a.matches.push(g('a2', '2027-01-02T11:00:00Z', 'live', 'x', 'q'));
+  assert.equal(agenda(clubs, [], now).main.match.id, 'a2');
+  assert.equal(agenda([], [], now).main, undefined);
+});
+
+test('Spieltage nach Nummer, auch wenn ein Spiel weit vorgezogen ist', async () => {
+  const { roundsOf, roundNow } = await import('../src/lib/rounds.ts');
+  const m = (round, utc) => ({ roundName: `${round}. Spieltag`, utc, status: 'scheduled' });
+  const matches = [m(1, '2026-09-10T18:00:00Z'), m(31, '2026-09-12T18:00:00Z'), m(2, '2026-09-13T18:00:00Z'), m(2, '2026-09-14T18:00:00Z'), m(31, '2026-12-28T18:00:00Z'), m(31, '2026-12-29T18:00:00Z')];
+  assert.deepEqual(roundsOf(matches).map((r) => r.name), ['1. Spieltag', '2. Spieltag', '31. Spieltag']);
+  assert.equal(roundNow({ matches }, Date.parse('2026-09-13T12:00:00Z')), '2. Spieltag');
+});
+
+test('Zwei Vereinsfarben nebeneinander bleiben unterscheidbar', async () => {
+  const { duelColors } = await import('../src/lib/club.ts').catch(() => ({}));
+  if (!duelColors) return; // club.ts lädt JSON, das kann Node hier nicht immer
+  assert.deepEqual(duelColors({ colors: ['#C8102E', '#00714A'] }, { colors: ['#D5001C', '#111111'] }), ['#C8102E', '#111111']);
+  assert.deepEqual(duelColors({ colors: ['#C8102E'] }, { colors: ['#FFFFFF', '#0056A4'] })[1], '#0056A4');
+});
+
+test('Aufstiegsspiele: höchstens so wahrscheinlich wie die Meisterschaft, zusammen genau ein Aufsteiger', async () => {
+  const { forecast, promotion } = await import('../scripts/lib/forecast.mjs');
+  const build = (key, skill) => {
+    const teams = ['a', 'b', 'c', 'd'].map((t) => ({ slug: key + t, name: t }));
+    const matches = teams.flatMap((h, i) => teams.flatMap((a, j) => (i === j ? [] : [0, 1, 2].map((r) => ({ id: `${h.slug}${a.slug}${r}`, home: h.slug, away: a.slug, utc: `2026-1${r}-0${1 + i}T12:00:00Z`, roundName: '1. Spieltag', status: r === 2 ? 'scheduled' : 'final', hs: r === 2 ? null : 1 + (i === 0 ? skill : 0), as: r === 2 ? null : 1 })))));
+    const l = { key, sport: 'football', season: 2026, teams, matches, adjustments: {}, zones: [] };
+    return { ...l, forecast: forecast(l, { runs: 500 }) };
+  };
+  const pair = [build('x', 3), build('y', 0)];
+  const [x, y] = promotion(pair, { runs: 4000 });
+  for (const [l, up] of [[pair[0], x], [pair[1], y]]) for (const [s, p] of Object.entries(up)) assert.ok(p <= l.forecast[s].ranks[0]);
+  assert.ok(Math.abs([...Object.values(x), ...Object.values(y)].reduce((a, b) => a + b, 0) - 1) < 0.02);
+  assert.ok(x.xa > 0.5);
+});

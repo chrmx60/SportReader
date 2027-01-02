@@ -19,11 +19,13 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 ## 3. Farbe
 
 - Hintergrund Weiß oder Schwarz, Text in zwei Stufen, eine Akzentfarbe für Bedienbares.
-- **Die Vereinsfarbe ist der Auftritt des Vereins.** Sie füllt genau zwei Flächen: die Karte auf der Startseite und den Kopf des Vereins. Immer einfarbig, nie als Verlauf oder Randstreifen. `clubStyle()` wählt lesbare Schrift dazu.
+- **Die Vereinsfarbe ist der Auftritt des Vereins.** Sie füllt genau zwei Flächen: den Kopf des Vereins und das große Spiel auf der Startseite. Dort stehen beide Vereinsfarben nebeneinander, mit harter Kante. Sind sie zu ähnlich, nimmt der Gegner seine zweite Farbe oder Grau (`duelColors()`). Immer einfarbig, nie als Verlauf oder Randstreifen. `clubStyle()` wählt lesbare Schrift dazu.
+- **Ligen, Turniere und Sport ohne Vereine sind neutral:** grauer Kopf, blauer Akzent. So ist sofort klar, ob man im Verein oder in der Liga ist.
 - Im Verein ist die Vereinsfarbe zugleich der Akzent, in der Helligkeit an Hell und Dunkel angepasst.
 - **Logos** stehen immer über `<Logo>`: unverzerrt, auf Farbe und im Dunkeln in einer hellen Scheibe.
 - **Live** ist eine gefüllte Kapsel in umgekehrten Farben (`<Live>`), keine andere Statusangabe ist eine gefüllte Kapsel. Damit hebt es sich von Ergebnis, Link und Vereinsfarbe ab, auch ohne Farbsehen.
 - Grün und Rot stehen nur für Sieg und Niederlage und tragen immer einen Buchstaben (S, U, N). Auf Vereinsfarbe steht nur der Buchstabe.
+- Der Verlierer einer Begegnung steht in Grau, in der Liga wie im Pokal.
 - Textkontrast mindestens 4,5:1, in hell und dunkel getrennt geprüft.
 - Stehen zwei Teams nebeneinander, trägt der Verein der Ansicht die Vereinsfarbe und der Gegner Grau. So bleibt Rot gegen Rot unterscheidbar.
 
@@ -33,28 +35,32 @@ Maßstab ist eine gute iOS-App: Der Inhalt steht vorn, die Oberfläche tritt zur
 - Listen laufen auf der Seite, getrennt durch Haarlinien. Eine Zeile hat höchstens zwei Textstufen.
 - Keine Fläche in einer Fläche. Keine Schatten auf Inhalten.
 - Tippflächen mindestens 44 × 44 pt.
-- Transluzentes Material nur für die Tabbar.
+- Transluzentes Material nur für die Tabbar und das Suchfeld.
+- Tabellen haben Zeilen von 45 pt, damit fast eine ganze Liga auf den Schirm passt.
 
 ## 5. Navigation
 
-- Startseite von oben: Suchfeld, Sportarten, Favoriten. Jeder Verein hat eine eigene Ansicht. Ab fünf Favoriten werden die Karten flacher und zeigen nur noch das laufende oder nächste Spiel.
-- **Sportarten** sind eine wischbare Zeile aus Text in der Akzentfarbe, die der Favoriten zuerst. Eine Sportart listet ihre Wettbewerbe. Gibt es nur einen, öffnet er sich direkt.
-- **Liga** (`#/liga/…`) sieht aus wie ein Verein und lässt sich ebenso zu den Favoriten nehmen: Kopf in der Farbe der Liga, Aktuell, Spiele, Tabelle, News und Statistik. „Aktuell“ zeigt laufende Spiele, die nächsten und die letzten vier, die ersten fünf der Tabelle und drei Schlagzeilen. Favoriten sind in der Tabelle markiert und stehen bei gleicher Anstoßzeit vorn. „Spiele“ beginnt mit dem Spieltag, der zeitlich am nächsten liegt. Ein Spiel öffnet sich beim Favoriten, sonst beim Heimteam.
+- **Startseite** von oben: Titelzeile, Favoriten, das große Spiel, weitere Spiele von heute, Favoriten mit letztem und nächstem Termin, News zum Wischen. Nichts steht doppelt da (`agenda()` in `src/lib/today.ts`). Das große Spiel ist das laufende, sonst das nächste von heute, sonst das von heute, sonst das nächste überhaupt.
+- **Titelzeile** (`<Strip>`): „Heute“ und die Sportarten in großer Schrift zum Wischen, die der Favoriten zuerst. Eine Sportart listet ihre Wettbewerbe unter derselben Zeile. Gibt es nur einen, öffnet er sich direkt.
+- **Favoriten** sind runde Logos, das Plus öffnet die Suche. „Bearbeiten“ öffnet ein Sheet zum Ordnen und Entfernen. Name, Adresse und Bild kommen für alles, dem man folgen kann, aus `useFavorites()`.
+- **Wechseln:** Der Name in der Leiste ist antippbar und führt direkt zu den anderen Favoriten und zu den Wettbewerben des Vereins.
+- **Liga** (`#/liga/…`) sieht aus wie ein Verein und lässt sich ebenso zu den Favoriten nehmen: grauer Kopf, Aktuell, Spiele, Tabelle, News und Statistik. „Aktuell“ zeigt laufende Spiele, die nächsten und die letzten vier, die ersten fünf der Tabelle und drei Schlagzeilen. Favoriten sind in der Tabelle markiert und stehen bei gleicher Anstoßzeit vorn. „Spiele“ beginnt mit dem Spieltag, der zeitlich am nächsten liegt. Ein Spiel öffnet sich beim Favoriten, sonst beim Heimteam.
 - Fünf Tabs nur im Verein, Symbol und ein Wort. Tabs zählen nicht als Schritt: „Zurück“ führt von einem Tab zur Ansicht davor, meist zur Startseite.
-- Nur „Aktuell“ hat den großen Kopf, er schrumpft beim Scrollen zur Leiste. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
+- Nur „Aktuell“ hat den großen Kopf. Beim Verein steht darin das wichtigste Spiel in der Vereinsfarbe, sonst Name und Logo. Alle anderen Tabs und Unterseiten beginnen mit der schmalen Leiste und direkt mit dem Inhalt.
 - **Unterseiten** (Kader, Spieler, Spiel) bleiben im Verein: gleiche Leiste, gleiche Farbe, Tabs sichtbar, der Tab, aus dem man kam, bleibt markiert. Sie haben eine eigene Adresse (`#/<verein>/…`) und einen Titel mit 28 pt. „Zurück“ führt eine Ebene hoch an dieselbe Stelle, ein Tipp auf einen Tab verlässt die Unterseite.
 - **Seite oder Sheet:** Was man teilen, weiter antippen oder von mehreren Orten erreichen kann, ist eine Unterseite. Ein Sheet ist für Auswahl, Hinweis und einzelnen Wert.
 - Listen mit mehr als zwei Einstellungen: Umfang und Wert bleiben sichtbar, der Rest liegt hinter dem Filtersymbol. Gesetzte Filter stehen als Text daneben.
-- **Sport ohne Vereine** (Formel 1, MotoGP, Radsport, Wintersport, Tennis, Golf) sieht aus wie ein Verein: gleiche Karte, gleicher Kopf, gleiche Tabbar (`<Frame>`), mit Aktuell, Kalender, Wertung und News. Ein Rennen oder Turnier ist eine Unterseite wie ein Spiel. Wo ein Termin genau ein Wettbewerb ist, zeigt „Aktuell“ die nächsten vier und die letzten vier. Bei Tennis und Golf zeigt die Karte auf der Startseite nur die großen Turniere. Ein Tennisturnier hat zwei Ansichten: Turnierbaum und Begegnungen. Ohne Logo steht ein Symbol (`icon`) in der hellen Scheibe. Jeder sieht nur, was er zu den Favoriten nimmt.
+- **Sport ohne Vereine** (Formel 1, MotoGP, Radsport, Wintersport, Tennis, Golf) sieht aus wie ein Verein: gleiche Zeile auf der Startseite, gleicher Kopf, gleiche Tabbar (`<Frame>`), mit Aktuell, Kalender, Wertung und News. Ein Rennen oder Turnier ist eine Unterseite wie ein Spiel. Wo ein Termin genau ein Wettbewerb ist, zeigt „Aktuell“ die nächsten vier und die letzten vier. Bei Tennis und Golf zeigt die Startseite nur die großen Turniere. Ein Tennisturnier hat zwei Ansichten: Turnierbaum und Begegnungen. Ohne Logo steht ein Symbol (`icon`) in der hellen Scheibe. Jeder sieht nur, was er zu den Favoriten nimmt.
 - **Turniere** (`cup`) sehen ebenso aus, mit Aktuell, Spiele, Turnier und News. Der Turnierbaum beginnt spätestens mit dem Achtelfinale und zeigt je nach Platz Logo, Kürzel oder Namen. Ein Duell führt zum Spiel. Was noch offen ist, bleibt leer oder nennt den Gruppenplatz.
-- **Suche** ist das Feld auf der Startseite, sonst nirgends. Es bleibt beim Antippen stehen, die Treffer ersetzen den Inhalt darunter, „Abbrechen“ führt zurück. Der beste Treffer beantwortet die Frage gleich selbst: Platz, nächstes und letztes Spiel. Alle anderen Vereine zeigen Platz und Liga. Ohne Eingabe stehen dort die letzten fünf geöffneten Treffer.
+- **Suche** ist das Feld unten auf der Startseite, sonst nirgends. Beim Antippen rückt es nach oben, damit die Tastatur es nicht verdeckt, die Treffer ersetzen den Inhalt, „Abbrechen“ führt zurück. Der beste Treffer beantwortet die Frage gleich selbst: Platz, nächstes und letztes Spiel. Alle anderen Vereine zeigen Platz und Liga. Ohne Eingabe stehen dort die letzten fünf geöffneten Treffer.
+- **News** mit Bild, wenn der Feed eins mitgibt: die neueste groß (`<NewsCard lead>`), die übrigen klein rechts. Ohne Bild bleibt es Text, ohne Platzhalter.
 - **Ziehen am oberen Rand** lädt in jeder Ansicht neu (`<Pull>`). Nur dabei steht da, wie alt die Daten sind, denn Ziehen holt den letzten Datenlauf und laufende Spiele, nicht mehr.
 - Zwei bis drei gleichrangige Ansichten: `Segments`. Filter und Nebensachen: `Menu`.
 - „Fertig“ schließt ein Sheet, ebenso Ziehen nach unten.
 
 ## 6. Bewegung
 
-- Nur als Antwort auf eine Handlung, höchstens 420 ms, Federkurve `--spring`. Die Karte wächst zum Kopf des Vereins, Druck gibt leicht nach. Nichts blendet beim Scrollen ein.
+- Nur als Antwort auf eine Handlung, höchstens 420 ms, Federkurve `--spring`. Das runde Logo wächst zum Kopf des Vereins, Druck gibt leicht nach. Nichts blendet beim Scrollen ein.
 - Unterseiten schieben sich von rechts herein und dorthin zurück.
 - „Bewegung reduzieren“ schaltet alles ab.
 

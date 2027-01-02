@@ -69,7 +69,7 @@ export function Forecast({ slug, league }: Pick<ViewProps, 'slug' | 'league'>) {
               {UNTESTED.includes(league.key) ? <p>Für diesen Wettbewerb fehlen frühere Saisons zum Prüfen. Gerechnet wird wie in den anderen.</p>
                 : <p>An früheren Saisons geprüft: Was hier mit 70 % steht, trat dort auch in rund 7 von 10 Fällen ein.{goals.some((g) => g.stage === 'title') && ' Bei Finale und Titel gibt es dafür zu wenige Beispiele, diese Chancen sind unsicherer.'}</p>}
               {league.key === 'hbl' && <p>Wie viele Vereine in die Champions League dürfen, entscheidet der europäische Verband jedes Jahr. Gerechnet wird mit zwei.</p>}
-              {/^regio-(bayern|nord)$/.test(league.key) && <p>Der Meister steigt nicht direkt auf, sondern spielt gegen den Meister der Regionalliga {league.key === 'regio-nord' ? 'Bayern' : 'Nord'}.</p>}
+              {/^regio-(bayern|nord)$/.test(league.key) && <p>Der Meister steigt nicht direkt auf, sondern spielt zweimal gegen den Meister der Regionalliga {league.key === 'regio-nord' ? 'Bayern' : 'Nord'}. Beide Ligen gelten dabei als gleich stark.</p>}
             </Info>
           </div>
           <div class="list">{goals.filter((g) => allowed(league.teams.find((t) => t.slug === slug)!, g)).map((g) => <div key={g.label} class="row"><span>{g.label}</span><b>{percent(chance(own, g))}</b></div>)}</div>

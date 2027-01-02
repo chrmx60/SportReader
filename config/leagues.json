@@ -1,7 +1,7 @@
 [
   {
     "key": "regio-bayern", "name": "Regionalliga Bayern", "size": 19, "sport": "football",
-    "provider": "thesportsdb", "id": "4748", "rounds": 38, "placeholder": "14:00",
+    "provider": "thesportsdb", "id": "4748", "playoff": "regio-nord", "rounds": 38, "placeholder": "14:00",
     "adjustments": { "2026": { "fc-bayern-ii": -1 } },
     "venues": { "augsburg-ii/1860": "WWK ARENA" },
     "goals": [{ "label": "Meister", "to": 1 }, { "label": "Relegation", "from": 16, "to": 17 }, { "label": "Abstieg", "from": 18, "to": 19 }],

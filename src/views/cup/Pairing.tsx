@@ -1,4 +1,3 @@
-import { isKnockout } from '../../lib/cup';
 import { day, time } from '../../lib/format';
 import type { Cup, Match } from '../../lib/types';
 import { eventUrl } from '../../router';
@@ -23,7 +22,7 @@ export function Pairing({ match: m, cup, slug = '', href = eventUrl(slug, m.id),
       <span class="teams">
         {label && <small>{label}</small>}
         {([[home, m.hs, m.as], [away, m.as, m.hs]] as const).map(([t, own, other], i) => (
-          <span key={i} class={`side${over && own != null && other != null ? (own > other ? ' won' : isKnockout(m) ? ' lost' : '') : ''}${t?.open ? ' open' : ''}`}>
+          <span key={i} class={`side${over && own != null && other != null ? (own > other ? ' won' : ' lost') : ''}${t?.open ? ' open' : ''}`}>
             <Logo team={t} size={24} /><span class="name">{t?.short ?? 'Offen'}</span>{own != null && <span class="goals">{over && m.decided && own > other! && <small>{extraTime(m, cup.sport)}</small>}<b>{own}</b></span>}
           </span>
         ))}

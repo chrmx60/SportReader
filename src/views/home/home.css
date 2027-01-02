@@ -1,0 +1,76 @@
+/* Titelzeile zum Wischen, auch auf den Sportarten */
+.titles, .circles, .carousel { margin: 0 calc(-1 * var(--gutter)); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+:is(.titles, .circles, .carousel)::-webkit-scrollbar { display: none; }
+.titles ul { position: relative; display: flex; gap: 20px; width: max-content; padding: 0 var(--gutter); }
+.titles a { display: flex; align-items: center; min-height: 48px; font-size: 1.765rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--secondary); opacity: 0.8; }
+.titles a[aria-current] { color: var(--label); opacity: 1; }
+
+.circles { display: flex; gap: 14px; padding: 12px var(--gutter) 22px; }
+.circles li { flex: none; }
+.circles li > * { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--card); color: var(--secondary); transition: scale 0.35s var(--spring); }
+.circles li > :active { scale: 0.92; transition-duration: 0.12s; }
+
+/* Das große Spiel */
+.hero { display: block; overflow: hidden; border-radius: 30px; background: var(--card); color: var(--label); font-variant-numeric: tabular-nums; transition: scale 0.35s var(--spring); }
+.hero:active { scale: 0.97; transition-duration: 0.12s; }
+.hero.blank { height: 260px; }
+.hero-field { position: relative; display: grid; grid-template-columns: 1fr 1fr; place-items: center; height: 176px; }
+.hero-field i { position: absolute; inset: 0; clip-path: polygon(57% 0, 100% 0, 100% 100%, 43% 100%); }
+.hero-field .logo { position: relative; background: #fff; border-radius: 50%; color: #48484a; }
+.hero-field .logo:first-of-type { margin-right: 14px; }
+.hero-field .logo:last-of-type { margin-left: 14px; }
+.hero-field .logo:not(.flag) img { width: 74%; height: 74%; }
+.hero-info { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; padding: 14px 8px 18px; text-align: center; }
+.hero-side, .hero-mid { display: grid; justify-items: center; gap: 1px; min-width: 0; }
+.hero-side { padding-top: 5px; }
+.hero-side strong { font-size: 0.941rem; font-weight: 600; max-width: 100%; hyphens: auto; }
+.hero-mid strong { font-size: 1.765rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+.hero-mid strong.date { font-size: 1.176rem; padding-top: 6px; white-space: nowrap; }
+.hero-mid .live { margin-top: 2px; }
+@media (max-width: 359px) { .hero-side strong { font-size: 0.882rem; } .hero-mid strong { font-size: 1.53rem; } .hero-info { padding-inline: 6px; gap: 2px; } .hero-field { height: 150px; } .hero-field .logo { width: 96px !important; height: 96px !important; } }
+
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 -4px; }
+.home .logo { background: var(--card); border-radius: 50%; }
+@media (prefers-color-scheme: dark) { .home .logo { background: #f4f4f6; } }
+.home .hero .logo { background: #fff; }
+.home :is(.row, .circles) .logo:not(.flag) img { width: 72%; height: 72%; }
+.circles .logo { width: 60px !important; height: 60px !important; }
+.two { flex: none; display: flex; }
+.two .logo + .logo { margin-left: -10px; box-shadow: 0 0 0 2px var(--bg); }
+.home .row { min-height: 64px; }
+.home small.name { font-weight: 400; }
+.home .what > .name:not(small) { white-space: normal; hyphens: auto; }
+.more { display: block; width: 100%; }
+
+/* News zum Wischen */
+.carousel { margin-top: 8px; scroll-snap-type: x proximity; scroll-padding-left: var(--gutter); }
+.carousel ul { display: flex; gap: 14px; width: max-content; padding: 0 var(--gutter); }
+.carousel li { width: min(290px, 76vw); scroll-snap-align: start; }
+
+/* Mit der Maus wischt niemand: Dort steht alles da. */
+@media (min-width: 820px) { .titles ul, .carousel ul { width: auto; flex-wrap: wrap; } .titles ul { gap: 0 20px; } .titles a { min-height: 42px; } .carousel li { width: calc((100% - 28px) / 3); } .carousel ul { gap: 24px 14px; } }
+
+/* Suche: unten in Reichweite des Daumens, beim Tippen oben, damit die Tastatur sie nicht verdeckt */
+.home { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+.finder {
+  position: fixed; z-index: 10; left: 50%; translate: -50% 0; bottom: max(14px, calc(env(safe-area-inset-bottom) - 6px)); width: min(calc(100% - 2 * var(--gutter)), 430px); height: 54px; display: flex; align-items: center; border-radius: 27px;
+  background: var(--bar); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); border: 0.5px solid var(--line); box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+}
+.finder label { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+.finder input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--label); appearance: none; }
+.finder input:focus-visible { outline: 0; }
+.finder input::placeholder { color: var(--secondary); opacity: 1; text-overflow: ellipsis; }
+.finder input::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.6); }
+.searching { padding-top: calc(env(safe-area-inset-top) + 76px); }
+.searching .finder { top: 0; bottom: auto; width: 100%; max-width: 680px; height: auto; padding: calc(env(safe-area-inset-top) + 10px) var(--gutter) 10px; gap: 14px; border: 0; border-radius: 0; box-shadow: none; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.searching .finder label { height: 48px; padding: 0 16px; border-radius: 24px; background: var(--fill); }
+.searching > section:first-of-type { margin-top: 0; }
+
+/* Favoriten ordnen */
+.arrange li { position: relative; display: flex; align-items: center; gap: 10px; background: var(--raised); }
+.arrange li + li { box-shadow: 0 -0.5px 0 var(--line); }
+.arrange .name { flex: 1; }
+.arrange .remove { margin-left: -10px; color: #d70015; }
+.arrange .grip { margin-right: -10px; color: var(--secondary); touch-action: none; cursor: grab; }
+.dragging li:not(.held) { transition: transform 0.25s var(--spring); }
+.arrange .held { z-index: 1; box-shadow: 0 4px 18px rgb(0 0 0 / 0.16); border-radius: 12px; }

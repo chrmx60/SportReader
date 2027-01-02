@@ -3,11 +3,13 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { League } from '../lib/types';
 import { NO_LEAGUE } from '../lib/club';
 import { place, placeIn } from '../lib/divisions';
-import { teamUrl, type Route, type Tab } from '../router';
+import { fixtures } from '../lib/table';
+import { mainGame, occasion, standing } from '../lib/today';
+import { gameUrl, teamUrl, type Route, type Tab } from '../router';
 import { competing, competitionsOf, pullNews, refresh, teamOf, useStore, visit } from '../store';
 import { Frame, Missing } from '../ui/Frame';
 import type { IconName } from '../ui/icons';
-import { Empty, Logo } from '../ui/parts';
+import { Duel, Empty, Logo } from '../ui/parts';
 import { Overview } from './Overview';
 import { Matches } from './Matches';
 import { Table } from './Table';
@@ -51,11 +53,12 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
     </Frame>
   );
   const rank = league && place(league, slug);
+  const main = mainGame(fixtures(leagues, slug).map((f) => ({ ...f, own: slug })));
   const { view: View } = TABS.find((t) => t.id === tab)!;
   return (
     <Frame slug={slug} name={team.name} short={team.short} colors={team.colors} logo={(size) => <Logo team={team} size={size} />}
       sub={`${rank?.played ? `Platz ${rank.rank}, ${placeIn(league, slug)}` : league?.name ?? ''}`}
-      at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
+      at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} hero={main ? <a class="duel-button" href={gameUrl(slug, main.match.id)}><Duel {...main} own={slug} under={(x) => standing(main.league, x)} what={occasion(main)} /></a> : !league && !s.error ? <span class="duel-button" /> : undefined} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
       {sub === 'kader' ? <Squad slug={slug} />
         : sub === 'spieler' && id ? <PlayerPage key={id} id={id} start={origin.current === 'kader' ? 'profile' : 'numbers'} slug={slug} league={league} year={more} />
         : league && sub === 'spiel' && id ? <Game key={id} id={id} slug={slug} league={leagues.find((l) => l.matches.some((m) => m.id === id)) ?? league} />

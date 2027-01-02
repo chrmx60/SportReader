@@ -35,3 +35,22 @@ export function clubStyle(team?: Pick<Team, 'colors'>): Record<string, string> {
 }
 
 export const NO_LEAGUE = 'Liga nicht in der App';
+
+/** Abstand zweier Farben, so wie das Auge ihn sieht (OKLab). */
+const lab = (c: number[]) => {
+  const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0515 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt);
+  return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+};
+const apart = (a: string, b: string) => Math.hypot(...lab(rgb(a)).map((v, i) => v - lab(rgb(b))[i]));
+const NEUTRAL = ['#6e6e73', '#2c2c2e'];
+
+/**
+ * Beide Vereinsfarben nebeneinander. Sind sie zu ähnlich, weicht der andere Verein aus:
+ * auf seine zweite Farbe, sonst auf Grau. Weiß zählt nicht als Farbe.
+ */
+export function duelColors(own?: Pick<Team, 'colors'>, other?: Pick<Team, 'colors'>): [string, string] {
+  const usable = (t?: Pick<Team, 'colors'>) => (t?.colors ?? []).filter((c) => onWhite(rgb(c)) >= 1.3);
+  const first = usable(own)[0] ?? NEUTRAL[0];
+  return [first, [...usable(other), ...NEUTRAL].find((c) => apart(first, c) > 0.14)!];
+}

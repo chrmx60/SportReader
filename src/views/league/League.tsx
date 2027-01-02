@@ -40,7 +40,7 @@ export function LeaguePage({ route: { slug, tab } }: { route: Route & { name: 'l
   return (
     <Frame slug={slug} name={entry.name} short={info?.short ?? entry.name} colors={info?.colors ?? ['#3A3A3C', '#FFFFFF']} logo={(size) => <Logo slug={slug} size={size} />}
       sub={[SPORT_NAMES[entry.sport], league && roundNow(league)].filter(Boolean).join(', ')}
-      at={league?.updatedAt} also={tab === 'news' ? () => pullNews(slug) : undefined} big={tab === 'aktuell'} tab={tab}
+      at={league?.updatedAt} also={tab === 'news' ? () => pullNews(slug) : undefined} neutral big={tab === 'aktuell'} tab={tab}
       tabs={TABS.map((t) => ({ ...t, label: t.id === 'tabelle' && noTable ? 'Turnier' : t.label, url: leagueUrl(slug, t.id) }))}>
       {league ? <View key={tab} slug={slug} league={league} />
         : s.error ? <Empty title="Keine Verbindung"><button type="button" class="text-button" onClick={refresh}>Erneut versuchen</button></Empty> : null}

@@ -33,7 +33,7 @@ export interface Match {
 /** Sportarten mit Vereinen und Tabelle */
 export type Sport = 'football' | 'hockey' | 'handball' | 'basketball' | 'american' | 'darts';
 export interface Zone { to: number; label?: string }
-export type Stage = 'division' | 'playoffs' | 'eighth' | 'quarter' | 'semi' | 'final' | 'title';
+export type Stage = 'division' | 'playoffs' | 'eighth' | 'quarter' | 'semi' | 'final' | 'title' | 'up';
 /** Ziel der Saisonprognose: Plätze `from` bis `to`, oder eine Runde der Playoffs */
 export interface Target { label: string; from?: number; to?: number; stage?: Stage; /** false: zweite Mannschaften dürfen nicht */ reserves?: boolean }
 /** Häufigkeit jedes Platzes am Saisonende, erster Platz zuerst. In NFL und NHL ist es der Platz in der Division. */

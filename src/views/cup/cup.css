@@ -16,4 +16,3 @@
 .round-name { color: var(--secondary); text-align: center; margin-bottom: 16px; }
 .tree-tools a.text-button { display: inline-flex; align-items: center; }
 .venue { margin: 20px 0 0; }
-.club-next.cup-line, .cup-line .club-other { gap: 4px 7px; }

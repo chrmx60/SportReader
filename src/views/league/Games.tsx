@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { roundOf } from '../../lib/cup';
 import { day } from '../../lib/format';
-import { nearest } from '../../lib/rounds';
+import { nearest, roundNow, roundsOf } from '../../lib/rounds';
 import type { Match } from '../../lib/types';
 import { Icon } from '../../ui/icons';
 import { Empty, Menu } from '../../ui/parts';
@@ -16,13 +16,12 @@ const rounds = new Map<string, string>();
 /** Spiele eines Spieltags. Es beginnt mit dem, der zeitlich am nächsten liegt. */
 export function LeagueGames({ league }: LeagueProps) {
   const url = useGameUrl();
-  const all = new Map<string, Match[]>();
   // Die NHL kennt keine Spieltage, dort steht jeder Tag für sich.
   const part = (m: Match) => (m.roundName ? roundOf(m) : day(m.utc, true));
-  for (const m of league.matches) all.set(part(m), [...(all.get(part(m)) ?? []), m]);
+  const all = new Map(roundsOf(league.matches, part).map((r) => [r.name, r.matches]));
   const names = [...all.keys()];
   const near = nearest(league.matches);
-  const [name, setName] = useState(rounds.get(league.key) ?? (near ? part(near) : names[0]));
+  const [name, setName] = useState(rounds.get(league.key) ?? (near ? (near.roundName ? roundNow(league) : part(near)) : names[0]));
   const pick = (n: string) => { rounds.set(league.key, n); setName(n); };
   if (!near) return <Empty title="Noch kein Spielplan" />;
   const at = names.indexOf(name);

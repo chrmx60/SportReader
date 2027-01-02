@@ -16,7 +16,7 @@ import { addScorers, keepScorers } from './lib/scorers.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { fromBing, merge, parseRss, parseYouTube, relevant } from './lib/news.mjs';
-import { bracketOdds, forecast } from './lib/forecast.mjs';
+import { bracketOdds, forecast, promotion } from './lib/forecast.mjs';
 import { pages } from './lib/wiki.mjs';
 import { calendar } from './lib/calendar.mjs';
 import { fitZones, identify, remember, shown } from './lib/clubs.mjs';
@@ -237,6 +237,17 @@ for (const cfg of leagues) {
   if (data) { loaded.push(data); index.push({ key: data.key, name: data.name, sport: data.sport, cup: data.cup, season: data.season, women: cfg.women, teams: data.teams }); }
 }
 if (!index.length) throw new Error('Keine einzige Liga geladen');
+// Zwei Meister spielen den Aufstieg aus: Die Chance ergibt sich erst, wenn beide Ligen feststehen.
+for (const cfg of leagues.filter((l) => l.playoff)) {
+  const pair = [cfg.key, cfg.playoff].map((k) => loaded.find((l) => l.key === k));
+  if (!pair.every((l) => l?.forecast)) continue;
+  for (const [i, up] of promotion(pair).entries()) {
+    const { goals, forecast: all, key } = pair[i];
+    for (const [slug, f] of Object.entries(all)) f.up = up[slug] ?? 0;
+    pair[i].goals = [goals[0], { label: 'Aufstieg', stage: 'up' }, ...goals.slice(1).filter((g) => g.stage !== 'up')];
+    await write(`league-${key}.json`, pair[i]);
+  }
+}
 // Wer gerade in keiner Liga der App steht, bleibt mit News, Kanälen und Kalender-Abo erhalten.
 clubs = remember(clubs, index, icons);
 await write('clubs.json', clubs);

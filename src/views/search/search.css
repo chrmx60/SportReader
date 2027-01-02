@@ -2,7 +2,7 @@
 .search-team + .icon-button { margin-right: -11px; }
 .hit { margin-top: 12px; }
 .hit-games { min-height: 112px; }
-.hit ~ .list, .finder ~ .list { margin-top: 12px; }
+.hit ~ .list { margin-top: 12px; }
 .hit .search-team .name { font-size: 1.118rem; }
 .hit .search-team small.name { font-size: 0.824rem; }
 .search-team small.name { font-weight: 400; }

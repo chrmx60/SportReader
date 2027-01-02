@@ -386,6 +386,33 @@ function seriesScore(league) {
   return (a, b) => [won.get(`${a}/${b}`) ?? 0, won.get(`${b}/${a}`) ?? 0];
 }
 
+/**
+ * Aufstiegsspiele zwischen den Meistern zweier Ligen, Hin- und Rückspiel. Ergebnis je Liga und Verein: Chance auf den Aufstieg.
+ * Die Ligen spielen nie gegeneinander, deshalb gelten beide als gleich stark. Was zählt, ist, wie weit ein Meister über seiner Liga steht.
+ */
+export function promotion(leagues, { runs = 20000 } = {}) {
+  const rand = random(leagues[0].season), normal = normals(rand);
+  const poisson = (mean) => { const stop = Math.exp(-mean); let k = 0, p = rand(); while (p > stop) { k++; p *= rand(); } return k; };
+  const sides = leagues.map((league) => {
+    const fit = strengths(league, league.matches.filter(counts), modelOf(league));
+    const list = league.teams.map((t, i) => ({ slug: t.slug, first: league.forecast[t.slug]?.ranks[0] ?? 0, attack: fit.attack[i], defence: fit.defence[i], ea: fit.error.attack[i], ed: fit.error.defence[i] })).filter((t) => t.first > 0);
+    return { fit, list, up: {}, met: {} };
+  });
+  const [home, away] = ['home', 'away'].map((k) => (sides[0].fit[k] + sides[1].fit[k]) / 2);
+  const champion = ({ list }) => {
+    let p = rand() * list.reduce((n, t) => n + t.first, 0);
+    const t = list.find((x) => (p -= x.first) <= 0) ?? list.at(-1);
+    return { slug: t.slug, attack: t.attack + normal() * t.ea, defence: t.defence + normal() * t.ed };
+  };
+  for (let i = 0; i < runs; i++) {
+    const [a, b] = sides.map(champion);
+    const lead = poisson(Math.exp(home + a.attack - b.defence)) - poisson(Math.exp(away + b.attack - a.defence)) + poisson(Math.exp(away + a.attack - b.defence)) - poisson(Math.exp(home + b.attack - a.defence));
+    const first = lead ? lead > 0 : rand() < 0.5;
+    [a, b].forEach((t, k) => { sides[k].met[t.slug] = (sides[k].met[t.slug] ?? 0) + 1; if (first === !k) sides[k].up[t.slug] = (sides[k].up[t.slug] ?? 0) + 1; });
+  }
+  return sides.map(({ list, up, met }) => Object.fromEntries(list.map((t) => [t.slug, Math.round((t.first * (up[t.slug] ?? 0) / (met[t.slug] || 1)) * 1e4) / 1e4])));
+}
+
 /** Mit allen Regeln bei Gleichstand dauert ein Durchgang der NFL länger, dort reichen weniger. */
 const RUNS = { american: 2000 };
 const EARLY = 5; // Spiele je Verein, vorher sagen die Ergebnisse zu wenig

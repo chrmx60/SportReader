@@ -36,13 +36,15 @@ export function MetricSheet({ metric, list, league, own, picked = [], onPick, on
 }
 
 export function RankList({ rows, metric, league, own, picked = [], plain, onPick }: { rows: Line[]; metric: Metric; league: League; own?: string; picked?: Picked[]; /** ohne Logos, wenn alle vom selben Verein sind */ plain?: boolean; onPick?: (e: Entity) => void }) {
+  /** Im eigenen Verein zählt der Platz unter den Mitspielern, nicht der in der Liga. */
+  const inTeam = (i: number) => rows.findIndex((r) => r.value === rows[i].value) + 1;
   return (
     <ol class="list ranks">
-      {rows.map(({ entity: e, value, rank }) => {
+      {rows.map(({ entity: e, value, rank }, i) => {
         const mine = picked.find((p) => p.entity.id === e.id);
         const body = (
           <>
-            <span class="rank">{rank}</span>
+            <span class="rank">{plain ? inTeam(i) : rank}</span>
             {!plain && <Logo team={teamIn(league, e.team)} size={28} />}
             <span class="name">{e.name}{mine?.year && <small> {seasonName(mine.year)}</small>}</span>
             <span class="value">{show(metric, value)}</span>

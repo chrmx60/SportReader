@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
-import { fixtures } from './lib/table';
 import { seriesOf, type Series } from './lib/series';
 import { searchNews, withLive } from './lib/live-news';
 import { update } from './lib/version';
@@ -80,7 +79,8 @@ export const leagueOf = (s: State, slug: string): League | undefined => s.league
 export const competitionsOf = (s: State, slug: string): League[] => [...keysOf(s, slug).map((k) => s.leagues[k]), ...cupsOf(s, slug).map((k) => asLeague(s, k))].filter((l) => !!l);
 /** Nationale Pokale liegen als Turnier vor, beim Verein stehen sie neben der Liga. */
 const cupsOf = (s: State, slug: string) => Object.entries(s.index?.cups ?? {}).filter(([, slugs]) => slugs.includes(slug)).map(([k]) => k);
-function asLeague(s: State, key: string): League | undefined {
+/** Turnier aus config/series.json in der Form einer Liga */
+export function asLeague(s: State, key: string): League | undefined {
   const { cup, updatedAt } = s.series[key] ?? {};
   const info = seriesOf(key);
   return cup && info ? { key, name: info.name, short: info.short, cup: true, provider: 'openligadb', season: cup.season, updatedAt: updatedAt!, zones: [], adjustments: {}, sport: cup.sport, teams: cup.teams, matches: cup.matches } : undefined;
@@ -172,7 +172,8 @@ const ask = async (m: Match) => {
 };
 /** Neuer Stand der laufenden Spiele, höchstens zehn auf einmal. */
 async function pollMatches(matches: Match[] = []): Promise<Map<string, Match>> {
-  const running = matches.filter(inWindow).slice(0, 10);
+  const own = (m: Match) => Number([...state.followed, ...state.visited].some((s) => s === m.home || s === m.away));
+  const running = matches.filter(inWindow).sort((a, b) => own(b) - own(a)).slice(0, 10);
   const fresh = new Map<string, Match>();
   await Promise.all(running.map(async (m) => {
     try {
@@ -194,23 +195,14 @@ async function pollLeague(key: string) {
   if (fresh.size) set({ leagues: { ...state.leagues, [key]: { ...league, matches: league.matches.map((m) => fresh.get(m.id) ?? m) } } });
 }
 
-/* Laufende Spiele der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
+/* Laufende Spiele in den Ligen der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
 const inWindow = (m: Match) => {
   const age = Date.now() - Date.parse(m.utc);
   return m.status !== 'final' && m.id.startsWith('o') && age > -60e3 && age < 5 * 3600e3;
 };
 async function pollLive() {
   const all = [...state.followed, ...state.visited];
-  await Promise.all([...[...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup), ...all.filter((s) => s in state.leagues).map(pollLeague)]);
-  for (const slug of [...state.followed, ...state.visited]) {
-    const { league, match } = fixtures(competitionsOf(state, slug), slug).find((f) => f.league.key in state.leagues && inWindow(f.match)) ?? {};
-    if (!league || !match) continue;
-    try {
-      const next: Match = { ...await ask(match), home: match.home, away: match.away };
-      const current = state.leagues[league.key];
-      set({ leagues: { ...state.leagues, [league.key]: { ...current, matches: current.matches.map((m) => (m.id === match.id ? next : m)) } } });
-    } catch { /* nächster Versuch in einer Minute */ }
-  }
+  await Promise.all([...[...new Set([...all, ...all.flatMap((s) => cupsOf(state, s))])].map(pollCup), ...[...new Set(all.flatMap((s) => keysOf(state, s)))].filter((k) => k in state.leagues).map(pollLeague)]);
 }
 
 export function start() {
