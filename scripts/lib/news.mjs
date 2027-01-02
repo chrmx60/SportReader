@@ -3,7 +3,7 @@ import { XMLParser } from 'fast-xml-parser';
 const xml = new XMLParser({ ignoreAttributes: false, htmlEntities: true, processEntities: { enabled: true, maxTotalExpansions: 1e6, maxExpandedLength: 1e7 } });
 /** Ticketbörsen, Wettseiten und automatisch umgeschriebene Artikel sind keine Nachrichten. */
 const BLOCKED = /(^|\.)(tixio|viagogo|stubhub|ticombo|seatpick|bwin|tipico|bet365|wettbasis|wettfreunde|sportwetten|lomazoma|loewenmagazin|oddschecker|fanduel|draftkings|covers|sportsbettingdime|pickswise|actionnetwork|dimers|sportskeeda)\./i;
-const NOISE = /^Nachrichten-Archiv|Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten|Prognose & Quoten|\b(how|where) to watch\b|live stream|TV channel|best bets|free bets?|betting offers|betting (odds|tips|preview)|odds,|promo code/i;
+const NOISE = /^Nachrichten-Archiv|Wer (zeigt|überträgt)|live im (Free-)?TV|im (Live-?)?Stream sehen|Wett-?Tipps?\b|Wettquoten|Prognose & Quoten|\b(how|where) to watch\b|live stream|TV channel|best bets|free bets?|\bbetting\b|odds,|\bpredictions?\b|AI models|fixtures and results|TicketsMatchday|promo code/i;
 /** Ressortseiten wie /sport/ statt eines Artikels */
 const SECTION = /^(\/[a-z]+){0,2}\/?$/;
 /** Portale, die Artikel anderer Medien übernehmen. Das Original steht vorn. */
@@ -110,6 +110,7 @@ export function merge(old, fresh, { now = Date.now(), days = 120, max = 300 } = 
   // Bilder merken: Der erste Fund einer Meldung hat oft keins.
   const pictures = new Map(fresh.filter((i) => i.image).map((i) => [address(i.url), i.image]));
   const order = [...old, ...fresh]
+    .filter((i) => i.kind === 'video' || !NOISE.test(i.title))
     .filter((i) => Date.parse(i.date) > now - days * 864e5 && Date.parse(i.date) < now + 36e5)
     .map(({ text: _, ...item }) => {
       const host = new URL(item.url).hostname;
