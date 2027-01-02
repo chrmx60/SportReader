@@ -57,7 +57,7 @@ function cells(row) {
 
 /** Kadertabelle eines Vereinsartikels. `second` sucht im Abschnitt der zweiten Mannschaft. */
 export function squadTable(text, { second = false } = {}) {
-  let t = clean(text);
+  let t = clean(text).replace(/\{\{FN\|[^{}]*\}\}/g, '').replace(/\{\{nowrap\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi, '$1');
   const two = t.search(/^=+[^=\n]*(Zweite Mannschaft|Die Bayern-Amateure|\bII\b)[^=\n]*=+\s*$/m);
   if (second) { if (two < 0) return []; t = t.slice(two); } else if (two > 0 && /\{\|/.test(t.slice(0, two)) && /^=+[^=\n]*Kader/m.test(t.slice(0, two))) t = t.slice(0, two);
   const list = playerTemplates(t);
@@ -88,14 +88,14 @@ function playerTemplates(t) {
 
 /** Ältere Form: je Mannschaftsteil eine Spalte mit einer eigenen kleinen Tabelle darin. */
 function columns(t) {
-  const head = /^!.*\bTor\b[\s\S]{0,400}?^(?:!.*)?\bAngriff\b.*$|^!.*\bTor\s*\n!.*Abwehr\s*\n!.*Mittelfeld\s*\n!.*Angriff.*$/m.exec(t);
+  const head = /^!.*\bTor\b[\s\S]{0,400}?^(?:!.*)?\bAngriff\b.*$|^!.*\bTor\s*\n!.*Abwehr\s*\n!.*Mittelfeld\s*\n!.*Angriff.*$|^!\s*Tor\s*!!\s*Abwehr\s*!!\s*Mittelfeld\s*!!\s*Angriff.*$/m.exec(t);
   if (!head) return [];
   const inner = [...t.slice(head.index + head[0].length).matchAll(/^\{\|[\s\S]*?^\|\}/gm)].slice(0, 4);
-  return inner.flatMap(([table], i) => table.replace(/^\{\|.*$/m, '').split(/^\|-.*$/m).map((r) => cells(r.trim())).filter((c) => c.length > 1 && !/^'*(Spieler|Name)/.test(c[0])).map((c) => {
+  return inner.flatMap(([table], i) => table.replace(/^\{\|.*$/m, '').split(/^\|-.*$/m).map((r) => cells(r.trim())).filter((c) => c.length > 1 && !c.some((x) => /^'*(Spieler|Name)'*$/.test(x))).map((c) => {
     // Bei den Frauen stehen Rückennummer und manchmal die Nation vor dem Namen.
     const no = /^\d+$/.exec(plain(c[0]))?.[0];
     const p = person((c.find((x) => /\p{L}{2}/u.test(plain(x))) ?? '').replace(/^\|/, ''));
-    return tidy({ ...p, pos: ['G', 'D', 'M', 'F'][i], no, nation: /\{\{([A-Z]{3})\b/.exec(c.join(' '))?.[1] });
+    return tidy({ ...p, pos: ['G', 'D', 'M', 'F'][i], no, born: date(c.at(-1)), nation: /\{\{([A-Z]{3})\b/.exec(c.join(' '))?.[1] });
   })).filter((p) => p.name?.length > 2);
 }
 

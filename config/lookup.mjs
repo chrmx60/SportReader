@@ -5,6 +5,7 @@ export const articles = {
   'aev': 'Augsburger Panther', 'bremerhaven': 'Fischtown Pinguins Bremerhaven', 'landsberg': 'TSV Landsberg', 'ansbach': 'SpVgg Ansbach 09',
   'gak': 'Grazer AK', 'bremen': 'Werder Bremen', 'bielefeld': 'Arminia Bielefeld', 'dresden': 'Dynamo Dresden', 'ried': 'SV Ried',
   'kauno-zalgiris': 'FK Kauno Žalgiris', 'craiova': 'CS Universitatea Craiova', 'egnatia': 'KS Egnatia Rrogozhina', 'panathinaikos': 'Panathinaikos Athen (Fußball)', 'olympiakos': 'Olympiakos Piräus (Fußball)',
+  'guetersloh': 'FC Gütersloh (2000)', 'delmenhorst': 'SV Atlas Delmenhorst (2012)', 'chemie-leipzig': 'BSG Chemie Leipzig (1997)', 'stahnsdorf': 'RSV Eintracht 1949', 'rhynern': 'Westfalia Rhynern', 'trier': 'Eintracht Trier',
   'crystal-palace': 'Crystal Palace (Fußballverein)',
   'scm-handball': 'SC Magdeburg (Handball)', 'lemgo': 'TBV Lemgo', 'hsv-handball': 'Handball Sport Verein Hamburg', 'tvb-stuttgart': 'TVB Stuttgart',
   'bayern-basketball': 'FC Bayern München (Basketball)', 'alba-berlin': 'Alba Berlin', 'niners-chemnitz': 'Niners Chemnitz', 'ludwigsburg': 'MHP Riesen Ludwigsburg', 'mbc': 'Mitteldeutscher Basketball Club',
@@ -17,7 +18,9 @@ export const articles = {
   ...Object.fromEntries(['union-berlin', 'fc-bayern', 'frankfurt', 'koeln', 'nuernberg', 'wolfsburg', 'hoffenheim', 'stuttgart', 'leipzig', 'leverkusen', 'hsv', 'freiburg', 'mainz', 'bremen']
     .map((s) => [`${s}-frauen`, `${s === 'hoffenheim' ? 'TSG 1899 Hoffenheim' : teams.get(s).name} (Frauenfußball)`])),
 };
-/** Zweite Mannschaften stehen im Artikel des Vereins. */
-export const second = { 'nuernberg-ii': '1. FC Nürnberg', 'augsburg-ii': 'FC Augsburg', 'fc-bayern-ii': 'FC Bayern München', 'fuerth-ii': 'SpVgg Greuther Fürth', 'hoffenheim-ii': 'TSG 1899 Hoffenheim', 'stuttgart-ii': 'VfB Stuttgart' };
+/** Zweite Mannschaften stehen im Artikel des Vereins. Fehlt eine hier, leitet ihr Name dorthin weiter und sie bekommt den Kader der ersten. */
+export const second = { 'nuernberg-ii': '1. FC Nürnberg', 'augsburg-ii': 'FC Augsburg', 'fc-bayern-ii': 'FC Bayern München', 'fuerth-ii': 'SpVgg Greuther Fürth', 'hoffenheim-ii': 'TSG 1899 Hoffenheim', 'stuttgart-ii': 'VfB Stuttgart',
+  'bremen-ii': 'Werder Bremen', 'hannover-ii': 'Hannover 96', 'st-pauli-ii': 'FC St. Pauli', 'hsv-ii': 'Hamburger SV', 'hertha-ii': 'Hertha BSC', 'magdeburg-ii': '1. FC Magdeburg', 'gladbach-ii': 'Borussia Mönchengladbach',
+  'paderborn-ii': 'SC Paderborn 07', 'bochum-ii': 'VfL Bochum', 'schalke-ii': 'FC Schalke 04', 'freiburg-ii': 'SC Freiburg', 'frankfurt-ii': 'Eintracht Frankfurt', 'kaiserslautern-ii': '1. FC Kaiserslautern' };
 /** Im Eishockey kommt der Kader aus einer Vorlage statt aus dem Artikel. */
 export const templates = (title, text = '') => [...new Set([...[...text.matchAll(/\{\{\s*(Navigationsleiste Kader [^{}|]+)/g)].map((m) => `Vorlage:${m[1].trim()}`), ...['der', 'des', 'von'].map((w) => `Vorlage:Navigationsleiste Kader ${w} ${title}`)])];

@@ -10,7 +10,7 @@ export const logoUrl = (slug: string, size: 'tiny' | 'small' = 'tiny', own?: str
 };
 
 /** Weiße Logos, die nur auf dunklem Grund zu sehen sind */
-export const WHITE_LOGOS = new Set(['thw-kiel', 'motogp', 'atp', 'dp-world-tour']);
+export const WHITE_LOGOS = new Set(['thw-kiel', 'bfc-preussen', 'motogp', 'atp', 'dp-world-tour']);
 
 /** Logo einer Sportart aus config/series.json */
 export const seriesLogo = (path: string, size: 'tiny' | 'small') => `${MEDIA}${path}/${size}`;
