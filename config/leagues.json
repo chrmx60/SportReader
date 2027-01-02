@@ -115,6 +115,8 @@
   },
   {
     "key": "bbl", "series": 3, "name": "Basketball-Bundesliga", "size": 18, "sport": "basketball", "provider": "thesportsdb", "id": "4441", "rounds": 34, "finals": [170, 180, 125, 150, 200], "duel": true,
+    "playoffs": { "playin": 10, "wins": [3, 3, 3] },
+    "goals": [{ "label": "Meister", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Halbfinale", "stage": "semi" }, { "label": "Direkt im Viertelfinale", "to": 6 }, { "label": "Mindestens Play-in", "to": 10 }, { "label": "Abstieg", "from": 17, "to": 18 }],
     "zones": [{ "to": 6, "label": "Playoffs" }, { "to": 10, "label": "Play-in" }, { "to": 16 }, { "to": 18, "label": "Abstieg" }]
   },
   {
@@ -163,6 +165,8 @@
     "finals": [125, 150, 200], "named": { "125": "2. Runde", "150": "Halbfinale", "200": "Finale" },
     "gamelog": { "montreal-canadiens": "Montreal Canadiens" },
     "spots": { "division": 3, "wild": 2 },
+    "playoffs": { "wins": [4] },
+    "goals": [{ "label": "Stanley Cup", "stage": "title" }, { "label": "Finale", "stage": "final" }, { "label": "Halbfinale", "stage": "semi" }, { "label": "Playoffs", "stage": "playoffs" }, { "label": "Divisionssieg", "stage": "division" }],
     "conferences": [
       { "name": "Eastern Conference", "divisions": [
         {"name": "Atlantic Division", "teams": ["boston-bruins", "buffalo-sabres", "detroit-red-wings", "florida-panthers", "montreal-canadiens", "ottawa-senators", "tampa-bay-lightning", "toronto-maple-leafs"]},

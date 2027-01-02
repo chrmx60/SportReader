@@ -21,10 +21,12 @@ import { counts, isRegular, pointsFor, standings } from '../../src/lib/table.ts'
 export const MODEL = {
   football: { spread: 0.25, drift: 0.1, tie: 0.07, half: 240, single: true },
   hockey: { spread: 0.2, drift: 0.02, tie: 0.15, xg: 0.5 },
+  nhl: { spread: 0.07, drift: 0.02, tie: 0.15 }, // Gehaltsgrenze und Draft halten die Liga enger zusammen als DEL und DEL2
   handball: { spread: 0.14, drift: 0.02, tie: 0, noise: 0.35, single: true },
-  basketball: { spread: 0.08, drift: 0.02, tie: 0, noise: 0.85, single: true },
+  basketball: { spread: 0.08, drift: 0.02, tie: 0, noise: 1, single: true },
   american: { spread: 0.2, drift: 0.05, tie: 0, noise: 3.8, single: true },
 };
+export const modelOf = (league) => MODEL[league.sport === 'hockey' && league.conferences ? 'nhl' : league.sport];
 /** Ohne Unentschieden: Steht es nach der regulären Spielzeit gleich, gewinnt einer in der Verlängerung. */
 const EXTRA = ['hockey', 'basketball', 'american'];
 
@@ -103,7 +105,7 @@ export function strengths(league, matches, { spread, drift, half, xg = 0, single
  * Spielt die Saison `runs`-mal zu Ende. Ergebnis je Verein: Häufigkeit jedes Platzes,
  * mittlere Punktzahl und, in Ligen mit Playoffs, wie oft er Viertelfinale, Halbfinale, Finale und Titel erreicht.
  */
-export function simulate(league, { runs = 10000, model = MODEL[league.sport], seed = league.season } = {}) {
+export function simulate(league, { runs = 10000, model = modelOf(league), seed = league.season } = {}) {
   const hockey = league.sport === 'hockey';
   const teams = league.teams.map((t) => t.slug);
   const at = new Map(teams.map((t, i) => [t, i]));
@@ -437,7 +439,7 @@ export function seriesWin(atHome, away, need) {
 }
 
 /** Grundlage für den Playoffbaum in der App: geschätzte Setzliste und Seriensieg-Chancen aller Paarungen. */
-export function bracketOdds(league, chances, { draws = 150, model = MODEL[league.sport] } = {}) {
+export function bracketOdds(league, chances, { draws = 150, model = modelOf(league) } = {}) {
   const mean = (slug) => chances[slug].ranks.reduce((s, p, i) => s + p * i, 0);
   const order = league.teams.map((t) => t.slug).sort((a, b) => mean(a) - mean(b));
   const at = new Map(league.teams.map((t, i) => [t.slug, i]));
