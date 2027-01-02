@@ -11,6 +11,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { learn } from '../config/teams.mjs';
 import { bingText, bingUrl } from './lib/bing.mjs';
 import { cupCalendar, seriesCalendar } from './lib/calendar.mjs';
+import { pokalForecast } from './lib/pokalcast.mjs';
 import { seriesForecast } from './lib/seriescast.mjs';
 import { get, sleep } from './lib/http.mjs';
 import { save } from './lib/save.mjs';
@@ -47,7 +48,8 @@ async function results(cfg) {
     max: Number(process.env.SERIES_MAX ?? 6), // Ergebnisse pro Lauf, der Rest folgt beim nächsten
   });
   for (const [id, file] of details) await write(`${dir}/${id}.json`, file);
-  const forecast = await outlook(cfg, dir, events, rankings, previous, details.size > 0);
+  // Für die Prognose eines Pokals braucht es die Ligen seiner Vereine.
+  const forecast = cup ? cfg.leagues && pokalForecast(cup, await Promise.all(cfg.leagues.map((l) => read(`league-${l}.json`)))) : await outlook(cfg, dir, events, rankings, previous, details.size > 0);
   await write(`${dir}.json`, { key: cfg.key, updatedAt: stamp, events, rankings, cup, forecast });
   await write(`${dir}/_state.json`, state);
   await mkdir(`${OUT}/kalender`, { recursive: true });
