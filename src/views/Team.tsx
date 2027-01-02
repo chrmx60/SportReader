@@ -17,6 +17,7 @@ import { News } from './News';
 import { Stats } from './Stats';
 import { Squad } from './Facts';
 import { PlayerPage } from './Player';
+import { useLive, withLive } from '../lib/live';
 import { Game } from './game/Game';
 
 /** `league` ist die Liga, `leagues` alle Wettbewerbe des Vereins. */
@@ -45,6 +46,8 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
   const league = leagues[0];
   const loaded = !!s.index;
   useEffect(() => visit(slug), [slug, loaded]);
+  const main = mainGame(fixtures(leagues, slug).map((f) => ({ ...f, own: slug })));
+  const now = useLive(big ? main?.league : undefined, main?.match)?.now;
   if (!team) return <Missing>{s.index && <Empty title="Verein nicht gefunden" />}</Missing>;
   // Ohne Liga in der App, etwa nach einem Abstieg, bleiben die News.
   if (!competing(s, slug)) return (
@@ -53,12 +56,12 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
     </Frame>
   );
   const rank = league && place(league, slug);
-  const main = mainGame(fixtures(leagues, slug).map((f) => ({ ...f, own: slug })));
+  const live = main && withLive(main.match, now ?? undefined);
   const { view: View } = TABS.find((t) => t.id === tab)!;
   return (
     <Frame slug={slug} name={team.name} short={team.short} colors={team.colors} logo={(size) => <Logo team={team} size={size} />}
       sub={`${rank?.played ? `Platz ${rank.rank}, ${placeIn(league, slug)}` : league?.name ?? ''}`}
-      at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} hero={main ? <a class="duel-button" href={gameUrl(slug, main.match.id)}><Duel {...main} own={slug} under={(x) => standing(main.league, x)} what={occasion(main)} /></a> : !league && !s.error ? <span class="duel-button" /> : undefined} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
+      at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} hero={main ? <a class="duel-button" href={gameUrl(slug, main.match.id)}><Duel {...main} match={live!} now={now?.text} own={slug} under={(x) => standing(main.league, x)} what={occasion(main)} /></a> : !league && !s.error ? <span class="duel-button" /> : undefined} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
       {sub === 'kader' ? <Squad slug={slug} />
         : sub === 'spieler' && id ? <PlayerPage key={id} id={id} start={origin.current === 'kader' ? 'profile' : 'numbers'} slug={slug} league={league} year={more} />
         : league && sub === 'spiel' && id ? <Game key={id} id={id} slug={slug} league={leagues.find((l) => l.matches.some((m) => m.id === id)) ?? league} />

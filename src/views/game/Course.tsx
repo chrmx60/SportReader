@@ -24,17 +24,18 @@ export function Course({ game, match: m, league, own }: { game: GameFile; match:
   const top = Math.max(2, Math.ceil(Math.max(xg.home[end], xg.away[end]) * scale));
   const x = (min: number) => PAD.left + (min / end) * (width - PAD.left - PAD.right);
   const y = (v: number) => H - PAD.bottom - ((v * scale) / top) * (H - PAD.top - PAD.bottom);
-  const i = at ?? end;
+  const upTo = Math.min(end, game.minute ?? end); // läuft das Spiel noch, endet die Linie jetzt
+  const i = Math.min(upTo, at ?? upTo);
   const name = (side: Side) => league.teams.find((t) => t.slug === m[side])!.short;
   const cls = (side: Side) => (m[side] === own ? 'own' : 'other');
-  const path = (side: Side) => xg[side].map((v, k) => (k ? `H${x(k)}V${y(v)}` : `M${x(0)} ${y(0)}`)).join('');
+  const path = (side: Side) => xg[side].slice(0, upTo + 1).map((v, k) => (k ? `H${x(k)}V${y(v)}` : `M${x(0)} ${y(0)}`)).join('');
   const pick = (e: PointerEvent) => {
     const px = e.clientX - box.current!.getBoundingClientRect().left;
-    setAt(Math.max(0, Math.min(end, Math.round(((px - PAD.left) / (width - PAD.left - PAD.right)) * end))));
+    setAt(Math.max(0, Math.min(upTo, Math.round(((px - PAD.left) / (width - PAD.left - PAD.right)) * end))));
   };
   const key = (e: KeyboardEvent) => {
     const step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
-    if (step) { e.preventDefault(); setAt(Math.max(0, Math.min(end, i + step))); }
+    if (step) { e.preventDefault(); setAt(Math.max(0, Math.min(upTo, i + step))); }
   };
   const order = [...SIDES].sort((a) => (m[a] === own ? 1 : -1)); // eigene Linie liegt oben
   return (

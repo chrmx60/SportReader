@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { aboutMatch, gamePath, periods, type GameFile, type GameGoal } from '../../lib/game';
+import { aboutMatch, gamePath, periods, type GameFile } from '../../lib/game';
+import { useLive, useShots, withLive } from '../../lib/live';
 import { saveToCalendar } from '../../lib/calendar';
 import { place } from '../../lib/divisions';
 import { ago } from '../../lib/format';
 import { counts, matchesOf, outcome } from '../../lib/table';
 import type { League, Match } from '../../lib/types';
 import { loadNews, useStore } from '../../store';
-import { Duel, Empty, Logo, MatchRow, Result } from '../../ui/parts';
+import { Duel, Empty, isLive, Logo, MatchRow, Result } from '../../ui/parts';
 import { NewsRow } from '../News';
 import { Course } from './Course';
+import { Ticker } from './Ticker';
+import { Numbers } from './Numbers';
 import { Players } from './Players';
-import { Versus } from './Versus';
 import './game.css';
 
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
@@ -38,8 +40,14 @@ function useGame(league: League, m?: Match): GameFile | null | undefined {
 
 export function Game({ slug, league, id }: { slug: string; league: League; id: string }) {
   const s = useStore();
-  const m = league.matches.find((x) => x.id === id);
-  const game = useGame(league, m);
+  const stored = league.matches.find((x) => x.id === id);
+  const saved = useGame(league, stored);
+  // Bis der Datenlauf das beendete Spiel abgelegt hat, kommt es weiter direkt aus der Quelle.
+  const live = useLive(league, stored, { full: true, on: stored?.status === 'live' || (stored?.status === 'final' && saved === null) });
+  const ended = useShots(league, stored, !!saved);
+  const m = stored && withLive(stored, live?.now);
+  const game = saved ?? live?.file ?? (live || RICH.has(league.key) && saved === undefined ? undefined : null);
+  const shots = saved ? ended : live?.shots;
   useEffect(() => { if (m) loadNews([m.home, m.away]); }, [m?.home, m?.away]);
   const [home, away] = [m && s.news[m.home]?.items, m && s.news[m.away]?.items];
   const news = useMemo(() => (m ? aboutMatch(league, m, { home, away }) : []), [league, m, home, away]);
@@ -50,15 +58,17 @@ export function Game({ slug, league, id }: { slug: string; league: League; id: s
   return (
     <div class="game">
       <div class="duel-box">
-        <Duel match={m} league={league} />
-        {game && <p class="periods">{periods(game.goals).map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
+        <Duel match={m} league={league} now={live?.now.text} />
+        {game && <p class="periods">{periods(game.goals).slice(0, game.minute ? Math.max(1, Math.ceil(game.minute / 20)) : undefined).map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
         {!game && m.periods && <p class="periods">{m.periods.map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
+        {live?.now.up && isLive(m) && <p class="up">{league.teams.find((t) => t.slug === m[live.now.up!])?.short} in Überzahl</p>}
         <p>{facts}</p>
       </div>
-      {game ? <RichGoals goals={game.goals} /> : game === null && m.goals.length > 0 && <Goals m={m} />}
+      {game ? <Ticker game={game} live={isLive(m)} /> : !game && m.goals.length > 0 && <Goals m={m} />}
       {game && <Course game={game} match={m} league={league} own={slug} />}
-      {game && <Versus game={game} own={slug === m.home ? 'home' : 'away'} />}
+      {game && <Numbers game={game} shots={shots ?? null} match={m} league={league} own={slug} />}
       {game && <Players game={game} match={m} league={league} own={slug} />}
+      {game?.staff && <Staff game={game} match={m} league={league} />}
       {m.status === 'scheduled' && <Form league={league} match={m} />}
       {m.status === 'scheduled' && !m.tentative && <button type="button" class="big-button" onClick={() => saveToCalendar(m, league)}>In Kalender sichern</button>}
       {videos.length > 0 && (
@@ -76,22 +86,12 @@ export function Game({ slug, league, id }: { slug: string; league: League; id: s
   );
 }
 
-const KIND = { EN: 'leeres Tor', PS: 'Penalty', PP: 'Überzahl', SH: 'Unterzahl' };
-function RichGoals({ goals }: { goals: GameGoal[] }) {
-  if (!goals.length) return null;
-  const at = [0, 0];
-  return (
-    <section><h2>Tore</h2><ol class="goals-list rich">{goals.map((g, i) => {
-      at[g.side === 'home' ? 0 : 1]++;
-      return (
-        <li key={i} class={g.side}>
-          <span class="minute">{Math.ceil(g.time / 60)}′</span>
-          <span class="who">{g.by?.name ?? 'Unbekannt'}{g.kind && <small> {KIND[g.kind]}</small>}{g.assists.length > 0 && <small class="assists">{g.assists.join(', ')}</small>}</span>
-          <span class="score">{at[0]}:{at[1]}</span>
-        </li>
-      );
-    })}</ol></section>
-  );
+/** Wer pfeift und wer an der Bande steht. */
+function Staff({ game, match, league }: { game: GameFile; match: Match; league: League }) {
+  const { referees, linesmen, coaches } = game.staff!;
+  const short = (slug: string) => league.teams.find((t) => t.slug === slug)?.short;
+  const rows = [['Trainer ' + short(match.home), coaches[0]], ['Trainer ' + short(match.away), coaches[1]], ['Schiedsrichter', referees.join(', ')], ['Linienrichter', linesmen.join(', ')]].filter((r) => r[1]);
+  return rows.length ? <section><h2>Am Rand</h2><dl class="staff">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section> : null;
 }
 const Goals = ({ m }: { m: Match }) => (
   <section><h2>Tore</h2><ol class="goals-list">{m.goals.map((g, i) => (

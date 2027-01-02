@@ -12,7 +12,7 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { save } from './lib/save.mjs';
 import { get } from './lib/http.mjs';
-import { GAME, GOALIE, LINE, SKATER, TEAM, pack, processGame, sum } from './lib/del.mjs';
+import { GOALIE, LINE, POS, SKATER, TEAM, pack, pid, processGame, sum, toGame } from './lib/del.mjs';
 import { learn, resolve } from '../config/teams.mjs';
 import { teamValues } from '../src/lib/teamstats.ts';
 
@@ -23,12 +23,10 @@ const d = new Date(now);
 let current = (d.getUTCMonth() >= 7 ? d.getUTCFullYear() : d.getUTCFullYear() - 1);
 const read = async (f) => JSON.parse(await readFile(`${OUT}/${f}`, 'utf8').catch(() => 'null'));
 const write = (f, x) => save(`${OUT}/${f}`, JSON.stringify(x));
-for (const dir of ['players', 'stats', 'log/del', 'game/del', 'shots', 'career']) await mkdir(`${OUT}/${dir}`, { recursive: true });
+for (const dir of ['players', 'stats', 'log/del', 'game/del', 'live', 'shots', 'career']) await mkdir(`${OUT}/${dir}`, { recursive: true });
 
 learn(await read('clubs.json'));
 
-const pid = (id) => `del-${id}`;
-const POS = { GK: 'G', DE: 'D', FO: 'F' };
 const slugOf = (t) => resolve(t.name, '', 'hockey').slug;
 const load = (path, opt) => get(`${SRC}/${path}.json`, { tries: 3, ...opt });
 async function pool(list, size, job) {
@@ -65,7 +63,9 @@ async function build(season, archive) {
 
   /* Neue Spiele laden. Frische Spiele nach sechs Stunden noch einmal, weil die Liga Tore nachträglich umschreibt. */
   const gameFile = (m) => `${m.start_date.slice(0, 10)}-${slugOf(m.home)}.json`;
-  const have = new Set(await readdir(`${OUT}/game/del`));
+  const have = new Set();
+  // Dateien aus der Zeit vor den Dritteln und Strafen einmal neu laden.
+  if (!archive) for (const f of await readdir(`${OUT}/game/del`)) if ((await read(`game/del/${f}`))?.staff) have.add(f);
   const fresh = (m) => {
     if (!archive && !have.has(gameFile(m))) return true;
     const at = Date.parse(logs[slugOf(m.home)][m.id]?.at ?? '') || 0;
@@ -83,7 +83,8 @@ async function build(season, archive) {
         load(`${g}/team-stats/${m.home.id}`), load(`${g}/team-stats/${m.guest.id}`),
         load(`match-detail/team-stats/${m.id}/${m.home.id}`), load(`match-detail/team-stats/${m.id}/${m.guest.id}`),
       ]);
-      const r = processGame({ match: m, shots: viz.match.shots, events, header, goalies, shifts, home: { players: hp, team: ht }, guest: { players: gp, team: gt } });
+      const raw = { match: m, shots: viz.match.shots, events, header, goalies, shifts, home: { players: hp, team: ht }, guest: { players: gp, team: gt } };
+      const r = processGame(raw);
       const rows = (o, cols) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, pack(v, cols)]));
       for (const s of ['home', 'guest']) {
         const slug = slugOf(m[s]);
@@ -99,13 +100,7 @@ async function build(season, archive) {
           for (const [c, [n, g]] of Object.entries(cells)) target[c] = [(target[c]?.[0] ?? 0) + n, (target[c]?.[1] ?? 0) + g];
         }
       }
-      if (!archive) {
-        const names = new Map([...hp, ...gp].map((p) => [p.id, p]));
-        const people = (o, cols) => Object.entries(o).map(([id, v]) => ({ id: pid(id), name: names.get(Number(id))?.name, pos: POS[names.get(Number(id))?.position] ?? 'F', v: pack(v, cols) }));
-        const team = (s) => ({ t: pack(r[s].team, TEAM), p: people(r[s].players, GAME), k: people(r[s].goalies, GOALIE) });
-        const goals = r.course.goals.map((x) => ({ ...x, by: x.by && { ...x.by, id: pid(x.by.id) }, assists: x.assists.map((a) => a.name) }));
-        await write(`game/del/${gameFile(m)}`, { scale: null, venue: header.stadium || null, crowd: header.numberOfViewers || null, xg: r.course.xg, goals, cols: { t: TEAM, p: GAME, k: GOALIE }, home: team('home'), away: team('guest') });
-      }
+      if (!archive) await write(`game/del/${gameFile(m)}`, toGame(raw, r));
       if (!maps.done.includes(m.id)) maps.done.push(m.id);
     } catch (e) {
       failed++;
@@ -117,6 +112,7 @@ async function build(season, archive) {
 
   /* Spieler: Stammdaten aus den Kadern der Vereine. */
   const people = new Map();
+  let scaleNow = (await read('stats/del.json'))?.xgScale ?? null;
   const before = archive ? null : await read('players/del.json');
   if (todo.length || before?.season !== season) {
     for (const t of teams) {
@@ -156,6 +152,7 @@ async function build(season, archive) {
       const game = await read(`game/del/${gameFile(m)}`);
       if (game && game.scale !== xgScale) await write(`game/del/${gameFile(m)}`, { ...game, scale: xgScale });
     }
+    scaleNow = xgScale;
     await write(`stats/${name}.json`, {
       key: 'del', season, updatedAt: d.toISOString(), games: games.length / 2, xgScale,
       cols: { p: SKATER, k: GOALIE, t: TEAM, l: LINE },
@@ -168,6 +165,8 @@ async function build(season, archive) {
       await write(`log/del/${slug}.json`, { season, cols: SKATER, gcols: GOALIE, tcols: TEAM, lcols: LINE, games: logs[slug] });
     }
   }
+  // Damit findet die App ein laufendes Spiel in der Quelle.
+  if (!archive) await write('live/del.json', { scale: scaleNow, ids: Object.fromEntries(matches.map((m) => [gameFile(m).slice(0, -5), [m.id, m.home.id, m.guest.id]])) });
   console.log(`DEL-Statistik ${season}: ${todo.length - failed} Spiele neu, ${done.length} gesamt`);
   return todo.length > 0;
 }

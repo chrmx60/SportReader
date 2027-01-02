@@ -37,6 +37,12 @@ Dieselben Zeilen Spiel für Spiel. Aus ihnen entstehen die Summen, deshalb nicht
 
 Ein Spiel für die Spielseite, Tag in deutscher Zeit, Heimverein als slug. `xg` sind die aufsummierten erwarteten Tore nach jeder Minute, noch ohne `scale` (= `xgScale` der Saison). `goals` nennt Sekunde, Seite, Schütze, Vorlagen und Art (`PP`, `SH`, `EN` leeres Tor, `PS` Penalty). `home` und `away` haben je eine Teamzeile `t` und Zeilen für Feldspieler `p` und Torhüter `k`, Spalten in `cols`. Nur die laufende Saison. Fehlt eine Datei, lädt der nächste Lauf das Spiel neu.
 
+Dazu `parts` (je Drittel, Verlängerung als viertes: Teamwerte), `penalties`, `more` (Auszeiten, Torhüterwechsel, Penaltyschießen) und `staff` (Schiedsrichter, Trainer). Einzelne Schüsse stehen bewusst nicht darin, die Schusskarte lädt sie im Browser direkt aus der Quelle.
+
+## live/del.json
+
+`ids`: `<tag>-<heim>` zu `[Spiel, Heim, Gast]` bei der Liga, `scale`: Umrechnung der erwarteten Tore. Damit liest die App laufende Spiele selbst aus der Quelle (`src/lib/live.ts`, alle 30 Sekunden).
+
 ## shots/del.json
 
 Schusskarte: `p` je Spieler, `t` je Team, `a` gegen das Team. Feld = Spalte × 15 + Reihe, 2 × 2 Meter in der Angriffshälfte, Wert `[Versuche, Tore]` ohne geblockte Schüsse.
