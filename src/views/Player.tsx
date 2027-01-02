@@ -107,7 +107,7 @@ export function About({ d, photo, solo }: { d: Found; photo: boolean; /** Einzel
   const name = entry?.name ?? profile?.name ?? '';
   const born = entry?.born ?? profile?.born;
   const place = entry?.place?.split(',')[0] ?? profile?.place;
-  const short = (n?: string) => n?.replace('Vereinigte Staaten', 'USA').replace('Vereinigtes Königreich', 'Großbritannien');
+  const short = (n?: string) => n?.replace('Vereinigte Staaten', 'USA').replace('Vereinigtes Königreich', 'Großbritannien').replace('Königreich der Niederlande', 'Niederlande').replace('Königreich Dänemark', 'Dänemark');
   const nations = [...new Set([...(profile?.nations ?? []), nationName(entry?.nation)].map(short).filter(Boolean))];
   const facts: [string, string | undefined][] = [
     ['Geboren', born && dateLong.format(new Date(born))],
@@ -126,7 +126,8 @@ export function About({ d, photo, solo }: { d: Found; photo: boolean; /** Einzel
   return (
     <>
       <Facts rows={facts} />
-      <Career title="Stationen" stints={profile?.career} />
+      {/* Bei Einzelsportlern fehlt Wikidata oft das heutige Team (Verstappen ohne Red Bull), dann lieber keine Liste. */}
+      {(!solo || profile?.career?.some((x) => x.f && !x.t)) && <Career title="Stationen" stints={profile?.career} />}
       <Career title="Nationalmannschaft" stints={profile?.national} />
       <Career title="Jugend" stints={profile?.youth} />
       {seasons && <Seasons table={seasons} />}
