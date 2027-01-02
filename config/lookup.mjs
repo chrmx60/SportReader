@@ -24,3 +24,8 @@ export const second = { 'nuernberg-ii': '1. FC Nürnberg', 'augsburg-ii': 'FC Au
   'paderborn-ii': 'SC Paderborn 07', 'bochum-ii': 'VfL Bochum', 'schalke-ii': 'FC Schalke 04', 'freiburg-ii': 'SC Freiburg', 'frankfurt-ii': 'Eintracht Frankfurt', 'kaiserslautern-ii': '1. FC Kaiserslautern' };
 /** Im Eishockey kommt der Kader aus einer Vorlage statt aus dem Artikel. */
 export const templates = (title, text = '') => [...new Set([...[...text.matchAll(/\{\{\s*(Navigationsleiste Kader [^{}|]+)/g)].map((m) => `Vorlage:${m[1].trim()}`), ...['der', 'des', 'von'].map((w) => `Vorlage:Navigationsleiste Kader ${w} ${title}`)])];
+/**
+ * Vereine, deren Saisons die englische Wikipedia Spieler für Spieler führt (Vorverein, Vertrag, Einsätze).
+ * `photos` findet auf Wikimedia Commons Bilder, die im Dateinamen den Spieler nennen.
+ */
+export const seasons = { '1860': { title: (y) => `${y}–${String(y + 1).slice(2)} TSV 1860 Munich season`, photos: 'intitle:"TSV 1860 Munich"' } };

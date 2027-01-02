@@ -1,6 +1,6 @@
 /* Wikidata-Abfragen, die der Datenlauf und die App gemeinsam nutzen. */
 
-import type { Bio, Stint } from './bio.ts';
+import type { Bio, SeasonTable, Stint } from './bio.ts';
 
 export type Row = Record<string, string>;
 /** Steckbrief eines Spielers. Der Wikipedia-Artikel geht vor, Wikidata füllt die Lücken. */
@@ -10,6 +10,12 @@ export interface Profile extends Bio {
   nations?: string[];
   article?: string;
   ids?: Partial<Record<'tm' | 'ep' | 'nhl', string>>;
+  /** Vertragsende */
+  until?: number;
+  /** Einsätze für den heutigen Verein je Saison und Wettbewerb */
+  club?: { name: string; table: SeasonTable };
+  /** Artikel der englischen Wikipedia, aus dem Vertrag und Einsätze stammen */
+  source?: string;
 }
 
 const list = (ids: string[]) => ids.filter((q) => /^Q\d+$/.test(q)).map((q) => `wd:${q}`).join(' ');

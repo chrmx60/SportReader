@@ -8,9 +8,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { readBio } from '../src/lib/bio.ts';
 import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
 import { careerQuery, merge, profileQuery, readProfiles } from '../src/lib/wikidata.ts';
-import { articles, second, templates } from '../config/lookup.mjs';
+import { articles, seasons, second, templates } from '../config/lookup.mjs';
 import { slugify } from '../config/teams.mjs';
 import { basketballRoster, hockeyTemplate, nameTemplate, squadTable, lastSquad } from './lib/squads.mjs';
+import { fillClub } from './lib/clubseason.mjs';
 import { pages, sparql } from './lib/wiki.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -123,6 +124,12 @@ if (players.size < 0.7 * (old?.players.length ?? 1000)) throw new Error(`nur ${p
 const stamp = new Date().toISOString();
 await write('players.json', { updatedAt: stamp, clubs, players: [...players.values()] });
 const mates = findMates([...players.values()], (id) => profiles[id]?.career);
+
+// 4. Viele Spieler der Regionalliga haben keinen Artikel. Stationen, Vertrag und Einsätze kommen dann aus den Saisonartikeln.
+for (const slug of Object.keys(seasons)) {
+  const club = { name: teams.find((t) => t.slug === slug).name, article: clubs[slug]?.article, ...seasons[slug] };
+  console.log(`${slug}: ${await fillClub(club, season, [...players.values()].filter((p) => p.team === slug), profiles)}`);
+}
 for (let n = 0; n < SHELVES; n++) {
   const part = (o) => Object.fromEntries(Object.entries(o).filter(([id]) => shelf(id) === n));
   await write(`profiles-${n}.json`, { updatedAt: stamp, profiles: part(profiles), mates: part(mates) });
