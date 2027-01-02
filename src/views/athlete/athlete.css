@@ -11,6 +11,6 @@ li > .row { border-top: 0; }
 .chances .standings a.what { color: inherit; }
 .athlete .year { padding: 8px 0 2px; }
 .athlete .year + .row { border-top: 0; }
-small.name { font-weight: 400; }
+.what small.name { font-weight: 400; }
 /* Ein Foto füllt den Kreis, ein Logo braucht Luft. */
 .circles .face { width: 60px !important; height: 60px !important; }
