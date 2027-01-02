@@ -57,3 +57,9 @@ export async function sparql(query) {
   await sleep(1000);
   return r.results.bindings.map((b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.value.replace('http://www.wikidata.org/entity/', '')])));
 }
+
+/** Dateinamen auf Wikimedia Commons. Über Wikidata, weil dort ein eigenes, großzügigeres Limit gilt. */
+export async function files(search) {
+  const rows = await sparql(`SELECT DISTINCT ?t WHERE { SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "commons.wikimedia.org"; wikibase:api "Generator"; mwapi:generator "search"; mwapi:gsrsearch ${JSON.stringify(search)}; mwapi:gsrnamespace "6"; mwapi:gsrlimit "max". ?t wikibase:apiOutput mwapi:title. } } ORDER BY ?t`);
+  return rows.map((r) => r.t);
+}

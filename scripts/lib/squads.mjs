@@ -2,7 +2,7 @@
 const MONTHS = ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'];
 const pad = (n) => String(n).padStart(2, '0');
 
-const clean = (s) => s
+export const clean = (s) => s
   .replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '')
   .replace(/\{\{0+\}\}/g, '').replace(/&nbsp;/g, ' ');
 
@@ -39,7 +39,7 @@ const POS = [[/^(tor|tw)/i, 'G'], [/^(abwehr|verteidig|defensive|av|iv|ab)/i, 'D
 const position = (s) => POS.find(([r]) => r.test(s))?.[1];
 
 /** Zellen einer Tabellenzeile. Attribute wie style="…"| fallen weg, Vorlagen und Links bleiben ganz. */
-function cells(row) {
+export function cells(row) {
   const out = [];
   for (const line of row.split('\n')) {
     if (!/^[|!]/.test(line)) { if (out.length) out[out.length - 1] += `\n${line}`; continue; }

@@ -11,7 +11,7 @@ const pick = (labels: string[]) => {
 };
 
 /** Karriere Saison für Saison. */
-export function Seasons({ table }: { table: SeasonTable }) {
+export function Seasons({ table, title = 'Saison für Saison' }: { table: SeasonTable; title?: string }) {
   const [part, setPart] = useState<'main' | 'playoffs'>('main');
   const [all, setAll] = useState(false);
   const cols = pick(table.labels);
@@ -20,7 +20,7 @@ export function Seasons({ table }: { table: SeasonTable }) {
   const playoffs = table.rows.some((r) => /^\d/.test(r.playoffs[0] ?? ''));
   return (
     <section class="seasons">
-      <h2>Saison für Saison</h2>
+      <h2>{title}</h2>
       {playoffs && <Segments label="Abschnitt" value={part} onChange={setPart} options={[{ value: 'main', label: 'Hauptrunde' }, { value: 'playoffs', label: 'Playoffs' }]} />}
       <table>
         <thead><tr><th scope="col"><span class="sr">Saison und Verein</span></th>{cols.map((c) => <th key={c} scope="col"><abbr title={LONG[table.labels[c]] ?? table.labels[c]}>{table.labels[c]}</abbr></th>)}</tr></thead>
