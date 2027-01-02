@@ -71,12 +71,18 @@ export function parseYouTube(body, source) {
   }));
 }
 
+const SPEAKS = (words, flags) => new RegExp(`(?<![\\p{L}\\d])(?:${words})(?![\\p{L}\\d])`, flags);
+const OTHER = SPEAKS("le|les|des|du|une|est|sur|dans|avec|pour|sans|qui|que|et|il|lo|gli|della|delle|dei|dello|di|che|per|con|sul|nel|alla|tutti|sono|quando|può|el|los|las|del|una|por|para|como|y|su|het|een|voor|niet", 'gu');
+const OURS = SPEAKS("der|die|das|und|ist|nicht|mit|für|von|im|auf|nach|bei|ein|eine|vor|zum|zur|gegen|sich|wird|the|of|and|to|is|for|with|on|at|from|after|his|her|as|by|has|how|why|what|who", 'iu');
+/** Überschrift auf Französisch, Italienisch oder Spanisch: zwei fremde Funktionswörter und keine deutschen oder englischen */
+export const foreign = (title) => new Set(title.toLowerCase().match(OTHER)).size > 1 && !OURS.test(title);
+
 /**
  * Meint der Treffer wirklich den Verein? `strong` reicht allein,
  * `weak` (Spitzname, Stadt) nur zusammen mit `context`.
  */
 export function relevant(item, { strong, weak, context, never, hosts = [] }) {
-  if (never?.test(item.title)) return false;
+  if (never?.test(item.title) || foreign(item.title)) return false;
   const host = new URL(item.url).hostname.replace(/^www\./, '');
   if (hosts.includes(host)) return true;
   // Der Name des Mediums (Presse Augsburg) sagt nichts über den Inhalt.
@@ -110,7 +116,7 @@ export function merge(old, fresh, { now = Date.now(), days = 120, max = 300 } = 
   // Bilder merken: Der erste Fund einer Meldung hat oft keins.
   const pictures = new Map(fresh.filter((i) => i.image).map((i) => [address(i.url), i.image]));
   const order = [...old, ...fresh]
-    .filter((i) => i.kind === 'video' || !NOISE.test(i.title))
+    .filter((i) => i.kind === 'video' || !(NOISE.test(i.title) || foreign(i.title)))
     .filter((i) => Date.parse(i.date) > now - days * 864e5 && Date.parse(i.date) < now + 36e5)
     .map(({ text: _, ...item }) => {
       const host = new URL(item.url).hostname;
