@@ -12,7 +12,7 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { save } from './lib/save.mjs';
 import { get } from './lib/http.mjs';
-import { GOALIE, LINE, POS, SKATER, TEAM, pack, pid, processGame, sum, toGame } from './lib/del.mjs';
+import { GOALIE, LINE, POS, SKATER, TEAM, pack, pid, processGame, sum, toGame, FORM } from './lib/del.mjs';
 import { learn, resolve } from '../config/teams.mjs';
 import { teamValues } from '../src/lib/teamstats.ts';
 
@@ -65,7 +65,7 @@ async function build(season, archive) {
   const gameFile = (m) => `${m.start_date.slice(0, 10)}-${slugOf(m.home)}.json`;
   const have = new Set();
   // Dateien aus der Zeit vor den Dritteln und Strafen einmal neu laden.
-  if (!archive) for (const f of await readdir(`${OUT}/game/del`)) if ((await read(`game/del/${f}`))?.staff) have.add(f);
+  if (!archive) for (const f of await readdir(`${OUT}/game/del`)) if ((await read(`game/del/${f}`))?.form === FORM) have.add(f);
   const fresh = (m) => {
     if (!archive && !have.has(gameFile(m))) return true;
     const at = Date.parse(logs[slugOf(m.home)][m.id]?.at ?? '') || 0;

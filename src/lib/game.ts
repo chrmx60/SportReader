@@ -4,7 +4,9 @@ import type { League, Match, NewsItem, Side, Team } from './types';
 export interface GameSide { t: number[]; p: GameRow[]; k: GameRow[] }
 export interface GameRow { id: string; name: string; pos: 'G' | 'D' | 'F'; v: number[] }
 export interface GameGoal { time: number; side: Side; by: { id: string; name: string } | null; assists: string[]; kind: 'EN' | 'PS' | 'PP' | 'SH' | null }
-export interface Penalty { time: number; side: Side; by: { id: string; name: string } | null; min: number; /** stattdessen Penaltyschuss für den Gegner */ shot: boolean; code: string | null }
+export interface Penalty { time: number; side: Side; by: { id: string; name: string } | null; min: number; /** stattdessen Penaltyschuss für den Gegner */ shot: boolean; code: string | null;
+  /** sitzt sie statt des Bestraften ab */ served?: string | null;
+  /** Ausgang des Penaltyschusses, null solange offen */ taken?: { scored: boolean; by: string | null } | null }
 /** Auszeit, Torwart rein oder raus, Versuch im Penaltyschießen */
 export interface Extra { time: number; kind: 'timeout' | 'in' | 'out' | 'hit' | 'miss'; side: Side; name: string | null }
 export type Part = Record<'sog' | 'att' | 'xg' | 'slot' | 'saves' | 'blk' | 'pim' | 'ppn' | 'ppg' | 'fow', number>;
@@ -94,4 +96,6 @@ const FOULS: Record<string, string> = {
   'IL-EQ': 'Unerlaubte Ausrüstung', KICK: 'Tritt', 'THR-S': 'Stockwurf',
 };
 export const foul = (code: string | null) => FOULS[code ?? ''] ?? null;
+/** Zweite Zeile zu einer Strafe: wer sie absitzt oder wie der Penaltyschuss ausging. */
+export const aftermath = ({ served, taken }: Penalty) => (taken ? (taken.by ? `${taken.by} ${taken.scored ? 'trifft' : 'vergibt'}` : taken.scored ? 'verwandelt' : 'vergeben') : served ? `abgesessen von ${served}` : null);
 export const sentence = (p: Penalty) => (p.shot ? 'Penaltyschuss' : p.min >= 20 ? 'Spieldauer' : p.min ? `${p.min} Min.` : 'Strafe');

@@ -37,7 +37,7 @@ Dieselben Zeilen Spiel für Spiel. Aus ihnen entstehen die Summen, deshalb nicht
 
 Ein Spiel für die Spielseite, Tag in deutscher Zeit, Heimverein als slug. `xg` sind die aufsummierten erwarteten Tore nach jeder Minute, noch ohne `scale` (= `xgScale` der Saison). `goals` nennt Sekunde, Seite, Schütze, Vorlagen und Art (`PP`, `SH`, `EN` leeres Tor, `PS` Penalty). `home` und `away` haben je eine Teamzeile `t` und Zeilen für Feldspieler `p` und Torhüter `k`, Spalten in `cols`. Nur die laufende Saison. Fehlt eine Datei, lädt der nächste Lauf das Spiel neu.
 
-Dazu `parts` (je Drittel, Verlängerung als viertes: Teamwerte), `penalties`, `more` (Auszeiten, Torhüterwechsel, Penaltyschießen) und `staff` (Schiedsrichter, Trainer). Einzelne Schüsse stehen bewusst nicht darin, die Schusskarte lädt sie im Browser direkt aus der Quelle.
+`form` ist die Fassung des Formats (`FORM` in scripts/lib/del.mjs), eine höhere Zahl lädt alle Spiele neu. Dazu `parts` (je Drittel, Verlängerung als viertes: Teamwerte), `penalties` (`served`: wer absitzt, `taken`: Ausgang des Penaltyschusses), `more` (Auszeiten, Torhüterwechsel, Penaltyschießen) und `staff` (Schiedsrichter, Trainer). Einzelne Schüsse stehen bewusst nicht darin, die Schusskarte lädt sie im Browser direkt aus der Quelle.
 
 ## live/del.json
 
