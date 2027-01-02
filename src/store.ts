@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
+import { athleteField, FIELDS, isAthlete, type Athlete } from './lib/athletes';
 import { seriesOf, type Series } from './lib/series';
 import { searchNews, withLive } from './lib/live-news';
 import { update } from './lib/version';
@@ -8,11 +9,11 @@ import type { Index, League, Match, NewsFile, Team } from './lib/types';
 const BASE: string = import.meta.env.VITE_DATA_URL || './data';
 const DEFAULT = ['1860', 'aev'];
 
-/* Auswahl der Vereine, Ligen und Sportarten: im Gerät gespeichert, per Link teilbar (?teams=1860,aev). */
+/* Auswahl der Vereine, Ligen, Sportarten und Sportler: im Gerät gespeichert, per Link teilbar (?teams=1860,aev). */
 function initial(): string[] {
   const shared = new URLSearchParams(location.search).get('teams');
   if (shared) {
-    const list = [...new Set(shared.split(',').filter((s) => /^[a-z0-9-]+$/.test(s)))].slice(0, 8);
+    const list = [...new Set(shared.split(',').filter((s) => /^[a-z0-9-]+$/.test(s)))].slice(0, 30);
     history.replaceState(null, '', location.pathname + location.hash);
     if (list.length) {
       persist(list);
@@ -35,18 +36,20 @@ function cachedIndex(): Index | null {
 }
 
 interface State {
-  /** Kürzel von Vereinen, Ligen und Sportarten, in der Reihenfolge der Startseite */
+  /** Kürzel von Vereinen, Ligen, Sportarten und Sportlern, in der Reihenfolge der Startseite */
   followed: string[];
   /** Vereine, die gerade angesehen, aber nicht verfolgt werden */
   visited: string[];
   index: Index | null;
   leagues: Record<string, League>;
   series: Record<string, Series>;
+  /** null: kennt der Datenlauf nicht */
+  athletes: Record<string, Athlete | null>;
   news: Record<string, NewsFile | null>;
   error: boolean;
 }
 const followed = initial();
-let state: State = { followed, visited: [], index: cachedIndex(), leagues: {}, series: {}, news: {}, error: false };
+let state: State = { followed, visited: [], index: cachedIndex(), leagues: {}, series: {}, athletes: {}, news: {}, error: false };
 const listeners = new Set<() => void>();
 function set(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -99,18 +102,30 @@ async function loadLeague(k: string) {
   loadedAt.set(k, Date.now());
   set({ leagues: { ...state.leagues, [k]: l } });
 }
+/** Sportler, deren Datei fehlt, sind kein Fehler: Wer lange nichts gewinnt, fällt aus den Ergebnissen. */
+async function loadAthlete(slug: string) {
+  const res = await fetch(`${BASE}/athletes/${slug}.json?t=${Math.floor(Date.now() / 6e4)}`);
+  if (!res.ok && res.status !== 404) throw new Error(`${slug}: ${res.status}`);
+  const athlete: Athlete | null = res.ok ? await res.json().catch(() => null) : null;
+  loadedAt.set(slug, Date.now());
+  set({ athletes: { ...state.athletes, [slug]: athlete } });
+}
+/** Wertungen und nächste Termine eines Sportlers stehen bei seiner Sportart. */
+const seriesFor = (slug: string) => (isAthlete(slug) ? FIELDS[athleteField(slug)]?.series ?? [] : seriesOf(slug) ? [slug] : cupsOf(state, slug));
 /** Liga oder Sportart und News dazu laden. Was noch frisch ist, wird nur bei `force` erneuert. */
 async function load(slugs: string[], force: boolean, news = true) {
   const keys = [...new Set(slugs.flatMap((s) => keysOf(state, s)))];
   await Promise.all([
     ...keys.filter((k) => force || old(k)).map(loadLeague),
-    ...[...new Set(slugs.flatMap((s) => (seriesOf(s) ? [s] : cupsOf(state, s))))].filter((s) => force || old(s)).map(async (s) => {
+    ...slugs.filter((s) => isAthlete(s) && (force || old(s))).map(loadAthlete),
+    ...[...new Set(slugs.flatMap(seriesFor))].filter((s) => force || old(s)).map(async (s) => {
       // Fehlt ein Pokal, steht der Verein trotzdem da.
       const data = await json<Series>(`sport/${s}.json`).catch((e) => { if (slugs.includes(s)) throw e; });
       if (data) loadedAt.set(s, Date.now());
       if (data) set({ series: { ...state.series, [s]: data } });
     }),
-    ...(news ? slugs : []).filter((s) => force || !(s in state.news)).map(async (s) => {
+    // Eigene News zu einem Sportler sucht erst seine Seite, bis dahin zählen die der Sportart.
+    ...(news ? [...new Set(slugs.flatMap((s) => (isAthlete(s) ? seriesFor(s) : [s])))] : []).filter((s) => force || !(s in state.news)).map(async (s) => {
       const n = await json<NewsFile>(`news/${s}.json`).catch(() => state.news[s] ?? null);
       set({ news: { ...state.news, [s]: withLive(s, n) } });
     }),

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { span } from '../../lib/format';
 import { yearBefore, type EventFile, type Series } from '../../lib/series';
 import { Empty, Menu } from '../../ui/parts';
+import { PersonRow } from '../athlete/PersonRow';
 import { EventRow, Program } from './Calendar';
 import { DrawView } from './Draw';
 
@@ -45,11 +46,11 @@ export function EventPage({ slug, id, series }: { slug: string; id: string; seri
         <section>
           {file!.parts.length > 1 && <div class="toolbar"><Menu label="Ergebnis" value={part.name} onChange={setWhich} options={file!.parts.map((p) => ({ value: p.name, label: p.name }))} /></div>}
           <ol class="list">{part.rows.map((r, i) => (
-            <li key={i} class="row"><span class="pos">{r.pos ?? '–'}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span>{r.value && <span class="value">{r.value}</span>}</li>
+            <PersonRow key={i} series={slug} name={r.name} sub={r.sub} title={`${part.name} ${e.what ?? ''}`}><span class="pos">{r.pos ?? '–'}</span><span class="what"><span class="name">{r.name}</span>{r.sub && <small>{r.sub}</small>}</span>{r.value && <span class="value">{r.value}</span>}</PersonRow>
           ))}</ol>
         </section>
       )}
-      {winner && <section><h2>Sieger</h2><div class="list"><div class="row"><span class="name">{winner}</span></div></div></section>}
+      {winner && <section><h2>Sieger</h2><ul class="list"><PersonRow series={slug} name={winner} title={e.what}><span class="name">{winner}</span></PersonRow></ul></section>}
       {file?.draw && <DrawView key={id} draw={file.draw} />}
       {file?.finals?.map((f) => (
         <section key={f.name}><h2>{f.name}</h2><div class="list"><div class="row final"><span class="what"><span class="name">{f.a.join(' und ')}</span><small>{[f.score, f.b.length && `gegen ${f.b.join(' und ')}`].filter(Boolean).join(' ')}</small></span></div></div></section>

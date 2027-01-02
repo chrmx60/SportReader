@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { readBio, readSeasons } from './bio';
+import type { AthleteHit } from './athletes';
 import { shelf, type MateRow } from './mates';
 import { careerQuery, merge, profileQuery, readProfiles, type Profile, type Row } from './wikidata';
 
@@ -29,6 +30,8 @@ async function json(url: string, init?: RequestInit) {
 }
 const file = <T,>(name: string) => once<T>(name, () => json(`${BASE}/lookup/${name}?t=${Math.floor(Date.now() / 36e5)}`));
 export const players = () => file<Players>('players.json');
+/** Alle Einzelsportler, Bekannte zuerst */
+export const athletes = () => once<AthleteHit[]>('athletes', () => json(`${BASE}/athletes/index.json?t=${Math.floor(Date.now() / 36e5)}`));
 const profiles = (id: string) => file<Profiles>(`profiles-${shelf(id)}.json`);
 export const isItem = (id: string) => /^Q\d+$/.test(id);
 

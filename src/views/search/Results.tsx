@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fold } from '../../lib/catalog';
-import { players, searchWorld, useLoad } from '../../lib/lookup';
+import { isAthlete } from '../../lib/athletes';
+import { athletes, players, searchWorld, useLoad } from '../../lib/lookup';
 import { lastEvent, nextEvent, SERIES, type SeriesInfo } from '../../lib/series';
 import { SPORT_NAMES } from '../../lib/sports';
 import { fixtures } from '../../lib/table';
 import type { Team } from '../../lib/types';
-import { leagueUrl, playerUrl, sportUrl, teamUrl } from '../../router';
+import { athleteUrl, leagueUrl, playerUrl, sportUrl, teamUrl } from '../../router';
 import { competitionsOf, leagueNameOf, peek, teamOf, useStore, visit } from '../../store';
 import { Icon } from '../../ui/icons';
 import { Empty, isLive, Logo, MatchRow } from '../../ui/parts';
 import { EventRow } from '../sport/Calendar';
 import { recent, remember, type Recent } from './recent';
-import { LeagueRow, Row, SeriesRow, TeamRow } from './rows';
+import { Face } from '../athlete/Face';
+import { AthleteRow, LeagueRow, Row, SeriesRow, TeamRow } from './rows';
 
 /** Jedes Suchwort muss am Anfang eines Wortes stehen. */
 const matcher = (q: string) => { const words = fold(q).split(' ').filter(Boolean); return (...names: (string | undefined)[]) => { const t = ` ${fold(names.filter(Boolean).join(' '))}`; return words.length > 0 && words.every((w) => t.includes(` ${w}`)); }; };
 
 const Item = ({ item: r }: { item: Recent }) => (
-  <li><a class="row" href={r.href} onClick={() => remember(r)}>{r.logo && <Logo team={teamOf(useStore(), r.logo)} slug={r.logo} size={36} />}<span class="what"><span class="name">{r.name}</span>{r.what && <small>{r.what}</small>}</span><Icon name="chevron" size={14} /></a></li>
+  <li><a class="row" href={r.href} onClick={() => remember(r)}>{r.logo && isAthlete(r.logo) ? <Face slug={r.logo} size={36} /> : r.logo && <Logo team={teamOf(useStore(), r.logo)} slug={r.logo} size={36} />}<span class="what"><span class="name">{r.name}</span>{r.what && <small>{r.what}</small>}</span><Icon name="chevron" size={14} /></a></li>
 );
 /** Ohne Eingabe: was zuletzt aus der Suche geöffnet wurde. */
 export const Recents = ({ list }: { list: Recent[] }) => <section><h2>Zuletzt</h2><ul class="list">{list.map((r) => <Item key={r.href} item={r} />)}</ul></section>;
@@ -65,7 +67,9 @@ export function Results({ q }: { q: string }) {
 
   const local = useLoad('players', players);
   const people = q.length < 2 ? [] : (local.data?.players ?? []).filter((p) => hit(p.name)).sort((a, b) => Number(s.followed.includes(b.team)) - Number(s.followed.includes(a.team)));
-  const known = new Set([...people.map((p) => p.id), ...teams.map(([, t]) => local.data?.clubs[t.slug]?.item)]);
+  const solo = useLoad('athletes', athletes);
+  const stars = q.length < 2 ? [] : (solo.data ?? []).filter((a) => hit(a[1])).slice(0, 8);
+  const known = new Set([...stars.map((a) => a[5]), ...people.map((p) => p.id), ...teams.map(([, t]) => local.data?.clubs[t.slug]?.item)]);
 
   // Erst laden und weltweit suchen, wenn kurz nichts mehr getippt wird.
   const [settled, settle] = useState('');
@@ -86,6 +90,12 @@ export function Results({ q }: { q: string }) {
       {competitions.length > 0 && <ul class="list">{competitions.map((l) => <LeagueRow key={l.key} league={l} sport onOpen={() => remember({ href: leagueUrl(l.key), name: l.name, what: SPORT_NAMES[l.sport], logo: l.key })} />)}</ul>}
       {series.length > (sport ? 1 : 0) && <ul class="list">{series.filter(([, x]) => x !== sport).map(([, x]) => <SeriesRow key={x.key} info={x} onOpen={event(x)} />)}</ul>}
       {others.length > 0 && <ul class="list">{others.map((t) => <TeamRow key={t.slug} team={t} onOpen={team(t)} />)}</ul>}
+      {stars.length > 0 && (
+        <section>
+          <h2>Sportler</h2>
+          <ul class="list">{stars.map(([slug, name, what, image, flag]) => <AthleteRow key={slug} slug={slug} name={name} what={what} face={{ name, image: image || undefined, flag: flag || undefined }} onOpen={() => remember({ href: athleteUrl(slug), name, what, logo: slug })} />)}</ul>
+        </section>
+      )}
       {people.length > 0 && (
         <section>
           <h2>Spieler</h2>
@@ -93,7 +103,7 @@ export function Results({ q }: { q: string }) {
         </section>
       )}
       {rest.length > 0 && <section><h2>Weltweit</h2><div class="list">{rest.map((h) => <Row key={h.id} href={`#/fakten/${h.id}`} name={h.name} what={h.what} onOpen={() => remember({ href: `#/fakten/${h.id}`, name: h.name, what: h.what })} />)}</div></section>}
-      {!series.length && !competitions.length && !teams.length && !people.length && !rest.length && !waiting && <Empty title={world.failed ? 'Keine Verbindung' : 'Nichts gefunden'} />}
+      {!series.length && !competitions.length && !teams.length && !people.length && !stars.length && !rest.length && !waiting && <Empty title={world.failed ? 'Keine Verbindung' : 'Nichts gefunden'} />}
     </>
   );
 }
