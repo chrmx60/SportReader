@@ -20,7 +20,7 @@ export function readDevice(text) {
   }
 }
 
-/** Spiele, deren Stand jetzt abzufragen ist. Bei TheSportsDB gibt es nur Endstände, deshalb dort erst gegen Ende und alle zwei Minuten. */
+/** Spiele, deren Stand jetzt abzufragen ist. Bei TheSportsDB antwortet ein Abruf für den ganzen Spieltag, alle zwei Minuten. */
 export function due(matches, states, slugs, now) {
   const open = matches.filter((m) => (slugs.has(m.h) || slugs.has(m.a)) && states[m.id]?.[0] !== 2);
   const age = (m) => now - Date.parse(m.utc);
@@ -28,9 +28,21 @@ export function due(matches, states, slugs, now) {
   const turn = (list, max) => (list.length <= max ? list : Array.from({ length: max }, (_, i) => list[(minute * max + i) % list.length]));
   return [
     ...turn(open.filter((m) => m.id.startsWith('o') && age(m) >= 0 && age(m) < 5 * HOUR), 25),
-    ...(minute % 2 ? [] : turn(open.filter((m) => m.id.startsWith('s') && age(m) >= m.min * 0.85 * MINUTE && age(m) < 6 * HOUR), 10)),
+    ...(minute % 2 ? [] : turn([...new Map(open.filter((m) => m.src && age(m) >= 0 && age(m) < 6 * HOUR).map((m) => [m.src, m])).values()], 10)),
   ];
 }
+
+const OVER = { FT: null, AOT: 'OT', AET: 'OT', AP: 'SO', PEN: 'SO', 'Match Finished': null };
+const LONGEST = { Soccer: 3, 'Ice Hockey': 4 };
+/** Spieltag bei TheSportsDB. Das Spielende trägt die Quelle oft lange nicht ein, dann zählt der letzte Stand nach der längsten üblichen Dauer. */
+export const fromRound = (events, now) => events.flatMap((e) => {
+  const utc = `${(e.strTimestamp ?? '').slice(0, 19)}Z`;
+  const [hs, as] = [e.intHomeScore, e.intAwayScore].map((n) => (n == null || n === '' ? NaN : Number(n)));
+  const age = now - Date.parse(utc);
+  if (!(hs >= 0 && as >= 0 && age >= 0) || e.strPostponed === 'yes' || /^(NS|PST|CANC|ABD|SUSP|Postponed)$/.test(e.strStatus)) return [];
+  const over = e.strStatus in OVER;
+  return { id: `s${e.idEvent}`, utc, hs, as, decided: OVER[e.strStatus] ?? null, status: over || age > (LONGEST[e.strSport] ?? 5) * HOUR ? 'final' : 'live' };
+});
 
 const PHASE = { live: 1, final: 2 };
 /** Neuer Stand eines Spiels: [Phase, Heim, Gast]. Gemeldet wird nur, was sich gegenüber dem letzten Stand geändert hat. */

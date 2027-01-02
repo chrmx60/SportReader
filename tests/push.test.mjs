@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto as wc } from 'node:crypto';
 import { pushMatches, pushNews } from '../scripts/lib/push.mjs';
-import { awake, due, freshNews, gameNote, newsNote, readDevice, step } from '../worker/push/core.js';
+import { awake, due, freshNews, fromRound, gameNote, newsNote, readDevice, step } from '../worker/push/core.js';
 import { authorize, decode, encode, newKeys, seal } from '../worker/push/webpush.js';
 
 const NOW = Date.parse('2027-01-02T19:30:00Z');
-const game = { id: 'o1', utc: '2027-01-02T19:00:00Z', h: 'aev', a: 'schwenningen', hn: 'Augsburg', an: 'Schwenningen', sport: 'hockey', min: 150, goals: true, status: 'scheduled', hs: null, as: null };
+const game = { id: 'o1', utc: '2027-01-02T19:00:00Z', h: 'aev', a: 'schwenningen', hn: 'Augsburg', an: 'Schwenningen', sport: 'hockey', goals: true, status: 'scheduled', hs: null, as: null };
 const all = { slugs: ['aev'], goals: true, results: true, news: true };
 const live = (hs, as, goals = []) => ({ status: 'live', hs, as, goals });
 
@@ -71,10 +71,18 @@ test('Nur Gewünschtes, und beim Einschalten nichts Altes', () => {
   assert.equal(step([1, 0, 0], end, NOW + 864e5).event, undefined); // am nächsten Tag nachgetragen
 });
 test('Abfrage nur für verfolgte laufende Spiele', () => {
-  const s = { ...game, id: 's2', min: 110 };
-  const ids = (now, states = {}) => due([game, s, { ...game, id: 'o3', h: 'x', a: 'y' }], states, new Set(['aev']), now).map((m) => m.id);
+  const s = { ...game, id: 's2', src: 'r1' };
+  const ids = (now, states = {}) => due([game, s, { ...s, id: 's4' }, { ...game, id: 'o3', h: 'x', a: 'y' }], states, new Set(['aev']), now).map((m) => m.id);
   const at = (min) => Date.parse(game.utc) + min * 60e3;
-  assert.deepEqual([ids(at(-1)), ids(at(0)), ids(at(100)), ids(at(101)), ids(at(100), { o1: [2, 1, 0] }), ids(at(400))], [[], ['o1'], ['o1', 's2'], ['o1'], ['s2'], []]);
+  assert.deepEqual([ids(at(-2)), ids(at(0)), ids(at(1)), ids(at(0), { o1: [2, 1, 0] }), ids(at(400))], [[], ['o1', 's4'], ['o1'], ['s4'], []]);
+});
+test('TheSportsDB: Zwischenstand, Spielende, und Ende nach drei Stunden', () => {
+  const e = (status, home, min = 60, sport = 'Soccer') => ({ idEvent: '7', strSport: sport, strTimestamp: new Date(NOW - min * 60e3).toISOString().slice(0, 19), intHomeScore: home, intAwayScore: home && '0', strStatus: status });
+  const read = (...a) => fromRound([e(...a)], NOW).map((m) => [m.id, m.hs, m.as, m.status, m.decided]);
+  assert.deepEqual(read('1H', '1'), [['s7', 1, 0, 'live', null]]);
+  assert.deepEqual([read('NS', null), read('1H', null), read('PST', '1')], [[], [], []]);
+  assert.deepEqual([read('FT', '1')[0][3], read('AP', '1')[0][4]], ['final', 'SO']);
+  assert.deepEqual([read('2H', '1', 179)[0][3], read('2H', '1', 181)[0][3], read('P3', '1', 181, 'Ice Hockey')[0][3]], ['live', 'final', 'live']);
 });
 test('News: erst merken, dann nur Neues melden', () => {
   const a = { t: 'A', s: 'kicker', k: ['a'] }, b = { t: 'B', s: 'tz', k: ['b'] }, c = { t: 'C', s: 'AZ', k: ['c'] };
@@ -91,7 +99,7 @@ test('News: erst merken, dann nur Neues melden', () => {
 test('push.json: nur nahe Spiele und frische Artikel', () => {
   const m = (id, utc, status = 'scheduled') => ({ id, utc, status, home: 'aev', away: 'b', hs: null, as: null, decided: null });
   const league = { sport: 'hockey', teams: [{ slug: 'aev', short: 'Augsburg' }, { slug: 'b', short: 'B' }], matches: [m('o1', game.utc), m('o2', '2027-02-02T19:00:00Z'), m('o3', game.utc, 'postponed')] };
-  assert.deepEqual(pushMatches([league], NOW).map((x) => [x.id, x.hn, x.min]), [['o1', 'Augsburg', 150]]);
+  assert.deepEqual(pushMatches([league], NOW).map((x) => [x.id, x.hn, x.src]), [['o1', 'Augsburg', undefined]]);
   const item = (url, date, kind = 'article') => ({ url, date, kind, title: 'T', source: 'S' });
   const list = pushNews([item('https://www.a.de/1?id=5', '2027-01-02T19:00:00Z'), item('http://a.de/1?id=5', '2027-01-02T18:00:00Z'), item('https://a.de/2', '2027-01-01T19:00:00Z'), item('https://a.de/3', '2027-01-02T19:00:00Z', 'video')], NOW);
   assert.equal(list.length, 2);

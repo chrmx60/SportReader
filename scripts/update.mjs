@@ -319,5 +319,9 @@ console.log(`Nachrichten für ${todo.length} Vereine aktualisiert`);
 // Für die Mitteilungen aufs Gerät
 const latest = {};
 for (const { team } of entries) latest[team.slug] = pushNews((await read(`news/${team.slug}.json`))?.items ?? [], now.getTime());
-await write('push.json', { updatedAt: stamp, names: Object.fromEntries(entries.map(({ team }) => [team.slug, team.name])), matches: pushMatches(loaded, now.getTime()), news: latest });
+const withSource = loaded.map((l) => {
+  const cfg = leagues.find((c) => c.key === l.key && c.provider === 'thesportsdb');
+  return cfg ? { ...l, source: { id: cfg.id, span: cfg.oneYear ? l.season : `${l.season}-${l.season + 1}` } } : l;
+});
+await write('push.json', { updatedAt: stamp, names: Object.fromEntries(entries.map(({ team }) => [team.slug, team.name])), matches: pushMatches(withSource, now.getTime()), news: latest });
 if (failed.length === leagues.length) process.exitCode = 1;

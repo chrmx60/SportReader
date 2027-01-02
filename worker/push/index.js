@@ -5,9 +5,8 @@
  * Hochladen: README, Abschnitt „Mitteilungen“.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { fromSportsDb } from '../../scripts/lib/sportsdb.mjs';
 import { fromOpenLiga } from '../../src/lib/openliga.ts';
-import { awake, due, freshNews, gameNote, newsNote, readDevice, step } from './core.js';
+import { awake, due, freshNews, fromRound, gameNote, newsNote, readDevice, step } from './core.js';
 import { authorize, newKeys, seal } from './webpush.js';
 
 const DATA = 'https://raw.githubusercontent.com/chrmx60/SportReader/data/push.json';
@@ -23,10 +22,8 @@ const json = async (url, headers) => {
   return { body: await res.json(), etag: res.headers.get('etag') };
 };
 const ask = async (m, now) => {
-  const id = m.id.slice(1);
-  if (m.id.startsWith('o')) return fromOpenLiga((await json(`https://api.openligadb.de/getmatchdata/${id}`)).body, now);
-  const e = (await json(`https://www.thesportsdb.com/api/v1/json/123/lookupevent.php?id=${id}`)).body.events?.[0];
-  return e && fromSportsDb(e, now);
+  if (m.id.startsWith('o')) return [{ ...fromOpenLiga((await json(`https://api.openligadb.de/getmatchdata/${m.id.slice(1)}`)).body, now), id: m.id, utc: m.utc }];
+  return fromRound((await json(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?${m.src}`)).body.events ?? [], now);
 };
 
 /** Es gibt genau eine Instanz. Der private Schlüssel entsteht hier und verlässt sie nie. */
@@ -90,11 +87,11 @@ export class Push extends DurableObject {
 
       // Neue Spiele merken, Endstände aus dem Datenlauf übernehmen. Dessen Zwischenstände sind älter als die eigenen.
       const found = got ? data.matches.filter((m) => !states[m.id] || m.status === 'final') : [];
-      const live = await Promise.all(due(data.matches, states, watched, now).map((m) => ask(m, now).then((x) => x && { ...x, id: m.id, utc: m.utc }, (e) => { status.error = `${status.tick} ${e.message}`; })));
+      const live = await Promise.all(due(data.matches, states, watched, now).map((m) => ask(m, now).catch((e) => { status.error = `${status.tick} ${e.message}`; return []; })));
 
       // Ab hier ohne Warten: Stand und Mitteilungen werden zusammen gespeichert oder gar nicht.
       let changed = false;
-      for (const m of [...found, ...live.filter(Boolean)]) {
+      for (const m of [...found, ...live.flat().filter((m) => byId.has(m.id))]) {
         const { state, event } = step(states[m.id], m, now);
         if (String(state) === String(states[m.id])) continue;
         states[m.id] = state;
