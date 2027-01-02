@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { newsConfig, resolve } from '../config/teams.mjs';
 import { athleteNews } from '../scripts/lib/athlete-news.mjs';
-import { relevant } from '../scripts/lib/news.mjs';
+import { merge, relevant } from '../scripts/lib/news.mjs';
 import { choose, pick, sourceList } from '../scripts/lib/sources.mjs';
 
 const item = (title, source = 'X', text = '') => ({ title, source, text, url: 'https://example.com/a' });
@@ -48,4 +48,11 @@ test('Sportler werden auf Deutsch und Englisch gesucht', () => {
   assert.ok(relevant(item('Nico Hulkenberg signs'), n));
   assert.ok(relevant(item("Hulkenberg's F1 future"), n));
   assert.ok(!relevant(item('Hülkenberg eröffnet Bäckerei'), n));
+});
+
+test('Wetttipps und automatische Vorhersagen verschwinden, auch gespeicherte', () => {
+  const date = new Date().toISOString();
+  const make = (title, n) => ({ ...item(title), url: `https://example.com/${n}`, kind: 'article', date });
+  const list = merge([make('Monza vs AC Milan prediction: 5 of 5 AI models back AC Milan', 1)], [make('Brest v Marseille: preview, betting tips and best odds', 2), make('AC Milan approach Amad Diallo', 3)]);
+  assert.deepEqual(list.map((i) => i.title), ['AC Milan approach Amad Diallo']);
 });
