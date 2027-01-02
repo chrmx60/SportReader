@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
-import { basketballRoster, date, hockeyTemplate, nameTemplate, squadTable } from '../scripts/lib/squads.mjs';
+import { basketballRoster, date, hockeyTemplate, nameTemplate, lastSquad, squadTable } from '../scripts/lib/squads.mjs';
 import { facts, honours, section, sections } from '../src/lib/article.ts';
 import { readBio, readSeasons, years } from '../src/lib/bio.ts';
 import { readProfiles } from '../src/lib/wikidata.ts';
@@ -194,4 +194,11 @@ test('Basketballkader nur aus der laufenden Saison, nicht von den Frauen', () =>
 test('Eishockeykader in einer Zeile', () => {
   const [p] = hockeyTemplate('{{Eishockeykader/Spieler|Nummer=32|Vorname=Sebastian|Nachname=Dahm|Position=G|Geburtsdatum={{DatumZelle|kurz=0|1987-02-28}}|Seit=2020|Geburtsort=[[Kopenhagen]], [[Dänemark]]}}');
   assert.deepEqual([p.name, p.born, p.since, p.place], ['Sebastian Dahm', '1987-02-28', '2020', 'Kopenhagen, Dänemark']);
+});
+
+test('Letzter Kader bleibt, aber nie der der ersten Mannschaft', () => {
+  const old = ['A', 'B', 'C', 'D'].map((name) => ({ name, team: 'bremen-ii' }));
+  assert.deepEqual(lastSquad(old, 'bremen-ii', [{ name: 'A', team: 'bremen' }]).map((p) => p.name), ['B', 'C', 'D']);
+  assert.deepEqual(lastSquad(old, 'bremen-ii', ['A', 'B', 'C'].map((name) => ({ name, team: 'bremen' }))), []);
+  assert.deepEqual(lastSquad(undefined, 'bremen-ii', []), []);
 });

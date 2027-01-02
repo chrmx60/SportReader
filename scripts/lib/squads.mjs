@@ -180,3 +180,11 @@ export function nameTemplate(text) {
 }
 
 const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+/** Letzter bekannter Kader. Spieler, die inzwischen woanders stehen, fallen weg. Bleibt kaum jemand übrig, war er falsch. */
+export function lastSquad(players, team, squads) {
+  const taken = new Set(squads.map((p) => p.name));
+  const all = (players ?? []).filter((p) => p.team === team);
+  const left = all.filter((p) => !taken.has(p.name));
+  return left.length * 2 < all.length ? [] : left;
+}
