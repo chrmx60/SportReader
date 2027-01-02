@@ -44,6 +44,9 @@ function Places({ values, league }: { values: Values; league: League }) {
   );
 }
 
+/** Ohne vollständige frühere Saisons (docs/sportarten.md) */
+const UNTESTED = ['bl1-frauen', 'uel', 'uecl'];
+
 export function Forecast({ slug, league }: Pick<ViewProps, 'slug' | 'league'>) {
   const { followed } = useStore();
   const goals = league.goals ?? [];
@@ -63,7 +66,8 @@ export function Forecast({ slug, league }: Pick<ViewProps, 'slug' | 'league'>) {
             <h2>Geschätzte Chancen</h2>
             <Info title="Prognose">
               <p>Der Rest der Saison wird {league.sport === 'american' ? '2.000' : '10.000'}-mal durchgespielt. Grundlage sind die Ergebnisse dieser Saison, in der DEL auch die Schüsse. Verletzungen und Wechsel fehlen.</p>
-              <p>An früheren Saisons geprüft: Was hier mit 70 % steht, trat dort auch in rund 7 von 10 Fällen ein.</p>
+              {UNTESTED.includes(league.key) ? <p>Für diesen Wettbewerb fehlen frühere Saisons zum Prüfen. Gerechnet wird wie in den anderen.</p>
+                : <p>An früheren Saisons geprüft: Was hier mit 70 % steht, trat dort auch in rund 7 von 10 Fällen ein.{goals.some((g) => g.stage === 'title') && ' Bei Finale und Titel gibt es dafür zu wenige Beispiele, diese Chancen sind unsicherer.'}</p>}
               {league.key === 'hbl' && <p>Wie viele Vereine in die Champions League dürfen, entscheidet der europäische Verband jedes Jahr. Gerechnet wird mit zwei.</p>}
               {/^regio-(bayern|nord)$/.test(league.key) && <p>Der Meister steigt nicht direkt auf, sondern spielt gegen den Meister der Regionalliga {league.key === 'regio-nord' ? 'Bayern' : 'Nord'}.</p>}
             </Info>
