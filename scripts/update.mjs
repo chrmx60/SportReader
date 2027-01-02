@@ -217,6 +217,7 @@ for (const cfg of leagues) {
     const directory = new Map(clubs.map((c) => [c.slug, c]));
     data = {
       key: cfg.key, name: cfg.name, sport: cfg.sport, provider: cfg.provider, season: year,
+      live: cfg.provider === 'thesportsdb' ? `id=${cfg.id}&s=${cfg.oneYear ? year : `${year}-${year + 1}`}` : undefined,
       updatedAt: stamp, roundsAt: got.roundsAt, corrections: fixes,
       zones, cup: cfg.cup, short: cfg.short, split: cfg.split, duel: cfg.duel, wins: cfg.wins, series: cfg.series, regulation: cfg.regulation, conferences: cfg.conferences, spots: cfg.spots, adjustments: cfg.adjustments?.[year] ?? {}, goals,
       teams: [...teams.values()].map((t) => shown(t, directory)).sort((a, b) => a.name.localeCompare(b.name, 'de')),

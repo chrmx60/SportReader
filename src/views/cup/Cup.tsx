@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { coming, currentStage, groupsOf, isOpen, knockout, ownTeam, results, roundOf, stagesOf } from '../../lib/cup';
 import { day, span } from '../../lib/format';
 import { calendarUrl } from '../../lib/subscribe';
+import { ifOver } from '../../lib/table';
 import type { Cup, Match } from '../../lib/types';
 import { eventUrl, sportUrl, teamUrl } from '../../router';
 import { teamOf, useStore } from '../../store';
@@ -37,7 +38,7 @@ export function CupNow({ slug, series }: SportProps) {
   const [today] = byDay(next.filter((m) => m !== mine));
   const last = byDay([...done].reverse())[0];
   const stages = stagesOf(cup), stage = stages[currentStage(cup)];
-  const groups = stage && !stage.knockout ? groupsOf(cup, stage) : [];
+  const groups = stage && !stage.knockout ? groupsOf(ifOver(cup), stage) : [];
   const shown = groups.filter((g) => g.rows.some((r) => r.slug === (own ?? cup.own)));
   const news = (s.news[slug]?.items ?? []).filter((i) => i.kind === 'article').slice(0, 3);
   const more = (title: string, tab: 'kalender' | 'wertung' | 'news') => <h2><a href={sportUrl(slug, tab)}>{title}<Icon name="chevron" size={16} /></a></h2>;
@@ -50,7 +51,7 @@ export function CupNow({ slug, series }: SportProps) {
       {stage && (stage.knockout ? knockout(cup, stage).rounds.filter((r) => r.ties.length <= 4).length > 1 : shown.length > 0) && (
         <section>
           {more('Turnier', 'wertung')}
-          {stage.knockout ? <Knockout play={cup} stage={stage} own={own} max={4} href={(m) => eventUrl(slug, m.id)} /> : shown.map((g) => <Group key={g.name} group={g} play={cup} own={own ?? cup.own} />)}
+          {stage.knockout ? <Knockout play={cup} stage={stage} own={own} max={4} href={(m) => eventUrl(slug, m.id)} /> : shown.map((g) => <Group key={g.name} group={g} play={cup} own={own ?? cup.own} href={(m) => eventUrl(slug, m.id)} />)}
         </section>
       )}
       {news.length > 0 && <section>{more('News', 'news')}<div class="list">{news.map((i) => <NewsRow key={i.url} item={i} />)}</div></section>}

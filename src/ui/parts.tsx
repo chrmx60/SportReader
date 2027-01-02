@@ -63,6 +63,15 @@ export const Result = ({ o }: { o: Outcome }) => <span class={`result r-${o}`} a
 /** Umgekehrte Farben heben es von Ergebnis, Link und Vereinsfarbe ab. */
 export const Live = () => <span class="live">Live</span>;
 
+/** Kennzeichnet in Tabellen, wer gerade spielt: der Stand aus Sicht des Teams, ohne bekannten Stand „Live“. Führt zum Spiel. */
+export function Playing({ match: m, own, teams, href }: { match?: Match; own: string; teams: Team[]; href?: string }) {
+  if (!m) return null;
+  const home = m.home === own;
+  const score = m.hs == null || m.as == null ? '' : home ? `${m.hs}:${m.as}` : `${m.as}:${m.hs}`;
+  const label = `Spielt gerade gegen ${teams.find((t) => t.slug === (home ? m.away : m.home))?.short ?? 'Offen'}${score && `, ${score}`}`;
+  return href ? <a class="live playing" href={href} aria-label={label}>{score || 'Live'}</a> : <span class="live playing" role="img" aria-label={label}>{score || 'Live'}</span>;
+}
+
 export const isLive = (m: Match) => m.status === 'live';
 const find = (league: Pick<League, 'teams'>, slug: string) => league.teams.find((t) => t.slug === slug);
 

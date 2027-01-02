@@ -6,7 +6,7 @@ import { divisions, place, race } from '../src/lib/divisions.ts';
 import { readBoxes, withBoxes } from '../scripts/lib/boxes.mjs';
 import { missing, readLog } from '../scripts/lib/gamelog.mjs';
 import { knockout } from '../src/lib/cup.ts';
-import { fixtures, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
+import { fixtures, hasLive, ifOver, playing, rankHistory, scorers, standings, streak } from '../src/lib/table.ts';
 import { correct, corrections, fromSportsDb, groupStages, inGroups, nameRounds, periodsOf, roundsToFetch, shareRounds } from '../scripts/lib/sportsdb.mjs';
 import { fromBing, merge, parseRss, realUrl, relevant } from '../scripts/lib/news.mjs';
 import { aboutMatch, gamePath, periods } from '../src/lib/game.ts';
@@ -404,4 +404,26 @@ test('Aufstiegsspiele: höchstens so wahrscheinlich wie die Meisterschaft, zusam
   for (const [l, up] of [[pair[0], x], [pair[1], y]]) for (const [s, p] of Object.entries(up)) assert.ok(p <= l.forecast[s].ranks[0]);
   assert.ok(Math.abs([...Object.values(x), ...Object.values(y)].reduce((a, b) => a + b, 0) - 1) < 0.02);
   assert.ok(x.xa > 0.5);
+});
+
+test('Livetabelle: laufende Spiele zählen mit ihrem Stand, die echte Tabelle bleibt', () => {
+  const m = (id, home, away, status, hs, as, goals = []) => ({ id, home, away, status, hs, as, goals, decided: null, roundName: '1. Spieltag', utc: '2026-12-27T15:30:00Z' });
+  const league = (sport, matches) => ({ sport, zones: [], adjustments: {}, teams: ['a', 'b', 'c', 'd'].map((slug) => ({ slug, name: slug })), matches });
+  const points = (l) => Object.fromEntries(standings(l).map((r) => [r.slug, r.points]));
+  const foot = league('football', [m('1', 'a', 'b', 'final', 1, 0), m('2', 'b', 'a', 'live', 2, 1), m('3', 'c', 'd', 'live', null, null)]);
+  assert.deepEqual(points(foot), { a: 3, b: 0, c: 0, d: 0 });
+  assert.deepEqual(points(ifOver(foot)), { a: 3, b: 3, c: 0, d: 0 });
+  assert.deepEqual([...playing(foot.matches).keys()], ['b', 'a', 'c', 'd']);
+  assert.equal(hasLive(foot), true);
+  assert.equal(hasLive(league('football', [m('3', 'c', 'd', 'live', null, null)])), false);
+  assert.equal(hasLive(league('football', [{ ...m('4', 'c', 'd', 'live', 1, 0), roundName: 'Finale' }])), false);
+  // Eishockey: Gleichstand je ein Punkt, Führung drei, Tor in der Verlängerung zwei zu eins
+  const ice = (...x) => points(ifOver(league('hockey', [m('1', 'a', 'b', 'live', ...x)])));
+  assert.deepEqual([ice(2, 2), ice(2, 1, [{ minute: 32 }]), ice(3, 2, [{ minute: 63 }])].map((p) => [p.a, p.b]), [[1, 1], [3, 0], [2, 1]]);
+  // Im Basketball gibt es kein Unentschieden
+  assert.equal(hasLive(league('basketball', [m('1', 'a', 'b', 'live', 50, 50)])), false);
+});
+test('Ein Spiel ohne jeden Eintrag nach 75 Minuten hat keinen bekannten Stand', () => {
+  const at = (min) => { const m = fromOpenLiga(raw({ matchIsFinished: false, matchResults: [], goals: [] }), Date.parse('2026-12-27T15:30:00Z') + min * 60e3); return [m.status, m.hs, m.as]; };
+  assert.deepEqual([at(30), at(90)], [['live', 0, 0], ['live', null, null]]);
 });

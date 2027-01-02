@@ -192,6 +192,11 @@ th, td { font-weight: 400; text-align: right; padding: 0; white-space: nowrap; }
 .standings .rank { min-width: 2rem; padding-right: 8px; text-align: left; color: var(--secondary); }
 .standings tbody th { width: 99%; max-width: 0; }
 .club { display: flex; align-items: center; gap: 12px; min-height: 45px; color: inherit; }
+.club-cell { display: flex; align-items: center; gap: 8px; }
+.club-cell .club { min-width: 0; }
+.playing { position: relative; flex: none; }
+.playing::after { content: ''; position: absolute; inset: -12px -6px; }
+@media (max-width: 359px) { .club-cell { gap: 4px; } .club-cell .club { gap: 7px; } .playing { padding: 2px 5px; } .standings td + td, .standings th + td { padding-left: 6px; min-width: 0; } .standings .rank { min-width: 1.5rem; padding-right: 4px; } }
 .standings .points { font-weight: 700; }
 .standings .own .name { font-weight: 700; }
 .standings .own .rank, .standings .own .name { color: var(--accent); }

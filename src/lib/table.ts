@@ -13,6 +13,15 @@ export const isRegular = (m: Pick<Match, 'roundName'>) => /spieltag|^woche/i.tes
 /** Playoffs zählen nicht zur Tabelle. */
 export const counts = (m: Match) => m.status === 'final' && isRegular(m);
 
+/** Wer gerade spielt, mit dem laufenden Spiel */
+export const playing = (matches: Match[]) => new Map(matches.filter((m) => m.status === 'live').flatMap((m) => [[m.home, m], [m.away, m]] as const));
+const scoreCounts = (m: Match, sport: League['sport']) => m.status === 'live' && m.hs != null && m.as != null && !(sport === 'basketball' && m.hs === m.as);
+/** Läuft ein Spiel der Hauptrunde, dessen Stand bekannt ist? */
+export const hasLive = (league: League) => league.matches.some((m) => isRegular(m) && scoreCounts(m, league.sport));
+/** Für die Livetabelle: alles so, als wäre jetzt Schluss. Im Basketball zählt ein Gleichstand noch nicht, im Eishockey bringt ein Tor nach der 60. Minute nur zwei Punkte. */
+export const ifOver = <T extends Pick<League, 'sport' | 'matches'>>(play: T): T => ({ ...play, matches: play.matches.map((m) => (!scoreCounts(m, play.sport) ? m
+  : { ...m, status: 'final' as const, decided: m.decided ?? (play.sport === 'hockey' && m.hs !== m.as && (m.goals.at(-1)?.minute ?? 0) > 60 ? 'OT' as const : null) })) });
+
 /**
  * Fußball 3/1/0. Handball und Football 2/1/0. Basketball 2/0, auch nach Verlängerung. Eishockey 3/2/1/0: Sieg nach Verlängerung
  * zwei Punkte, Niederlage einen. In der NHL bringt auch der Sieg in regulärer Spielzeit nur zwei Punkte.

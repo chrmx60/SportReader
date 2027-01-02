@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fromOpenLiga } from './lib/openliga';
+import { fromRound } from './lib/sportsdb';
 import { athleteField, FIELDS, isAthlete, type Athlete } from './lib/athletes';
 import { seriesOf, type Series } from './lib/series';
 import { searchNews, withLive } from './lib/live-news';
@@ -101,7 +102,7 @@ const old = (file: string) => Date.now() - (loadedAt.get(file) ?? 0) > 5 * 60e3;
 async function loadLeague(k: string) {
   const l = await json<League>(`league-${k}.json`);
   loadedAt.set(k, Date.now());
-  set({ leagues: { ...state.leagues, [k]: l } });
+  set({ leagues: { ...state.leagues, [k]: { ...l, matches: withLatest(l.matches, l.updatedAt) } } });
 }
 /** Sportler, deren Datei fehlt, sind kein Fehler: Wer lange nichts gewinnt, fällt aus den Ergebnissen. */
 async function loadAthlete(slug: string) {
@@ -123,7 +124,7 @@ async function load(slugs: string[], force: boolean, news = true) {
       // Fehlt ein Pokal, steht der Verein trotzdem da.
       const data = await json<Series>(`sport/${s}.json`).catch((e) => { if (slugs.includes(s)) throw e; });
       if (data) loadedAt.set(s, Date.now());
-      if (data) set({ series: { ...state.series, [s]: data } });
+      if (data) set({ series: { ...state.series, [s]: data.cup ? { ...data, cup: { ...data.cup, matches: withLatest(data.cup.matches, data.updatedAt) } } : data } });
     }),
     // Eigene News zu einem Sportler sucht erst seine Seite, bis dahin zählen die der Sportart.
     ...(news ? [...new Set(slugs.flatMap((s) => (isAthlete(s) ? seriesFor(s) : [s])))] : []).filter((s) => force || !(s in state.news)).map(async (s) => {
@@ -187,10 +188,16 @@ const ask = async (m: Match) => {
   const raw = await (await fetch(`https://api.openligadb.de/getmatchdata/${m.id.slice(1)}`)).json();
   return fromOpenLiga({ ...raw, matchDateTimeUTC: m.utc });
 };
-/** Neuer Stand der laufenden Spiele, höchstens zehn auf einmal. */
+/** Zuletzt abgefragter Stand je Spiel. Der Datenlauf ist oft älter, sonst spränge die Livetabelle beim Neuladen zurück. */
+const latest = new Map<string, { at: number; match: Match }>();
+const withLatest = (matches: Match[], updatedAt: string) => matches.map((m) => {
+  const l = latest.get(m.id);
+  return l && m.status !== 'final' && l.at > Date.parse(updatedAt) ? l.match : m;
+});
+/** Neuer Stand der laufenden Spiele, höchstens zehn auf einmal: die eigenen immer, die übrigen reihum. */
 async function pollMatches(matches: Match[] = []): Promise<Map<string, Match>> {
   const own = (m: Match) => Number([...state.followed, ...state.visited].some((s) => s === m.home || s === m.away));
-  const running = matches.filter(inWindow).sort((a, b) => own(b) - own(a)).slice(0, 10);
+  const running = matches.filter((m) => m.id.startsWith('o') && inWindow(m)).sort((a, b) => own(b) - own(a) || (latest.get(a.id)?.at ?? 0) - (latest.get(b.id)?.at ?? 0)).slice(0, 10);
   const fresh = new Map<string, Match>();
   await Promise.all(running.map(async (m) => {
     try {
@@ -198,7 +205,21 @@ async function pollMatches(matches: Match[] = []): Promise<Map<string, Match>> {
       fresh.set(m.id, { ...raw, home: m.home, away: m.away });
     } catch { /* nächster Versuch in einer Minute */ }
   }));
-  return fresh;
+  return keep(fresh);
+}
+const keep = (fresh: Map<string, Match>) => { for (const [id, match] of fresh) latest.set(id, { at: Date.now(), match }); return fresh; };
+/** Bei TheSportsDB antwortet ein Abruf für den ganzen Spieltag. Stände gibt es dort fast nur im Fußball. */
+async function pollRounds({ live, sport, matches }: League): Promise<Map<string, Match>> {
+  const fresh = new Map<string, Match>();
+  if (!live || sport !== 'football') return fresh;
+  const running = new Map(matches.filter((m) => m.id.startsWith('s') && m.round && inWindow(m)).map((m) => [m.id, m]));
+  await Promise.all([...new Set([...running.values()].map((m) => m.round))].slice(0, 3).map(async (r) => {
+    try {
+      const { events } = await (await fetch(`https://www.thesportsdb.com/api/v1/json/123/eventsround.php?${live}&r=${r}`)).json();
+      for (const { id, hs, as, status, decided } of fromRound(events ?? [], Date.now())) if (running.has(id)) fresh.set(id, { ...running.get(id)!, hs, as, status, decided });
+    } catch { /* gedrosselt, nächster Versuch in einer Minute */ }
+  }));
+  return keep(fresh);
 }
 async function pollCup(slug: string) {
   const fresh = await pollMatches(state.series[slug]?.cup?.matches);
@@ -207,15 +228,16 @@ async function pollCup(slug: string) {
 }
 
 async function pollLeague(key: string) {
-  const fresh = await pollMatches(state.leagues[key]?.matches);
+  const before = state.leagues[key];
+  const fresh = before?.live ? await pollRounds(before) : await pollMatches(before?.matches);
   const league = state.leagues[key];
   if (fresh.size) set({ leagues: { ...state.leagues, [key]: { ...league, matches: league.matches.map((m) => fresh.get(m.id) ?? m) } } });
 }
 
-/* Laufende Spiele in den Ligen der eigenen Vereine direkt bei OpenLigaDB nachfragen. */
+/* Laufende Spiele in den Ligen der eigenen Vereine direkt bei der Quelle nachfragen. */
 const inWindow = (m: Match) => {
   const age = Date.now() - Date.parse(m.utc);
-  return m.status !== 'final' && m.id.startsWith('o') && age > -60e3 && age < 5 * 3600e3;
+  return m.status !== 'final' && age > -60e3 && age < 5 * 3600e3;
 };
 async function pollLive() {
   const all = [...state.followed, ...state.visited];

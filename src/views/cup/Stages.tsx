@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { currentStage, groupsOf, isOpen, knockout, stagesOf, type Play, type Tie } from '../../lib/cup';
 import { signed } from '../../lib/format';
+import { ifOver, playing } from '../../lib/table';
 import type { CupStage, Match } from '../../lib/types';
-import { Empty, Logo, Segments } from '../../ui/parts';
+import { Empty, Logo, Playing, Segments } from '../../ui/parts';
 import { Tree, type TreeSide } from '../../ui/Tree';
 import './cup.css';
 
@@ -26,24 +27,25 @@ export function Stages({ play, own, href, teamHref, id }: Props & { id: string }
     <>
       {stages.length > 1 && <Segments label="Abschnitt" value={stage.name} onChange={(n) => { const i = stages.findIndex((s) => s.name === n); chosen.set(id, i); setAt(i); }} options={stages.map((s) => ({ value: s.name, label: s.name }))} />}
       <div class={stages.length > 1 ? 'below-segments' : ''}>
-        {stage.knockout ? <Knockout play={play} stage={stage} own={own} href={href} /> : groupsOf(play, stage).map((g) => <Group key={g.name} group={g} play={play} own={own} teamHref={teamHref} />)}
+        {stage.knockout ? <Knockout play={play} stage={stage} own={own} href={href} /> : groupsOf(ifOver(play), stage).map((g) => <Group key={g.name} group={g} play={play} own={own} href={href} teamHref={teamHref} />)}
       </div>
     </>
   );
 }
 
-export function Group({ group: g, play, own, teamHref }: { group: ReturnType<typeof groupsOf>[number] } & Pick<Props, 'play' | 'own' | 'teamHref'>) {
+export function Group({ group: g, play, own, href, teamHref }: { group: ReturnType<typeof groupsOf>[number] } & Pick<Props, 'play' | 'own' | 'href' | 'teamHref'>) {
+  const now = playing(play.matches);
   return (
     <table class="standings group">
       <thead><tr><th scope="col" colSpan={2} class="group-name">{g.name}</th><th scope="col"><abbr title="Spiele">Sp</abbr></th><th scope="col"><abbr title="Tordifferenz">Diff</abbr></th><th scope="col"><abbr title="Punkte">Pkt</abbr></th></tr></thead>
       <tbody>{g.rows.map((r) => {
         const team = play.teams.find((t) => t.slug === r.slug);
         const body = <><Logo team={team} size={28} /><span class={`name${team?.open ? ' open' : ''}`}>{team?.short}</span></>;
-        const url = teamHref?.(r.slug);
+        const url = teamHref?.(r.slug), m = now.get(r.slug);
         return (
           <tr key={r.slug} class={`${r.slug === own ? 'own' : ''}${r.rank === g.advance && r.rank < g.rows.length ? ' zone' : ''}`}>
             <td class="rank">{r.rank}</td>
-            <th scope="row">{url ? <a class="club" href={url}>{body}</a> : <span class="club">{body}</span>}</th>
+            <th scope="row"><span class="club-cell">{url ? <a class="club" href={url}>{body}</a> : <span class="club">{body}</span>}<Playing match={m} own={r.slug} teams={play.teams} href={m && href?.(m)} /></span></th>
             <td>{r.played}</td><td>{signed(r.diff)}</td><td class="points">{r.points}</td>
           </tr>
         );
