@@ -10,7 +10,7 @@ import { findMates, shelf, SHELVES } from '../src/lib/mates.ts';
 import { careerQuery, merge, profileQuery, readProfiles } from '../src/lib/wikidata.ts';
 import { articles, second, templates } from '../config/lookup.mjs';
 import { slugify } from '../config/teams.mjs';
-import { basketballRoster, hockeyTemplate, nameTemplate, squadTable } from './lib/squads.mjs';
+import { basketballRoster, hockeyTemplate, nameTemplate, squadTable, lastSquad } from './lib/squads.mjs';
 import { pages, sparql } from './lib/wiki.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -28,7 +28,9 @@ const { leagues } = await read('index.json');
 const old = await read('lookup/players.json');
 // Vereine im Europapokal stehen auch in ihrer Liga, die Liga geht vor.
 const home = new Map([...leagues].sort((a, b) => Number(!!b.cup) - Number(!!a.cup)).flatMap((l) => l.teams.map((t) => [t.slug, l.key])));
-const teams = leagues.flatMap((l) => l.teams.filter((t) => home.get(t.slug) === l.key).map((t) => ({ ...t, sport: l.sport, league: l.key, title: second[t.slug] ?? articles[t.slug] ?? t.name })));
+const teams = leagues.flatMap((l) => l.teams.filter((t) => home.get(t.slug) === l.key).map((t) => ({ ...t, sport: l.sport, league: l.key, title: second[t.slug] ?? articles[t.slug] ?? t.name })))
+  // Wer in beiden Kadern steht, gehört zur ersten Mannschaft.
+  .sort((a, b) => Number(!!second[a.slug]) - Number(!!second[b.slug]));
 
 // 1. Kader
 const docs = await pages([...new Set(teams.map((t) => t.title))]);
@@ -38,7 +40,8 @@ const squads = [];
 const clubs = {};
 for (const t of teams) {
   const doc = docs.get(t.title);
-  const nav = doc && templates(doc.title, doc.text).map((x) => tpl.get(x)?.text).find(Boolean);
+  // Die Vorlage im Vereinsartikel nennt die erste Mannschaft.
+  const nav = doc && !second[t.slug] && templates(doc.title, doc.text).map((x) => tpl.get(x)?.text).find(Boolean);
   let squad = [];
   if (t.sport === 'hockey') squad = nav ? hockeyTemplate(nav) : [];
   else if (t.sport === 'basketball') squad = doc ? basketballRoster(doc.text, season) : [];
@@ -47,7 +50,7 @@ for (const t of teams) {
   if (t.sport === 'handball') squad = squad.map(({ pos, ...p }) => p);
   if (doc?.item) clubs[t.slug] = { item: doc.item, article: doc.title, ...(second[t.slug] && { second: true }) };
   // Lässt sich ein Artikel nicht mehr lesen, bleibt der letzte Kader stehen.
-  if (!squad.length) squad = (old?.players ?? []).filter((p) => p.team === t.slug);
+  if (!squad.length) squad = lastSquad(old?.players, t.slug, squads);
   if (!squad.length) console.warn(`${t.slug}: kein Kader (${doc ? doc.title : 'Artikel fehlt'})`);
   squads.push(...squad.map((p) => ({ ...p, team: t.slug })));
 }
