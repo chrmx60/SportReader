@@ -49,6 +49,10 @@ jobs:
         if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 4
+      - run: node scripts/athletes.mjs
+        if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 3
       - name: Aktualität prüfen
         if: ${{ !cancelled() && steps.stand.outcome == 'success' }}
         continue-on-error: true

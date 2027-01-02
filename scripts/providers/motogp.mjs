@@ -92,13 +92,14 @@ export function report(text) {
   }
   return out;
 }
-/** Zeiten übernehmen, wo das Podest stimmt. Die Schreibweise der Namen bleibt die der Wertung. */
+/** Die Schreibweise der Namen bleibt die der Wertung. An manchen hängt sonst der ganze Text einer Fußnote. */
+const spell = (rows, known) => rows.map((r) => ({ ...r, name: known.find((k) => plain(r.name).startsWith(plain(k.name)))?.name ?? r.name }));
+/** Zeiten übernehmen, wo das Podest stimmt. */
 export function refine(file, more) {
   return { parts: file.parts.map((p) => {
     const rows = more.get(p.name);
     if (!rows || names(rows) !== names(p.rows)) return p;
-    const spelled = new Map(p.rows.map((r) => [plain(r.name), r.name]));
-    return { ...p, timed: true, rows: rows.map((r) => ({ ...r, name: spelled.get(plain(r.name)) ?? r.name })) };
+    return { ...p, timed: true, rows: spell(rows, p.rows) };
   }) };
 }
 
@@ -138,7 +139,7 @@ export async function load(cfg, { previous, state, detail, now }) {
   const details = new Map(), open = [];
   for (const [id, file] of result.details) {
     const old = await detail(id);
-    const kept = { parts: file.parts.map((p) => { const o = old?.parts.find((x) => x.name === p.name); return o?.timed && names(o.rows) === names(p.rows) ? o : p; }) };
+    const kept = { parts: file.parts.map((p) => { const o = old?.parts.find((x) => x.name === p.name); return o?.timed && names(o.rows) === names(p.rows) ? { ...o, rows: spell(o.rows, p.rows) } : p; }) };
     if (JSON.stringify(old) !== JSON.stringify(kept)) details.set(id, kept);
     const e = result.events.find((x) => x.id === id);
     // Zeiten, die nach zwei Wochen noch fehlen, kommen nicht mehr.

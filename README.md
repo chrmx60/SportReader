@@ -13,13 +13,14 @@ Auf dem iPhone: Seite in Safari öffnen, Teilen, „Zum Home-Bildschirm“.
 - **Aktualität**: Scheitert ein Glied der Kette, stößt `wecker.yml` sie wieder an. `wache.yml` prüft sie unabhängig davon alle 15 Minuten. `scripts/health.mjs` prüft nach jedem Lauf das Alter aller Daten, schreibt es nach `health.json` (`problems`: veraltet, `chores`: von Hand nachzutragen) und öffnet bei Dauerproblemen das Issue „Daten veraltet“, das sich von selbst schließt.
 - **Saisonwechsel**: Ab Juli sucht der Datenlauf die neue Saison, die alte bleibt bis zum vollständigen Spielplan stehen (`scripts/lib/season.mjs`). Aufsteiger ordnet `scripts/lib/clubs.mjs` zu, unbekannte kommen mit Logo, Farben und Kanälen dazu. `clubs.json` merkt sich jeden Verein. Wer in keiner Liga der App mehr spielt, bleibt mit News und Kalender erhalten (`former` in `index.json`).
 - **Sportarten ohne Vereine**: `scripts/series.mjs` lädt Termine, Ergebnisse und Wertungen, etwa der Formel 1. Anleitung für weitere Sportarten: [docs/sportarten.md](docs/sportarten.md).
+- **Einzelsportler**: `scripts/athletes.mjs` macht daraus Seiten für rund 2.600 Sportler, etwa Jannik Sinner oder Max Verstappen. Sie lassen sich wie Vereine verfolgen.
 - **Nachschlagen**: `scripts/lookup.mjs` liest einmal pro Woche Kader und Karrieren aus der Wikipedia. Artikeltexte, Ligen und Vereine von außerhalb fragt die App beim Öffnen direkt ab.
 - **News sofort**: Ziehen in den News fragt die Quellen über eine Zwischenstelle ab (`worker/`, Cloudflare, kostenlos). Sie ruft nur Adressen aus `sources/<kürzel>.json` ab, jede für alle Nutzer zusammen höchstens einmal pro Minute. Ihre Adresse steht in `src/lib/live-news.ts`. Ohne sie fragt die App nur die Medien ab, die das direkt erlauben.
 - **Live**: Läuft ein Spiel aus DEL oder Bundesliga bis 3. Liga, fragt die App jede Minute direkt bei OpenLigaDB nach.
 - **Tabellen** rechnet die App aus den Ergebnissen (`src/lib/table.ts`). Punktabzüge stehen in `config/leagues.json`.
 - **Prognose**: `scripts/lib/forecast.mjs` schätzt die Stärke jedes Vereins aus den Ergebnissen der laufenden Saison, in der DEL auch aus Schüssen, und spielt den Rest der Saison 10.000-mal durch, in der NFL 2.000-mal. Ziele je Liga stehen als `goals` in `config/leagues.json`, das Format der Playoffs als `playoffs`. Laufende Serien zählen mit. Den Playoffbaum setzt die App selbst zusammen (`src/lib/bracket.ts`), die Chancen je Paarung liefert der Datenlauf. Mehr braucht eine neue Liga nicht, eine neue Sportart nur einen Eintrag in `MODEL`. `npm run backtest` prüft das Verfahren an früheren Saisons. Weltcups rechnet `scripts/lib/worldcup.mjs`, `node scripts/backtest-series.mjs` prüft sie.
 - **Kalender-Abo**: Der Datenlauf schreibt je Verein `kalender/<verein>.ics` auf den Zweig `data`. Ändert sich der Spielplan, veröffentlicht er die App neu, denn nur GitHub Pages liefert die Dateien mit dem richtigen Typ aus.
-- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/sport/<kürzel>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/sportart/<name>`, `#/liga/<kürzel>/<bereich>`, `#/spieler/<id>`, `#/fakten/<id>` (`src/router.ts`).
+- **Adressen**: `#/` Startseite, `#/<verein>/<bereich>`, `#/sport/<kürzel>/<bereich>`, `#/<verein>/kader`, `#/<verein>/spieler/<id>`, `#/sportart/<name>`, `#/liga/<kürzel>/<bereich>`, `#/spieler/<id>`, `#/fakten/<id>`, `#/sportler/<kürzel>` (`src/router.ts`).
 - **Logos**: Dateinamen in `config/logos.json`, geladen von TheSportsDB. Sie gehören den Vereinen.
 - **Gestaltung**: Regeln in [DESIGN.md](DESIGN.md).
 
@@ -54,6 +55,7 @@ npm install
 npm run data   # Daten nach public/data laden
 npm run stats  # Statistiken der DEL, Format in docs/statistik-daten.md
 npm run series # Formel 1, Turniere und andere Sportarten ohne Vereine
+npm run athletes # Seiten der Einzelsportler, nach series
 npm run lookup # Kader und Karrieren, dauert rund 10 Minuten
 npm run dev
 npm test
