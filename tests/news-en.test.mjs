@@ -56,3 +56,9 @@ test('Wetttipps und automatische Vorhersagen verschwinden, auch gespeicherte', (
   const list = merge([make('Monza vs AC Milan prediction: 5 of 5 AI models back AC Milan', 1)], [make('Brest v Marseille: preview, betting tips and best odds', 2), make('AC Milan approach Amad Diallo', 3)]);
   assert.deepEqual(list.map((i) => i.title), ['AC Milan approach Amad Diallo']);
 });
+
+test('Andere Sprachen als Deutsch und Englisch fallen heraus', () => {
+  const n = athleteNews({ name: 'Jannik Sinner', sport: 'Tennis' });
+  for (const t of ['OPINION : Alors que la saison 2027 débute sans Sinner, le tennis est-il en train de se cannibaliser ?', 'Tennis, il calendario 2027: tutti i tornei del programma ATP e quando può tornare in campo Jannik Sinner']) assert.ok(!relevant(item(t), n), t);
+  for (const t of ['Jannik Sinner gewinnt Internazionali', 'Jannik Sinner beats Carlos Alcaraz in Monte-Carlo', 'Jannik Sinner: Titel bei den Internazionali BNL d’Italia', 'Jannik Sinner vor Rückkehr: Tour de France der Gefühle']) assert.ok(relevant(item(t), n), t);
+});
