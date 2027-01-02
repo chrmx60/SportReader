@@ -58,13 +58,13 @@ export function Game({ slug, league, id }: { slug: string; league: League; id: s
   return (
     <div class="game">
       <div class="duel-box">
-        <Duel match={m} league={league} now={live?.now.text} />
+        <Duel match={m} league={league} now={live?.now} />
         {game && <p class="periods">{periods(game.goals).slice(0, game.minute ? Math.max(1, Math.ceil(game.minute / 20)) : undefined).map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
         {!game && m.periods && <p class="periods">{m.periods.map(([a, b]) => `${a}:${b}`).join(', ')}</p>}
         {live?.now.up && isLive(m) && <p class="up">{league.teams.find((t) => t.slug === m[live.now.up!])?.short} in Überzahl</p>}
         <p>{facts}</p>
       </div>
-      {game ? <Ticker game={game} live={isLive(m)} /> : !game && m.goals.length > 0 && <Goals m={m} />}
+      {game ? <Ticker game={game} live={isLive(m)} now={live?.now} /> : !game && m.goals.length > 0 && <Goals m={m} />}
       {game && <Course game={game} match={m} league={league} own={slug} />}
       {game && <Numbers game={game} shots={shots ?? null} match={m} league={league} own={slug} />}
       {game && <Players game={game} match={m} league={league} own={slug} />}

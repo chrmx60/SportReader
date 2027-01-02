@@ -61,7 +61,7 @@ export function TeamPage({ route }: { route: Route & { name: 'team' } }) {
   return (
     <Frame slug={slug} name={team.name} short={team.short} colors={team.colors} logo={(size) => <Logo team={team} size={size} />}
       sub={`${rank?.played ? `Platz ${rank.rank}, ${placeIn(league, slug)}` : league?.name ?? ''}`}
-      at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} hero={main ? <a class="duel-button" href={gameUrl(slug, main.match.id)}><Duel {...main} match={live!} now={now?.text} own={slug} under={(x) => standing(main.league, x)} what={occasion(main)} /></a> : !league && !s.error ? <span class="duel-button" /> : undefined} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
+      at={league?.updatedAt} also={tab === 'news' && !sub ? () => pullNews(slug) : undefined} big={big} hero={main ? <a class="duel-button" href={gameUrl(slug, main.match.id)}><Duel {...main} match={live!} now={now} own={slug} under={(x) => standing(main.league, x)} what={occasion(main)} /></a> : !league && !s.error ? <span class="duel-button" /> : undefined} inner={!!sub} titled={!!sub && sub !== 'spiel'} tab={tab} tabs={TABS.map((t) => ({ ...t, url: teamUrl(slug, t.id) }))}>
       {sub === 'kader' ? <Squad slug={slug} />
         : sub === 'spieler' && id ? <PlayerPage key={id} id={id} start={origin.current === 'kader' ? 'profile' : 'numbers'} slug={slug} league={league} year={more} />
         : league && sub === 'spiel' && id ? <Game key={id} id={id} slug={slug} league={leagues.find((l) => l.matches.some((m) => m.id === id)) ?? league} />

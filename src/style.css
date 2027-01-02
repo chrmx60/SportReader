@@ -83,6 +83,9 @@ h3 { font-size: 0.882rem; line-height: 1.333; font-weight: 600; color: var(--sec
 .empty p { margin-top: 4px; }
 .live { display: inline-block; padding: 2px 8px; border-radius: 10px; background: var(--label); color: var(--bg); font-size: 0.765rem; line-height: 1.3; font-weight: 700; }
 .club-hero .live { background: var(--on-club); color: var(--club); font-size: 0.882rem; padding: 3px 10px; border-radius: 13px; }
+.live.pause { padding: 4px 12px; border-radius: 15px; font-size: 1rem; }
+.live.pause + .now { max-width: 6.2rem; white-space: normal; text-align: center; text-wrap: balance; }
+.now { display: block; margin-top: 2px; color: var(--label); font-weight: 600; white-space: nowrap; font-size: 0.824rem; }
 
 /* Logos: im Dunkeln auf heller Scheibe, sonst verschwinden die schwarzen */
 .logo { flex: none; display: inline-grid; place-items: center; font-weight: 700; color: var(--secondary); }
