@@ -20,7 +20,7 @@ import { bracketOdds, forecast } from './lib/forecast.mjs';
 import { pages } from './lib/wiki.mjs';
 import { calendar } from './lib/calendar.mjs';
 import { fitZones, identify, remember, shown } from './lib/clubs.mjs';
-import { sourceList } from './lib/sources.mjs';
+import { choose, sourceList } from './lib/sources.mjs';
 import { kindOf, learn, linksOf, nickOf, newsConfig, priority, resolve } from '../config/teams.mjs';
 
 const OUT = process.env.DATA_DIR ?? 'public/data';
@@ -278,10 +278,8 @@ for (const { team, league } of todo) {
   const file = `news/${team.slug}.json`;
   const old = await read(file);
   const cfg = newsConfig(team, league.sport);
-  const [first, ...others] = cfg.queries;
   const all = process.env.ALL_NEWS === 'true' || old?.rules !== RULES;
-  const turn = Math.floor(now.getTime() / (20 * 6e4)) * 2;
-  const queries = all ? cfg.queries : [first, ...new Set([0, 1].map((n) => others[(turn + n) % others.length]).filter(Boolean))];
+  const queries = all ? cfg.queries : choose(cfg.queries, Math.floor(now.getTime() / (15 * 6e4)));
   const sources = [...queries.map((q) => ({ url: bingUrl(q), source: 'Bing News', bing: true })), ...cfg.feeds, ...(league.feeds ?? [])];
   const fresh = [];
   let ok = 0;
@@ -291,7 +289,7 @@ for (const { team, league } of todo) {
       const body = await (s.bing ? bingText(url) : fetchText(url));
       const items = s.youtube ? parseYouTube(body, s.source) : parseRss(body, s.source);
       if (s.bing) for (const i of items) i.date = fromBing(i.date, now.getTime());
-      fresh.push(...items.filter((i) => s.all || s.youtube || relevant(i, cfg)));
+      fresh.push(...items.filter((i) => s.youtube || (s.all ? !cfg.never?.test(i.title) : relevant(i, cfg))));
       ok++;
     } catch (e) {
       console.warn(`News ${team.slug}, ${s.source}: ${e.message}`);
@@ -301,7 +299,7 @@ for (const { team, league } of todo) {
   // Artikel aus der Zeit vor der Korrektur einmalig nachziehen. Bing nennt nur Minuten, Feeds auch Sekunden, außer dieblaue24.
   if (old && !old.clock) for (const i of old.items)
     if (i.kind === 'article' && i.source !== 'dieblaue24' && Date.parse(i.date) % 6e4 === 0) i.date = fromBing(i.date, now.getTime());
-  const kept = (old?.items ?? []).filter((i) => old.rules === RULES || i.kind === 'video' || cfg.feeds.some((f) => f.source === i.source) || relevant(i, cfg));
+  const kept = (old?.items ?? []).filter((i) => !cfg.never?.test(i.title)).filter((i) => old.rules === RULES || i.kind === 'video' || cfg.feeds.some((f) => f.source === i.source) || relevant(i, cfg));
   if (old && !ok) await write(file, { ...old, triedAt: stamp });
   if (ok || !old) await write(file, { updatedAt: ok ? stamp : null, triedAt: ok ? undefined : stamp, rules: ok ? RULES : undefined, clock: 1, items: merge(kept, fresh) });
 }

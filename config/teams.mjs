@@ -1,3 +1,5 @@
+import { english, fold } from './english.mjs';
+
 /**
  * Vereinskatalog. Jede Zeile: slug, Name, Kurzname, Farben, weitere Namen in den Quellen,
  * dazu Namen nur zum Zuordnen.
@@ -595,7 +597,7 @@ const extras = {
     ],
   },
   'bayern-basketball': {
-    queries: [{ q: '"Bayern Basketball" OR "Bayern München Basketball"' }, { q: 'FC Bayern BBL EuroLeague' }],
+    queries: [{ q: '"Bayern Basketball" OR "Bayern München Basketball"' }, { q: 'FC Bayern BBL EuroLeague' }, { q: '"Bayern Munich" basketball EuroLeague', lang: 'en' }],
     weak: /Bayern/,
     context: /Basketball|\bBBL\b|EuroLeague|SAP Garden|BMW Park/,
   },
@@ -629,11 +631,13 @@ const extras = {
       { q: 'Augsburg Eishockey DEL' },
       { q: 'Curt-Frenzel-Stadion' },
       { q: '"Augsburg Panthers" hockey', lang: 'en' },
+      { q: '"Augsburger Panther"', lang: 'en' },
       { q: '"Augsburger Panther" -site:augsburger-allgemeine.de -site:presse-augsburg.de -site:kicker.de' },
     ],
+    never: /Nördlingen|Basketball|Handball/i,
     strong: /Augsburger? Panther|Augsburger EV|AEV-Panther|Curt-Frenzel/,
     weak: /\bAEV\b|Augsburg/,
-    context: /Eishockey|\bDEL\b|Panther|Eisbären|Wild Wings|Ice Tigers|Haie|Roosters|Pinguins|Grizzlys|hockey/i,
+    context: /Eishockey|\bDEL\b|Panther(?!s)|Augsburg Panthers|Eisbären|Wild Wings|Ice Tigers|Haie|Roosters|Pinguins|Grizzlys|hockey/i,
     hosts: ['aev-panther.de'],
     feeds: [
       { url: 'https://presse-augsburg.de/feed/', source: 'Presse Augsburg' },
@@ -708,12 +712,13 @@ export function resolve(name, short, kind) {
 
 const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CONTEXT = {
-  football: /Fußball|Fussball|\b[123]\. Liga|[Bb]undesliga|Regionalliga|Pokal|Trainer|Stürmer|Torwart|Spieltag|Transfer/,
+  football: /Fußball|Fussball|\b[123]\. Liga|[Bb]undesliga|Regionalliga|Pokal|Trainer|Stürmer|Torwart|Spieltag|Transfer|\bfootball\b|soccer|Premier League|La ?Liga|Serie A|Ligue 1|Eredivisie|Champions League|striker|midfielder|goalkeeper|defender|\bmanager\b|head coach|\btransfer/,
   hockey: /\bDEL2?\b|\bNHL\b|hockey/i,
   handball: /Handball|\bHBL\b|\bEHF\b/i,
   american: /\bNFL\b|Football|Super Bowl|Quarterback|Touchdown/i,
   basketball: /Basketball|\bBBL\b|Euro(League|Cup)|Körbe/i,
 };
+const WORD_EN = { football: 'football', hockey: 'hockey', handball: 'handball', basketball: 'basketball', american: 'NFL' };
 const WORD = { football: 'Fußball', hockey: 'Eishockey', handball: 'Handball', basketball: 'Basketball', american: 'NFL' };
 /** Ohne eigene Angaben: voller Name reicht, der Kurzname (oft nur die Stadt) braucht die Sportart dazu. */
 export function newsConfig(team, sport = 'football') {
@@ -723,12 +728,18 @@ export function newsConfig(team, sport = 'football') {
   const bare = learned.has(team.slug) && !/\s/.test(team.name);
   const names = [...(bare && extra.length ? [] : [team.name]), ...(extra ?? rows.find((r) => r[0] === team.slug)?.[4].split('|') ?? [])].filter(Boolean);
   const women = team.slug.endsWith('-frauen');
-  const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}${women ? '' : '(?![ -]Frauen)'}`;
+  // In englischen Medien: eigener Name, oft ohne Umlaute. Ein einzelnes Wort braucht die Sportart dazu.
+  const abroad = english(team.name);
+  const known = / /.test(abroad) ? [abroad, fold(abroad)] : [];
+  if (!bare) names.push(...(women ? known.flatMap((n) => [`${n} Women`, `${n} Frauen`]) : known));
+  const any = (list) => `(?<![\\p{L}\\d])(${list.map(escape).join('|')})(?![\\p{L}\\d])${/ II$/.test(team.name) ? '' : '(?! II)'}${women ? '' : '(?![ -](Frauen|Women))'}`;
   return {
-    queries: x.queries ?? [{ q: women ? `"${team.name.replace(' Frauen', '')}" Frauen` : bare ? `"${team.name}" ${WORD[sport]}` : `"${team.name}"` }],
+    queries: x.queries ?? [{ q: women ? `"${team.name.replace(' Frauen', '')}" Frauen` : bare ? `"${team.name}" ${WORD[sport]}` : `"${team.name}"` },
+      ...(/ II$/.test(team.name) ? [] : [{ q: `"${fold(abroad)}"${women ? ' women' : ''}${women || bare || !known.length || sport !== 'football' ? ` ${WORD_EN[sport]}` : ''}`, lang: 'en' }])],
     strong: x.strong ?? (bare && !extra.length ? /$^/ : new RegExp(any(names), 'iu')),
-    weak: x.queries ? x.weak : new RegExp(any([team.short]), 'u'),
-    context: x.queries ? x.context : women ? /Frauen|Spielerin|Trainerin|Stürmerin|Torhüterin/ : CONTEXT[sport],
+    weak: x.queries ? x.weak : new RegExp(any([...new Set([team.short, ...(/ /.test(abroad) ? [] : [abroad, fold(abroad)])])]), 'u'),
+    context: x.queries ? x.context : women ? /Frauen|[Ww]omen|Spielerin|Trainerin|Stürmerin|Torhüterin/ : CONTEXT[sport],
+    never: x.never,
     hosts: x.hosts ?? [],
     feeds: x.feeds ?? [],
   };

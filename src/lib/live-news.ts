@@ -20,7 +20,7 @@ async function search(slug: string, list: () => Promise<SourceFile>) {
   const [[news, { pick }], { sources, rule }] = await Promise.all([tools(), list()]);
   merge = news.merge;
   const re = (p?: [string, string]) => p && new RegExp(...p);
-  const match = { strong: re(rule.strong)!, weak: re(rule.weak), context: re(rule.context), hosts: rule.hosts };
+  const match = { strong: re(rule.strong)!, weak: re(rule.weak), context: re(rule.context), never: re(rule.never), hosts: rule.hosts };
   const address = (s: Source, i: number) => (PROXY ? `${PROXY}/${slug}/${i}` : OPEN.includes(new URL(s.url).hostname) ? s.url : null);
   const fresh = await Promise.all(pick(sources, Math.floor(Date.now() / 6e4)).map(async (i) => {
     const s = sources[i];
@@ -31,7 +31,7 @@ async function search(slug: string, list: () => Promise<SourceFile>) {
       if (!res.ok) return [];
       const body = await res.text();
       if (s.video) return news.parseYouTube(body, s.source);
-      return news.parseRss(body, s.source).filter((x) => s.all || news.relevant(x, match)).map((x) => (s.bing ? { ...x, date: news.fromBing(x.date) } : x));
+      return news.parseRss(body, s.source).filter((x) => (s.all ? !match.never?.test(x.title) : news.relevant(x, match))).map((x) => (s.bing ? { ...x, date: news.fromBing(x.date) } : x));
     } catch {
       return []; // eine Quelle darf fehlen
     }
